@@ -8,10 +8,12 @@ import io.github.hello09x.fakeplayer.api.spi.ActionTicker;
 import io.github.hello09x.fakeplayer.api.spi.ActionType;
 import io.github.hello09x.fakeplayer.api.spi.NMSBridge;
 import io.github.hello09x.fakeplayer.core.Main;
+import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Unmodifiable;
@@ -25,9 +27,15 @@ public class ActionManager {
 
   private final NMSBridge bridge;
 
+  private final FakeplayerConfig config;
+
+  /** 每 tick 的动作执行预算; tick 源可替换, 供单元测试使用 */
+  ActionTickBudget budget = new ActionTickBudget(Bukkit::getCurrentTick);
+
   @Inject
-  public ActionManager(NMSBridge bridge) {
+  public ActionManager(NMSBridge bridge, FakeplayerConfig config) {
     this.bridge = bridge;
+    this.config = config;
     // tick 由各假人的 FakeplayerTicker 在实体调度器上按玩家驱动 (Folia 兼容), 见 #tick(Player)
   }
 
@@ -139,17 +147,23 @@ public class ActionManager {
       return;
     }
 
-    tickers
-        .values()
-        .removeIf(
-            ticker -> {
-              try {
-                return ticker.tick();
-              } catch (Throwable e) {
-                log.warning(Throwables.getStackTraceAsString(e));
-                return false;
-              }
-            });
+    // 每 tick 动作执行预算: 大量 interval=1 的动作会占满主线程 (#122),
+    // 超出预算的动作顺延到下一 tick; stop 不计预算, 保证动作能及时停下
+    budget.setLimit(config.getActionPerTickLimit());
+    var iterator = tickers.entrySet().iterator();
+    while (iterator.hasNext()) {
+      var ticker = iterator.next().getValue();
+      if (!ticker.getSetting().equals(ActionSetting.stop()) && !budget.tryAcquire()) {
+        continue;
+      }
+      try {
+        if (ticker.tick()) {
+          iterator.remove();
+        }
+      } catch (Throwable e) {
+        log.warning(Throwables.getStackTraceAsString(e));
+      }
+    }
     if (tickers.isEmpty()) {
       this.managers.remove(player.getUniqueId());
     }

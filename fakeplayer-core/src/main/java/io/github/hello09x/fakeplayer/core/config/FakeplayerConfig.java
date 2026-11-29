@@ -91,6 +91,9 @@ public class FakeplayerConfig extends PluginConfig {
   /** 动态上限的最低值 */
   private int tpsAdaptiveMinCount;
 
+  /** 每 tick 假人动作执行次数上限, 0 或负数表示不限制 */
+  private int actionPerTickLimit;
+
   /** 创建前执行命令 */
   private List<String> preSpawnCommands;
 
@@ -435,6 +438,7 @@ public class FakeplayerConfig extends PluginConfig {
     this.tpsAdaptiveThreshold =
         file.getDouble("tps-adaptive.threshold", legacyTps > 0 ? legacyTps : 17.0D);
     this.tpsAdaptiveMinCount = Math.max(0, file.getInt("tps-adaptive.min-count", 1));
+    this.actionPerTickLimit = maxIfZero(file.getInt("action-per-tick-limit", 200));
     this.selfCommands = file.getStringList("self-commands");
     this.preSpawnCommands = file.getStringList("pre-spawn-commands");
     this.postSpawnCommands = file.getStringList("post-spawn-commands");

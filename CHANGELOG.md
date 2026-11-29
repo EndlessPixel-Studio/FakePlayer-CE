@@ -12,8 +12,10 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 ## fp.build24 - (Not published | 未发布)
 
 ### English
+- **Added a per-tick budget for fake player actions ([#122](https://github.com/tanyaofei/minecraft-fakeplayer/issues/122)).** Hundreds of `interval=1` actions could spend nearly half of every tick running them; the new `action-per-tick-limit: 200` (0 = unlimited) defers actions beyond the budget to later ticks, while stop actions are never limited. `config.yml` is now version 43.
 
 ### 中文
+- **假人动作新增每 tick 执行预算（[#122](https://github.com/tanyaofei/minecraft-fakeplayer/issues/122)）。** 上百个 `interval=1` 的动作可能占掉近半个 tick；新增 `action-per-tick-limit: 200`（0 为不限制），超出预算的动作顺延到之后的 tick 执行，stop 动作不受限制。`config.yml` 现为版本 43。
 
 ## fp.build23 - 2026-11-29
 

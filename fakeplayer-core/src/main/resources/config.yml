@@ -12,7 +12,7 @@
 
 # DO NOT EDIT
 # 不要修改
-version: 42
+version: 43
 
 
 # ============================================================
@@ -232,6 +232,13 @@ tps-adaptive:
   # Minimum allowed fake player limit
   min-count: 1
 
+# 每 tick 假人动作执行次数上限 (攻击/挖掘/跳跃/目视/掉落/移动等)
+# 大量 interval=1 的动作会占满主线程, 超出预算的动作顺延到之后的 tick 执行; stop 动作不受限制
+# 0 或负数表示不限制
+# Maximum number of fake player actions executed per tick (attack, dig, jump, look, drop, goto...)
+# Many interval=1 actions can saturate the main thread; actions beyond the budget run on later ticks. Stop actions are never limited.
+# Set to 0 or a negative value for no limit
+action-per-tick-limit: 200
 
 
 # ============================================================

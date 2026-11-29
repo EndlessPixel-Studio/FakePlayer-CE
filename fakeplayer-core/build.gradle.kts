@@ -60,6 +60,18 @@ dependencies {
     // PlaceholderAPI: 官方仓库 (repo.helpch.at) 为单点且故障频繁, 直接使用 vendors 的 jar。
     // 升级时到 github.com/PlaceholderAPI/PlaceholderAPI/releases 下载替换 libs/ 下的文件
     compileOnly(files("libs/placeholderapi-2.12.3.jar"))
+
+    // 单元测试
+    testImplementation(platform("org.junit:junit-bom:5.11.4"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testImplementation("org.mockito:mockito-core:5.20.0")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
+    // ByteBuddy 尚未正式识别 Java 25 的 class 文件版本, 需要实验开关才能 mock 主代码的类
+    jvmArgs("-Dnet.bytebuddy.experimental=true")
 }
 
 val pluginRevision: String = version.toString()
