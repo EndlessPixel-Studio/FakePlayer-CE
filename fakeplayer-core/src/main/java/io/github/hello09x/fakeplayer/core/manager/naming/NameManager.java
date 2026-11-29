@@ -151,20 +151,29 @@ public class NameManager {
       @NotNull CommandSender sender, @NotNull String name) {
     name = this.normalizeName(name);
 
-    var player = Bukkit.getOfflinePlayer(name);
-    var uuid = player.getUniqueId();
-    if (this.isRealPlayerUUID(uuid)) {
+    // 已绑定的名称直接复用原 UUID。
+    // 不能走 Bukkit.getOfflinePlayer(name): 按名称查询未命中时服务端会往 usercache 写一条占位记录,
+    // 假人登录后 usercache 里就同名出现两个 UUID (#169)
+    var boundUuid = this.profileRepository.selectUUIDByName(name);
+    if (boundUuid != null) {
+      return new SequenceName("custom", 0, boundUuid, name);
+    }
+
+    // 只查缓存, 不触发落盘的按名称查询。
+    // 从未在服务器玩过的名字缓存里没有, 直接走假人分支 —— 与原行为一致 (hasPlayedBefore 为 false 本就不算真人)
+    var cached = Bukkit.getOfflinePlayerIfCached(name);
+    if (cached != null && this.isRealPlayerUUID(cached.getUniqueId())) {
       if (!sender.hasPermission(Permission.spawnNameForceReal)) {
         throw new IllegalCustomNameException(
             translatable(
                     "fakeplayer.spawn.error.name.used",
                     text(name, GOLD),
-                    text(uuid.toString(), GOLD))
+                    text(cached.getUniqueId().toString(), GOLD))
                 .color(RED));
       }
 
       // 有权限: 强行使用该真实玩家的 UUID, 从而读取其玩家数据(背包、末影箱、经验等)
-      return new SequenceName("custom", 0, uuid, name);
+      return new SequenceName("custom", 0, cached.getUniqueId(), name);
     }
 
     return new SequenceName("custom", 0, this.getUUIDFromName(name), name);

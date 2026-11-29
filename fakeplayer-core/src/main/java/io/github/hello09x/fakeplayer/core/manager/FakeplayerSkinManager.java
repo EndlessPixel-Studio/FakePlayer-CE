@@ -56,10 +56,13 @@ public class FakeplayerSkinManager {
 
   public void useDefaultSkin(@NotNull CommandSender creator, @NotNull Player to) {
     if (!(creator instanceof Player p)) {
-      // 非玩家创建的假人只能采用在线皮肤
+      // 非玩家创建的假人只能采用在线皮肤。
+      // 用 getOfflinePlayerIfCached: getOfflinePlayer(name) 未命中会往 usercache 写占位记录 (#169)
       if (config.isDefaultOnlineSkin()) {
-        this.useOnlineSkinAsync(to, Bukkit.getOfflinePlayer(to.getName()));
-        return;
+        var from = Bukkit.getOfflinePlayerIfCached(to.getName());
+        if (from != null) {
+          this.useOnlineSkinAsync(to, from);
+        }
       }
       return;
     }
@@ -72,8 +75,11 @@ public class FakeplayerSkinManager {
     }
 
     if (config.isDefaultOnlineSkin()) {
-      // 使用真实皮肤
-      this.useOnlineSkinAsync(to, Bukkit.getOfflinePlayer(to.getName()));
+      // 使用真实皮肤 (只查缓存, 避免 usercache 被占位记录污染, #169)
+      var from = Bukkit.getOfflinePlayerIfCached(to.getName());
+      if (from != null) {
+        this.useOnlineSkinAsync(to, from);
+      }
     } else {
       // 使用召唤者皮肤
       this.useSkin(to, p);
