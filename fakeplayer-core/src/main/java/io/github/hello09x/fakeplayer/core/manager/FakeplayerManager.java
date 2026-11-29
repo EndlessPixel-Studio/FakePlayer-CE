@@ -786,7 +786,7 @@ public class FakeplayerManager {
     var p = target.getName();
     var u = target.getUniqueId().toString();
     var c = Objects.requireNonNull(this.getCreatorName(target));
-    for (var cmd : Commands.formatCommands(commands, "%p", p, "%u", u, "%c", c)) {
+    for (var cmd : Commands.formatCommands(target, commands, "%p", p, "%u", u, "%c", c)) {
       if (!target.performCommand(cmd)) {
         log.warning(target.getName() + " failed to execute command: " + cmd);
       } else {
@@ -805,7 +805,7 @@ public class FakeplayerManager {
     var p = fp.getName();
     var u = fp.getUUID().toString();
     var c = fp.getCreator().getName();
-    for (var cmd : Commands.formatCommands(commands, "%p", p, "%u", u, "%c", c)) {
+    for (var cmd : Commands.formatCommands(fp.getPlayer(), commands, "%p", p, "%u", u, "%c", c)) {
       if (!server.dispatchCommand(sender, cmd)) {
         log.warning("Failed to execute command for %s: ".formatted(p) + cmd);
       } else {
@@ -831,7 +831,8 @@ public class FakeplayerManager {
     var p = args.fakeplayerName;
     var u = args.fakeplayerUUID;
     var c = args.creatorName;
-    for (var cmd : Commands.formatCommands(commands, "%p", p, "%u", u, "%c", c)) {
+    var target = Bukkit.getOfflinePlayer(UUID.fromString(u));
+    for (var cmd : Commands.formatCommands(target, commands, "%p", p, "%u", u, "%c", c)) {
       if (!server.dispatchCommand(sender, cmd)) {
         log.warning("Failed to execute command for %s: ".formatted(p) + cmd);
       } else {

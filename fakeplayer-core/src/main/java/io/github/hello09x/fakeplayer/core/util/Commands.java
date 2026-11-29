@@ -3,12 +3,18 @@ package io.github.hello09x.fakeplayer.core.util;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import me.clip.placeholderapi.PlaceholderAPI;
+import org.bukkit.Bukkit;
+import org.bukkit.OfflinePlayer;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class Commands {
 
   public static List<String> formatCommands(
-      @NotNull List<String> commands, @NotNull String @NotNull ... pa) {
+      @Nullable OfflinePlayer player,
+      @NotNull List<String> commands,
+      @NotNull String @NotNull ... pa) {
     if ((pa.length & 1) != 0) {
       throw new IllegalArgumentException("parameter 'pa' should be paired");
     }
@@ -37,6 +43,11 @@ public class Commands {
           }
           cmd = cmd.replace(entry.getKey(), value);
         }
+      }
+
+      // 支持 PlaceholderAPI 占位符, 上下文是假人自己; 未安装 PAPI 时保持原样
+      if (player != null && Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+        cmd = PlaceholderAPI.setPlaceholders(player, cmd);
       }
 
       if (cmd.isBlank()) {

@@ -233,11 +233,14 @@ tps-adaptive:
   min-count: 1
 
 
+
 # ============================================================
 # 命令钩子 / Command hooks
 # ============================================================
 # 占位符: %p 假人名称, %u 假人 UUID, %c 创建者名称
+# 安装 PlaceholderAPI 后也可使用 PAPI 占位符, 上下文是假人自己
 # Variables: %p fake player name, %u fake player UUID, %c creator name
+# PlaceholderAPI placeholders are also supported when PlaceholderAPI is installed
 
 # 创建假人之前执行 (可用于加白名单等)
 # Commands executed BEFORE trying to spawn a fake player
