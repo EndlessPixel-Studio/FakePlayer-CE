@@ -298,6 +298,12 @@ default-features:
   pickup_items: true
   skin: true
   look_at_entity: false
+  # 是否无敌。开启时假人免疫一切伤害, 包括摔落、溺水、虚空与生物攻击。
+  # 若希望假人会受到摔落等伤害, 设为 false 后用 /fp config set invulnerable false 对已存在的假人立即生效。
+  # 参考: https://github.com/tanyaofei/minecraft-fakeplayer/issues/173
+  # Invulnerable. When enabled, fake players take no damage at all, including fall, drowning,
+  # void and mob damage. Set to false (and use /fp config set invulnerable false for existing
+  # fake players) if you want them to take fall damage. See issue #173.
   invulnerable: true
   replenish: false
   replace_tools: false

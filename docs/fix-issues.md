@@ -1,5 +1,9 @@
 # FakePlayer-CE 修复的Issues和合并的PRs/commits记录 来自其他仓库，不包含本仓库
 
+## 排查结论 / Investigation notes
+
+- [tanyaofei/minecraft-fakeplayer Issue #173](https://github.com/tanyaofei/minecraft-fakeplayer/issues/173) — "假人不受摔落伤害"并非代码缺陷: `default-features.invulnerable` 默认 `true`, `Player#setInvulnerable(true)` 会让原版 `Entity#isInvulnerableTo()` 拦截包括摔落在内的一切伤害。执行 `/fp config set invulnerable false` 后假人即会正常受到摔落伤害。已在 `config.yml` 该选项补充中英文注释说明。
+
 ## EndlessPixel/FakePlayer-CE (前任fork, 现在已合并到本仓库)
 - [EndlessPixel/FakePlayer-CE Issue #3](https://github.com/EndlessPixel/FakePlayer-CE/issues/3)
 - [EndlessPixel/FakePlayer-CE Issue #4](https://github.com/EndlessPixel/FakePlayer-CE/issues/4)
