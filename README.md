@@ -37,6 +37,7 @@ English | [简体中文](README_zh.md) | [繁體中文](README_zh_TW.md) | [日�
 - [Personal Configuration](#personal-configuration)
 - [Permissions](#permissions)
 - [Placeholder Variables](#placeholder-variables)
+- [Java API](#java-api)
 - [Custom Translation](#custom-translation)
 - [Login plugin compatibility & chat events](#login-plugin-compatibility--chat-events)
 - [FAQ](#faq)
@@ -192,6 +193,21 @@ Each command has its own permission node. Convenience groups are defined in `plu
 ## Placeholder Variables
 
 With PlaceholderAPI installed, use `%fakeplayer_total%`, `%fakeplayer_list%`, `%fakeplayer_isfake%` and player properties such as `%fakeplayer_name%`, `%fakeplayer_world%`, `%fakeplayer_health%`.
+
+## Java API
+
+Other plugins can query fake players through the read-only Java API — for example, a login or whitelist plugin can skip fake players. The API classes are bundled in the released jar, so add the jar as a `compileOnly` dependency and declare `softdepend: [FakePlayer-CE]` in your `plugin.yml`.
+
+```java
+import io.github.hello09x.fakeplayer.api.FakeplayerAPI;
+
+// Guard against FakePlayer-CE not being installed / enabled
+if (FakeplayerAPI.isAvailable() && FakeplayerAPI.get().isFake(player)) {
+    return; // fake player — skip login / binding
+}
+```
+
+`FakeplayerAPI.get()` returns the `FakeplayerApi` interface, which also offers `isFake(UUID)`, `get(name)`, `get(UUID)`, `getAll()`, `getCreator(Player)`, `getCreatorName(Player)` and `size()`. Always check `isAvailable()` first; when it returns `false`, `get()` returns `null`.
 
 ## Custom Translation
 

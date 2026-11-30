@@ -31,7 +31,18 @@ tasks.withType<com.github.spotbugs.snom.SpotBugsTask>().configureEach {
 dependencies {
     compileOnly("io.papermc.paper:paper-api:1.21-R0.1-SNAPSHOT")
     compileOnly("org.jetbrains:annotations:26.1.0")
-    
+
     // Adventure API for text components
     compileOnly("net.kyori:adventure-api:4.17.0")
+
+    // 公共 API 门面单元测试 (不依赖 FakePlayer-CE 实现)
+    testImplementation(platform("org.junit:junit-bom:5.11.4"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testImplementation("io.papermc.paper:paper-api:1.21-R0.1-SNAPSHOT")
+    testImplementation("org.jetbrains:annotations:26.1.0")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
 }

@@ -13,6 +13,8 @@ import io.github.hello09x.devtools.core.TranslationModule;
 import io.github.hello09x.devtools.core.translation.TranslationConfig;
 import io.github.hello09x.devtools.core.translation.TranslatorUtils;
 import io.github.hello09x.devtools.core.utils.Exceptions;
+import io.github.hello09x.fakeplayer.api.FakeplayerAPI;
+import io.github.hello09x.fakeplayer.core.api.FakeplayerApiImpl;
 import io.github.hello09x.fakeplayer.core.command.CommandRegistry;
 import io.github.hello09x.fakeplayer.core.compat.login.LoginCompatManager;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
@@ -46,6 +48,7 @@ public final class Main extends JavaPlugin {
 
   private Injector injector;
   private FakeplayerManager fakeplayerManager;
+  private FakeplayerApiImpl fakeplayerApi;
   private UsedIdRepository usedIdRepository;
   private boolean stopped;
 
@@ -78,6 +81,9 @@ public final class Main extends JavaPlugin {
                 new TranslationConfig(
                     "message/message", TranslatorUtils.getDefaultLocale(Main.getInstance()))));
     fakeplayerManager = injector.getInstance(FakeplayerManager.class);
+    // 向其他插件暴露只读查询 API (#139)。必须在事件/命令注册之前完成。
+    fakeplayerApi = injector.getInstance(FakeplayerApiImpl.class);
+    FakeplayerAPI.register(fakeplayerApi);
     usedIdRepository = injector.getInstance(UsedIdRepository.class);
     getServer()
         .getPluginManager()
@@ -234,6 +240,10 @@ public final class Main extends JavaPlugin {
     Exceptions.suppress(
         this, () -> injector.getInstance(FakeplayerRestoreManager.class).saveSnapshot());
 
+    if (fakeplayerApi != null) {
+      FakeplayerAPI.unregister(fakeplayerApi);
+      fakeplayerApi = null;
+    }
     if (fakeplayerManager != null) {
       Exceptions.suppress(this, fakeplayerManager::onDisable);
       fakeplayerManager = null;
