@@ -61,7 +61,10 @@ dependencies {
     // 升级时到 github.com/PlaceholderAPI/PlaceholderAPI/releases 下载替换 libs/ 下的文件
     compileOnly(files("libs/placeholderapi-2.12.3.jar"))
 
-    // 单元测试
+    // 单元测试: compileOnly 依赖不会进入 testCompileClasspath,
+    // 而测试引用了 fakeplayer-api 的 spi 类与 Bukkit API, 这里显式补进测试编译/运行 classpath
+    testImplementation(project(":fakeplayer-api"))
+    testImplementation("io.papermc.paper:paper-api:1.21-R0.1-SNAPSHOT")
     testImplementation(platform("org.junit:junit-bom:5.11.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("org.mockito:mockito-core:5.20.0")
