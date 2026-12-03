@@ -14,10 +14,16 @@
 
 ```
 fakeplayer-api     SPI 契約（NMSBridge、NMSEntity、NMSServerPlayer、Action など）
+                   + NMS 非依存の共通ロジック（api.util.Reflections、ConstantPool、AbstractActionTicker）
 fakeplayer-core    プラットフォーム層：コマンド、マネージャ、設定、HTTP 管理 API、リスナー
 versions/*         対応する Minecraft バージョンごとの Gradle モジュール
 fakeplayer-dist    すべてを単一の fakeplayer-fp.buildN.jar にまとめる
 ```
+
+`fakeplayer-api` は core と全バージョンモジュールが共有する NMS 非依存のロジックも置きます：リフレクション
+アダプタ（`api.util.Reflections`）、共定数（`api.util.ConstantPool`）、アクションスケジューラ基底
+（`api.spi.AbstractActionTicker`）。api に置くことで新しいバージョンが他のバージョンモジュールに依存せず
+再利用できます。新しいクロスプラットフォーム共通コードはここへ追加し、バージョンモジュールには置かないでください。
 
 `fakeplayer-core` は NMS クラスを直接扱いません。バージョン依存の処理は必ず `versions/fakeplayer-vX` に置き、実行時にサーバーの `isSupported()` でモジュールを選びます。一部は**ブリッジモジュール**で、別モジュールの実装をそのまま再エクスポートするため、「実体」のモジュールを直せばブリッジ側も直ることがほとんどです。
 

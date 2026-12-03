@@ -4,7 +4,7 @@ import com.mojang.authlib.GameProfile;
 import io.github.hello09x.devtools.core.utils.WorldUtils;
 import io.github.hello09x.fakeplayer.api.spi.NMSServer;
 import io.github.hello09x.fakeplayer.api.spi.NMSServerPlayer;
-import io.github.hello09x.fakeplayer.core.util.Reflections;
+import io.github.hello09x.fakeplayer.api.util.Reflections;
 import java.util.UUID;
 import lombok.Getter;
 import net.minecraft.server.MinecraftServer;

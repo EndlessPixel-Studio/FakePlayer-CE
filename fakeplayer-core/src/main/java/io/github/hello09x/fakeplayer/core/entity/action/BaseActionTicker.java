@@ -1,29 +1,27 @@
 package io.github.hello09x.fakeplayer.core.entity.action;
 
-import io.github.hello09x.fakeplayer.api.spi.*;
+import io.github.hello09x.fakeplayer.api.spi.AbstractActionTicker;
+import io.github.hello09x.fakeplayer.api.spi.ActionSetting;
+import io.github.hello09x.fakeplayer.api.spi.ActionType;
+import io.github.hello09x.fakeplayer.api.spi.NMSBridge;
 import io.github.hello09x.fakeplayer.core.entity.action.impl.*;
-import io.github.hello09x.fakeplayer.core.entity.action.impl.SayAction;
-import lombok.Getter;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.UnknownNullability;
 
-public abstract class BaseActionTicker implements ActionTicker {
-
-  protected final NMSBridge bridge;
-
-  /** 这个类无法初始化的动作, 由子类完成 */
-  @UnknownNullability protected Action action;
-
-  @NotNull @Getter protected ActionSetting setting;
+/**
+ * core 层的动作调度器基类。
+ *
+ * <p>调度循环已上提到 api 的 {@link AbstractActionTicker}, 这里只负责在构造期创建那些 不依赖 NMS、由 core 统一提供的通用动作; 需要 NMS
+ * 的动作由各版本模块的子类补充。
+ */
+public abstract class BaseActionTicker extends AbstractActionTicker {
 
   public BaseActionTicker(
-      NMSBridge nms,
+      @NotNull NMSBridge nms,
       @NotNull Player player,
       @NotNull ActionType action,
       @NotNull ActionSetting setting) {
-    this.bridge = nms;
-    this.setting = setting;
+    super(nms, setting);
     this.action =
         switch (action) {
           case JUMP -> new JumpAction(nms.fromPlayer(player));
@@ -35,48 +33,5 @@ public abstract class BaseActionTicker implements ActionTicker {
           case GOTO -> new GotoAction(nms.fromPlayer(player), player, setting);
           default -> null; // 子类需要实现其他 Action
         };
-  }
-
-  @Override
-  public boolean tick() {
-    // 修复使用盾牌无法停止
-    if (this.setting.equals(ActionSetting.stop())) {
-      this.action.stop();
-      return true;
-    }
-
-    if (setting.wait > 0) {
-      this.setting.wait--;
-      this.inactiveTick();
-      return false;
-    }
-
-    if (this.setting.remains == 0) {
-      this.inactiveTick();
-      return true;
-    }
-
-    try {
-      if (this.action.tick()) {
-        if (this.setting.remains > 0) {
-          this.setting.remains--;
-        }
-      }
-    } finally {
-      // 声音更新抑制器会抛出异常, 但同样需要进入冷却
-      this.setting.wait = this.setting.interval;
-    }
-
-    return false;
-  }
-
-  @Override
-  public void inactiveTick() {
-    action.inactiveTick();
-  }
-
-  @Override
-  public void stop() {
-    action.stop();
   }
 }

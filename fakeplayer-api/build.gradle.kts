@@ -34,4 +34,14 @@ dependencies {
     
     // Adventure API for text components
     compileOnly("net.kyori:adventure-api:4.17.0")
+
+    // 共享逻辑 (AbstractActionTicker 等) 的单元测试
+    testImplementation(platform("org.junit:junit-bom:5.11.4"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testImplementation("io.papermc.paper:paper-api:1.21-R0.1-SNAPSHOT")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.withType<Test>().configureEach {
+    useJUnitPlatform()
 }
