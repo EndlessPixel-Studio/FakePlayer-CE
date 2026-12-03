@@ -14,10 +14,15 @@
 
 ```
 fakeplayer-api     SPI 契约（NMSBridge、NMSEntity、NMSServerPlayer、Action……）
+                   + 无 NMS 依赖的公共逻辑（api.util.Reflections、ConstantPool、AbstractActionTicker）
 fakeplayer-core    平台层：命令、管理器、配置、HTTP 管理接口、监听器
 versions/*         每个受支持的 Minecraft 版本一个 Gradle 模块
 fakeplayer-dist    把所有东西打包成单一 fakeplayer-fp.buildN.jar
 ```
+
+`fakeplayer-api` 同时容纳 core 与所有版本模块共用、且不依赖 NMS 的逻辑：反射适配工具（`api.util.Reflections`）、
+共享常量（`api.util.ConstantPool`）与动作调度基类（`api.spi.AbstractActionTicker`）。放在 api 里，新增版本就能直接复用，
+而不必依赖另一个版本模块。新的跨平台公共代码请放这里，不要放进某个版本模块。
 
 `fakeplayer-core` 不直接碰 NMS 类。与版本相关的东西一律放进 `versions/fakeplayer-vX`，运行时按服务端的 `isSupported()` 选择模块。部分模块是**桥接模块**，直接复用另一个模块的实现，所以改「真实」模块通常也覆盖了它的桥接版本。
 

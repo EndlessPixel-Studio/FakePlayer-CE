@@ -2,7 +2,7 @@ package io.github.hello09x.fakeplayer.v1_21_4.spi;
 
 import io.github.hello09x.fakeplayer.api.spi.NMSNetwork;
 import io.github.hello09x.fakeplayer.api.spi.NMSServerGamePacketListener;
-import io.github.hello09x.fakeplayer.core.util.Reflections;
+import io.github.hello09x.fakeplayer.api.util.Reflections;
 import io.github.hello09x.fakeplayer.v1_21_4.network.FakeConnection;
 import io.github.hello09x.fakeplayer.v1_21_4.network.FakeServerGamePacketListenerImpl;
 import java.net.InetAddress;

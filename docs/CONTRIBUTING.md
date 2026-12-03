@@ -18,10 +18,16 @@ you a round of review comments.
 
 ```
 fakeplayer-api     SPI contracts (NMSBridge, NMSEntity, NMSServerPlayer, Action…)
+                   + NMS-free shared logic (api.util.Reflections, ConstantPool, AbstractActionTicker)
 fakeplayer-core    platform layer: commands, managers, config, HTTP admin API, listeners
 versions/*         one Gradle module per supported Minecraft version
 fakeplayer-dist    packages everything into a single fakeplayer-fp.buildN.jar
 ```
+
+`fakeplayer-api` also hosts logic that is shared across core and every version module but has no NMS dependency:
+the reflection helpers (`api.util.Reflections`), shared constants (`api.util.ConstantPool`) and the action
+scheduler base (`api.spi.AbstractActionTicker`). Keeping these in api lets a new version reuse them without
+depending on another version module. Add new cross-platform helpers here, not to a version module.
 
 `fakeplayer-core` never touches NMS classes directly. Anything version-specific belongs in
 `versions/fakeplayer-vX`; the runtime picks the module whose `isSupported()` matches the server.

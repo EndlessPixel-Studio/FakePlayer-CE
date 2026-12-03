@@ -35,8 +35,8 @@ dependencies {
     // Adventure API for text components
     compileOnly("net.kyori:adventure-api:4.17.0")
 
-    // 公共 API 门面单元测试 (不依赖 FakePlayer-CE 实现)
-    testImplementation(platform("org.junit:junit-bom:5.11.4"))
+    // 公共 API 门面与共享逻辑 (AbstractActionTicker 等) 的单元测试
+    testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("io.papermc.paper:paper-api:1.21-R0.1-SNAPSHOT")
     testImplementation("org.jetbrains:annotations:26.1.0")

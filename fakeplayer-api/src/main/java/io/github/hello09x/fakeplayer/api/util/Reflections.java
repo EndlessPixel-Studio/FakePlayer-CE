@@ -1,12 +1,19 @@
-package io.github.hello09x.fakeplayer.core.util;
+package io.github.hello09x.fakeplayer.api.util;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
-import org.checkerframework.checker.units.qual.N;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+/**
+ * 跨平台反射适配工具。
+ *
+ * <p>不同 Minecraft / 服务端版本之间, Bukkit 对象与 NMS 对象的转换方式、部分字段与方法的名称并不一致。 本类把这些差异集中在反射层处理,
+ * 使各版本模块无需直接依赖彼此, 也无需重复实现这些适配逻辑。
+ *
+ * <p>本类只依赖 JDK 反射, 不引用任何 NMS 类型, 因此放在 api 模块供所有版本与 core 共用。
+ */
 public class Reflections {
 
   public static @Nullable Field getFirstFieldByType(
@@ -23,7 +30,7 @@ public class Reflections {
     return null;
   }
 
-  public static @N Field getFistFieldByTypeIncludeParent(
+  public static @Nullable Field getFistFieldByTypeIncludeParent(
       @NotNull Class<?> clazz, @NotNull Class<?> fieldType) {
     for (var field : clazz.getDeclaredFields()) {
       if (field.getType() == fieldType) {
