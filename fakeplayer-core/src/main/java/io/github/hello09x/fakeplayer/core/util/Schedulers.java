@@ -167,12 +167,6 @@ public final class Schedulers {
     return Bukkit.getAsyncScheduler().runNow(plugin, $ -> task.run());
   }
 
-  public static @NotNull ScheduledTask asyncLater(
-      @NotNull Plugin plugin, long delayTicks, @NotNull Runnable task) {
-    return Bukkit.getAsyncScheduler()
-        .runDelayed(plugin, $ -> task.run(), Math.max(1, delayTicks) * 50L, TimeUnit.MILLISECONDS);
-  }
-
   public static @NotNull ScheduledTask asyncTimer(
       @NotNull Plugin plugin, long initialDelayTicks, long periodTicks, @NotNull Runnable task) {
     return Bukkit.getAsyncScheduler()

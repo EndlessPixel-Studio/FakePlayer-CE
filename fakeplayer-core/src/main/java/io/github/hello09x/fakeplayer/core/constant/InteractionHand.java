@@ -2,7 +2,6 @@ package io.github.hello09x.fakeplayer.core.constant;
 
 import lombok.AllArgsConstructor;
 import org.bukkit.inventory.EquipmentSlot;
-import org.jetbrains.annotations.NotNull;
 
 @AllArgsConstructor
 public enum InteractionHand {
@@ -11,8 +10,4 @@ public enum InteractionHand {
   OFF_HAND(EquipmentSlot.OFF_HAND);
 
   final EquipmentSlot slot;
-
-  public @NotNull EquipmentSlot asSlot() {
-    return slot;
-  }
 }

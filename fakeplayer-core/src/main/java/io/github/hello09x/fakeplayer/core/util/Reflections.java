@@ -38,25 +38,16 @@ public class Reflections {
     return getFistFieldByTypeIncludeParent(superclass, fieldType);
   }
 
-  public static @Nullable Field getFirstFieldByAssignFromType(
-      @NotNull Class<?> clazz, @NotNull Class<?> fieldType, boolean includeStatic) {
-    for (var field : clazz.getDeclaredFields()) {
-      if (includeStatic ^ Modifier.isStatic(field.getModifiers())) {
-        continue;
-      }
-      if (fieldType.isAssignableFrom(field.getType())) {
-        field.setAccessible(true);
-        return field;
-      }
-    }
-    return null;
-  }
-
-  public static Object getHandle(Object obj) {
+  /**
+   * 反射调用公开无参方法 (如 {@code getHandle} / {@code getServer}), 失败时包装为 RuntimeException。
+   *
+   * <p>原先 {@code getHandle} 与 {@code getServer} 是两个方法体逐字相同的副本, 统一到这里。
+   */
+  public static Object invokePublicMethod(@NotNull Object target, @NotNull String methodName) {
     try {
-      Method method = obj.getClass().getMethod("getHandle");
+      Method method = target.getClass().getMethod(methodName);
       method.setAccessible(true);
-      return method.invoke(obj);
+      return method.invoke(target);
     } catch (Exception e) {
       throw new RuntimeException(e);
     }
@@ -75,16 +66,6 @@ public class Reflections {
       return true;
     } catch (ReflectiveOperationException | RuntimeException e) {
       return false;
-    }
-  }
-
-  public static Object getServer(Object obj) {
-    try {
-      Method method = obj.getClass().getMethod("getServer");
-      method.setAccessible(true);
-      return method.invoke(obj);
-    } catch (Exception e) {
-      throw new RuntimeException(e);
     }
   }
 
@@ -110,6 +91,6 @@ public class Reflections {
         // fall through to method-based lookup
       }
     }
-    return getServer(server);
+    return invokePublicMethod(server, "getServer");
   }
 }

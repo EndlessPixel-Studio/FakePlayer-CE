@@ -183,10 +183,6 @@ public enum Feature implements Translatable, Singletons {
     return this.translationKey;
   }
 
-  public boolean hasDetector() {
-    return this.detector != null;
-  }
-
   /** 是否接受任意整数取值 (options 为空) */
   public boolean isNumeric() {
     return this.options.isEmpty();
