@@ -509,38 +509,33 @@ public class FakeplayerConfig extends PluginConfig {
     this.httpAdminHost = file.getString("http-admin.host", "0.0.0.0");
     this.httpAdminPort = file.getInt("http-admin.port", 3253);
     this.httpAdminToken = file.getString("http-admin.token", "");
-    this.httpAdminList = file.getBoolean("http-admin.interface.list", true);
-    this.httpAdminSpawn = file.getBoolean("http-admin.interface.spawn", true);
-    this.httpAdminKick = file.getBoolean("http-admin.interface.kick", true);
-    this.httpAdminKill = file.getBoolean("http-admin.interface.kill", true);
-    this.httpAdminSay = file.getBoolean("http-admin.interface.say", true);
-    this.httpAdminAichat = file.getBoolean("http-admin.interface.aichat", true);
-    this.httpAdminStatus = file.getBoolean("http-admin.interface.status", true);
-    this.httpAdminInfo = file.getBoolean("http-admin.interface.info", true);
-    this.httpAdminAction = file.getBoolean("http-admin.interface.action", true);
-    this.httpAdminStop = file.getBoolean("http-admin.interface.stop", true);
-    this.httpAdminTeleport = file.getBoolean("http-admin.interface.teleport", true);
-    this.httpAdminLook = file.getBoolean("http-admin.interface.look", true);
-    this.httpAdminHold = file.getBoolean("http-admin.interface.hold", true);
-    this.httpAdminSwap = file.getBoolean("http-admin.interface.swap", true);
-    this.httpAdminRespawn = file.getBoolean("http-admin.interface.respawn", true);
-    this.httpAdminCmd = file.getBoolean("http-admin.interface.cmd", true);
-    this.httpAdminBatch = file.getBoolean("http-admin.interface.batch", true);
-    this.httpAdminGoto = file.getBoolean("http-admin.interface.goto", true);
-    this.httpAdminSetPing = file.getBoolean("http-admin.interface.setping", true);
-    this.httpAdminSneak = file.getBoolean("http-admin.interface.sneak", true);
-    this.httpAdminSprint = file.getBoolean("http-admin.interface.sprint", true);
-    this.httpAdminReload = file.getBoolean("http-admin.interface.reload", true);
+    // 各接口的开关: 统一走 interfaceEnabled, 避免 22 次重复的长键名前缀
+    this.httpAdminList = interfaceEnabled(file, "list");
+    this.httpAdminSpawn = interfaceEnabled(file, "spawn");
+    this.httpAdminKick = interfaceEnabled(file, "kick");
+    this.httpAdminKill = interfaceEnabled(file, "kill");
+    this.httpAdminSay = interfaceEnabled(file, "say");
+    this.httpAdminAichat = interfaceEnabled(file, "aichat");
+    this.httpAdminStatus = interfaceEnabled(file, "status");
+    this.httpAdminInfo = interfaceEnabled(file, "info");
+    this.httpAdminAction = interfaceEnabled(file, "action");
+    this.httpAdminStop = interfaceEnabled(file, "stop");
+    this.httpAdminTeleport = interfaceEnabled(file, "teleport");
+    this.httpAdminLook = interfaceEnabled(file, "look");
+    this.httpAdminHold = interfaceEnabled(file, "hold");
+    this.httpAdminSwap = interfaceEnabled(file, "swap");
+    this.httpAdminRespawn = interfaceEnabled(file, "respawn");
+    this.httpAdminCmd = interfaceEnabled(file, "cmd");
+    this.httpAdminBatch = interfaceEnabled(file, "batch");
+    this.httpAdminGoto = interfaceEnabled(file, "goto");
+    this.httpAdminSetPing = interfaceEnabled(file, "setping");
+    this.httpAdminSneak = interfaceEnabled(file, "sneak");
+    this.httpAdminSprint = interfaceEnabled(file, "sprint");
+    this.httpAdminReload = interfaceEnabled(file, "reload");
     this.httpAdminAllowGet = file.getBoolean("http-admin.allow-get", true);
-    this.httpAdminAllowedHosts =
-        file.getStringList("http-admin.allowed-hosts").stream()
-            .filter(host -> host != null && !host.isBlank())
-            .toList();
+    this.httpAdminAllowedHosts = nonBlankList(file, "http-admin.allowed-hosts");
     this.httpAdminCorsEnabled = file.getBoolean("http-admin.cors.enabled", false);
-    this.httpAdminCorsOrigins =
-        file.getStringList("http-admin.cors.allowed-origins").stream()
-            .filter(origin -> origin != null && !origin.isBlank())
-            .toList();
+    this.httpAdminCorsOrigins = nonBlankList(file, "http-admin.cors.allowed-origins");
     this.httpAdminCorsMaxAge = Math.max(0, file.getInt("http-admin.cors.max-age", 600));
     this.httpAdminRequestsPerMinute =
         Math.max(1, file.getInt("http-admin.rate-limit.requests-per-minute", 120));
@@ -551,8 +546,9 @@ public class FakeplayerConfig extends PluginConfig {
     this.customPing = parseCustomPing(file.getString("custom-ping"));
     this.customPingDynamic = file.getBoolean("custom-ping-dynamic", false);
     this.customPingDynamicInterval = Math.max(20, file.getInt("custom-ping-dynamic-interval", 200));
-    this.nameStyleColor = this.getNameStyleColor(file);
-    this.nameStyleDecorations = this.getNameStyleDecorations(file);
+    var nameStyles = nameStyles(file);
+    this.nameStyleColor = this.getNameStyleColor(nameStyles);
+    this.nameStyleDecorations = this.getNameStyleDecorations(nameStyles);
 
     if (this.isConfigFileOutOfDate()) {
       Schedulers.globalLater(
@@ -648,8 +644,12 @@ public class FakeplayerConfig extends PluginConfig {
         file, "prevent-kicking", PreventKicking.class, PreventKicking.ON_SPAWNING);
   }
 
-  private @NotNull NamedTextColor getNameStyleColor(@NotNull FileConfiguration file) {
-    var styles = Objects.requireNonNullElse(file.getString("name-style"), "").split(",\\s*");
+  /** 解析 name-style 一次, 颜色与装饰共用 (原先两个方法各拆一遍同样的字符串) */
+  private static String[] nameStyles(@NotNull FileConfiguration file) {
+    return Objects.requireNonNullElse(file.getString("name-style"), "").split(",\\s*");
+  }
+
+  private @NotNull NamedTextColor getNameStyleColor(String[] styles) {
     var color = NamedTextColor.WHITE;
     for (var style : styles) {
       var c = NamedTextColor.NAMES.value(style);
@@ -660,8 +660,7 @@ public class FakeplayerConfig extends PluginConfig {
     return color;
   }
 
-  private @NotNull List<TextDecoration> getNameStyleDecorations(@NotNull FileConfiguration file) {
-    var styles = Objects.requireNonNullElse(file.getString("name-style"), "").split(",\\s*");
+  private @NotNull List<TextDecoration> getNameStyleDecorations(String[] styles) {
     var decorations = new ArrayList<TextDecoration>();
     for (var style : styles) {
       var decoration = TextDecoration.NAMES.value(style);
@@ -670,5 +669,18 @@ public class FakeplayerConfig extends PluginConfig {
       }
     }
     return decorations;
+  }
+
+  /** 读取 http-admin 某个接口的开关 (默认开启) */
+  private static boolean interfaceEnabled(@NotNull FileConfiguration file, @NotNull String name) {
+    return file.getBoolean("http-admin.interface." + name, true);
+  }
+
+  /** 读取字符串列表并过滤掉 null / 空白项 (allowed-hosts、cors origins 都用这个) */
+  private static @NotNull List<String> nonBlankList(
+      @NotNull FileConfiguration file, @NotNull String key) {
+    return file.getStringList(key).stream()
+        .filter(value -> value != null && !value.isBlank())
+        .toList();
   }
 }
