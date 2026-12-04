@@ -13,6 +13,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.storage.TagValueInput;
 import org.bukkit.Bukkit;
 import org.bukkit.Server;
 import org.jetbrains.annotations.NotNull;
@@ -45,7 +46,9 @@ public class NMSServerImpl implements NMSServer {
         server.getPlayerList().playerIo.load(handle, ProblemReporter.DISCARDING).orElse(null);
     var tag = NbtApply.merge(saved, snbt);
     if (tag != null) {
-      handle.load((CompoundTag) tag);
+      handle.load(
+          TagValueInput.create(
+              ProblemReporter.DISCARDING, server.registryAccess(), (CompoundTag) tag));
     }
     return new NMSServerPlayerImpl(handle.getBukkitEntity());
   }
