@@ -36,6 +36,7 @@
 - [tanyaofei/minecraft-fakeplayer Issue #186](https://github.com/tanyaofei/minecraft-fakeplayer/issues/186)
 - [tanyaofei/minecraft-fakeplayer Issue #187](https://github.com/tanyaofei/minecraft-fakeplayer/issues/187)
 - [tanyaofei/minecraft-fakeplayer Issue #189](https://github.com/tanyaofei/minecraft-fakeplayer/issues/189)
+- [tanyaofei/minecraft-fakeplayer Issue #192](https://github.com/tanyaofei/minecraft-fakeplayer/issues/192)
 - [tanyaofei/minecraft-fakeplayer PR #190](https://github.com/tanyaofei/minecraft-fakeplayer/pull/190)
 - [tanyaofei/minecraft-fakeplayer Issue #193](https://github.com/tanyaofei/minecraft-fakeplayer/issues/193)
 - [tanyaofei/minecraft-fakeplayer Issue #195](https://github.com/tanyaofei/minecraft-fakeplayer/issues/195)

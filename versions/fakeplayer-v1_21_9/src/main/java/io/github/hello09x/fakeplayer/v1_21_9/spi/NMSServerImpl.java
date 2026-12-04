@@ -4,9 +4,11 @@ import com.mojang.authlib.GameProfile;
 import io.github.hello09x.devtools.core.utils.WorldUtils;
 import io.github.hello09x.fakeplayer.api.spi.NMSServer;
 import io.github.hello09x.fakeplayer.api.spi.NMSServerPlayer;
+import io.github.hello09x.fakeplayer.api.util.NbtApply;
 import io.github.hello09x.fakeplayer.api.util.Reflections;
 import java.util.UUID;
 import lombok.Getter;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
@@ -15,6 +17,7 @@ import net.minecraft.world.level.storage.TagValueInput;
 import org.bukkit.Bukkit;
 import org.bukkit.Server;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class NMSServerImpl implements NMSServer {
 
@@ -26,6 +29,12 @@ public class NMSServerImpl implements NMSServer {
 
   @Override
   public @NotNull NMSServerPlayer newPlayer(@NotNull UUID uuid, @NotNull String name) {
+    return this.newPlayer(uuid, name, null);
+  }
+
+  @Override
+  public @NotNull NMSServerPlayer newPlayer(
+      @NotNull UUID uuid, @NotNull String name, @Nullable String snbt) {
     var server = new NMSServerImpl(Bukkit.getServer()).getHandle();
     var handle =
         new ServerPlayer(
@@ -33,15 +42,13 @@ public class NMSServerImpl implements NMSServer {
             new NMSServerLevelImpl(WorldUtils.getMainWorld()).getHandle(),
             new GameProfile(uuid, name),
             ClientInformation.createDefault());
-    server
-        .getPlayerList()
-        .playerIo
-        .load(handle.nameAndId())
-        .ifPresent(
-            nbt ->
-                handle.load(
-                    TagValueInput.create(
-                        ProblemReporter.DISCARDING, server.registryAccess(), nbt)));
+    var saved = server.getPlayerList().playerIo.load(handle.nameAndId()).orElse(null);
+    var tag = NbtApply.merge(saved, snbt);
+    if (tag != null) {
+      handle.load(
+          TagValueInput.create(
+              ProblemReporter.DISCARDING, server.registryAccess(), (CompoundTag) tag));
+    }
     // 假人不会发 ServerboundPlayerLoadedPacket, 显式标记已加载, 否则 ServerPlayer#isInvulnerableTo
     // 会一直把它当成无敌的, 无法被攻击
     handle.setClientLoaded(true);

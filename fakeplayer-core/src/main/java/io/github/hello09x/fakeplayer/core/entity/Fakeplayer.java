@@ -89,6 +89,15 @@ public class Fakeplayer {
       @NotNull String creatorIp,
       @NotNull SequenceName sequenceName,
       long lifespan) {
+    this(creator, creatorIp, sequenceName, lifespan, null);
+  }
+
+  public Fakeplayer(
+      @NotNull CommandSender creator,
+      @NotNull String creatorIp,
+      @NotNull SequenceName sequenceName,
+      long lifespan,
+      @Nullable String snbt) {
     var injector = Main.getInjector();
     this.config = injector.getInstance(FakeplayerConfig.class);
     this.bridge = injector.getInstance(NMSBridge.class);
@@ -105,7 +114,7 @@ public class Fakeplayer {
     this.creator = creator;
     this.creatorIp = creatorIp;
     this.sequenceName = sequenceName;
-    this.handle = bridge.fromServer(Bukkit.getServer()).newPlayer(uuid, name);
+    this.handle = bridge.fromServer(Bukkit.getServer()).newPlayer(uuid, name, snbt);
     this.player = handle.getPlayer();
 
     this.ticker = new FakeplayerTicker(this, lifespan);

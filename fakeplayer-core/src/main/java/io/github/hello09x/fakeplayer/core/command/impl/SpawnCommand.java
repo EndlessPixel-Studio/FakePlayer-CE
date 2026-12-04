@@ -9,6 +9,7 @@ import com.google.inject.Singleton;
 import dev.jorel.commandapi.executors.CommandArguments;
 import io.github.hello09x.devtools.command.exception.CommandException;
 import io.github.hello09x.devtools.command.exception.HandleCommandException;
+import io.github.hello09x.fakeplayer.api.util.NbtApply;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.command.Permission;
 import io.github.hello09x.fakeplayer.core.entity.FakeplayerTicker;
@@ -59,7 +60,16 @@ public class SpawnCommand extends AbstractCommand {
     if (name != null && !sender.hasPermission(Permission.spawnName)) {
       throw new CommandException(translatable("fakeplayer.command.spawn.error.no-permission-name"));
     }
-    this.spawn(sender, name, this.resolveSpawnpoint(sender, args), null);
+    var snbt = (String) args.get("nbt");
+    if (snbt != null && !snbt.isBlank()) {
+      try {
+        NbtApply.merge(null, snbt);
+      } catch (IllegalArgumentException e) {
+        throw new CommandException(
+            translatable("fakeplayer.command.spawn.error.nbt", text(e.getMessage(), GOLD)));
+      }
+    }
+    this.spawn(sender, name, this.resolveSpawnpoint(sender, args), null, snbt);
   }
 
   /** 用指定 UUID 创建假人 */
@@ -107,7 +117,16 @@ public class SpawnCommand extends AbstractCommand {
       @Nullable String name,
       @NotNull Location spawnpoint,
       @Nullable UUID uuid) {
-    this.spawnWithOptions(sender, name, spawnpoint, uuid, null);
+    this.spawn(sender, name, spawnpoint, uuid, null);
+  }
+
+  private void spawn(
+      @NotNull CommandSender sender,
+      @Nullable String name,
+      @NotNull Location spawnpoint,
+      @Nullable UUID uuid,
+      @Nullable String snbt) {
+    this.spawnWithOptions(sender, name, spawnpoint, uuid, null, snbt);
   }
 
   public void spawnWithOptions(
@@ -116,6 +135,16 @@ public class SpawnCommand extends AbstractCommand {
       @NotNull Location spawnpoint,
       @Nullable UUID uuid,
       @Nullable Long lifespanMillis) {
+    this.spawnWithOptions(sender, name, spawnpoint, uuid, lifespanMillis, null);
+  }
+
+  public void spawnWithOptions(
+      @NotNull CommandSender sender,
+      @Nullable String name,
+      @NotNull Location spawnpoint,
+      @Nullable UUID uuid,
+      @Nullable Long lifespanMillis,
+      @Nullable String snbt) {
     var effectiveLifespan =
         lifespanMillis != null
             ? lifespanMillis
@@ -127,7 +156,7 @@ public class SpawnCommand extends AbstractCommand {
             ? null
             : LocalDateTime.now().plus(effectiveLifespan, ChronoUnit.MILLIS);
     manager
-        .spawnAsync(sender, name, spawnpoint, effectiveLifespan, uuid)
+        .spawnAsync(sender, name, spawnpoint, effectiveLifespan, uuid, snbt)
         .thenAcceptAsync(
             player -> {
               if (player == null) {

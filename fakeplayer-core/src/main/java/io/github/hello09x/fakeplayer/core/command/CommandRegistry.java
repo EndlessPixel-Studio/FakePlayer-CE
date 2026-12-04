@@ -102,7 +102,11 @@ public class CommandRegistry {
                 command("spawn")
                     .withPermission(Permission.spawn)
                     .withShortDescription("fakeplayer.command.spawn.description")
-                    .withOptionalArguments(text("name"), bukkitWorld("world"), location("location"))
+                    .withOptionalArguments(
+                        text("name"),
+                        bukkitWorld("world"),
+                        location("location"),
+                        new GreedyStringArgument("nbt").withPermission(Permission.spawnNbt))
                     .executes(spawnCommand::spawn),
                 command("spawnjson")
                     .withPermission(Permission.spawnJson)

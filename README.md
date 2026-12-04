@@ -109,6 +109,7 @@ Any command that takes a fake-player name also accepts `-a` to apply it to every
 | Command | Permission |
 |------|------|
 | /fp spawn | fakeplayer.command.spawn |
+| /fp spawn ... <nbt> | fakeplayer.command.spawn.nbt |
 | /fp spawnjson | fakeplayer.command.spawn.json |
 | /fp spawnuuid (deprecated) | fakeplayer.command.spawn.uuid |
 | /fp kick / kickall | fakeplayer.command.kick / OP |
@@ -132,6 +133,8 @@ Any command that takes a fake-player name also accepts `-a` to apply it to every
 
 ```text
 /fp spawnjson {"name":"Bot_1","world":"world","x":0,"y":64,"z":0,"lifespan_seconds":600}
+
+`/fp spawn Bot_1 world 0 64 0 {Tags:["example"]}` applies SNBT on top of the saved data.
 ```
 
 ## HTTP Admin API

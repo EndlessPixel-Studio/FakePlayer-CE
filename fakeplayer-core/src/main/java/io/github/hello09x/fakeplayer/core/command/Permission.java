@@ -7,6 +7,7 @@ public interface Permission {
   String spawnNameForceReal = "fakeplayer.command.spawn.name.force-real";
   String spawnLocation = "fakeplayer.command.spawn.location";
   String spawnUUID = "fakeplayer.command.spawn.uuid";
+  String spawnNbt = "fakeplayer.command.spawn.nbt";
 
   String spawnJson = "fakeplayer.command.spawn.json";
 

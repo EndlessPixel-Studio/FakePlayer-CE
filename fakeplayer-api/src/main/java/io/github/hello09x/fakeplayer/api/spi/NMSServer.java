@@ -2,6 +2,7 @@ package io.github.hello09x.fakeplayer.api.spi;
 
 import java.util.UUID;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public interface NMSServer {
 
@@ -14,4 +15,10 @@ public interface NMSServer {
    */
   @NotNull
   NMSServerPlayer newPlayer(@NotNull UUID uuid, @NotNull String name);
+
+  /** 未实现 NBT 支持的版本会忽略额外档案数据。 */
+  default @NotNull NMSServerPlayer newPlayer(
+      @NotNull UUID uuid, @NotNull String name, @Nullable String snbt) {
+    return this.newPlayer(uuid, name);
+  }
 }

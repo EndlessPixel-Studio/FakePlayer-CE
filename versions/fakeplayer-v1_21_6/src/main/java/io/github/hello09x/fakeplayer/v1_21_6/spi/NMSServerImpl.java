@@ -4,9 +4,11 @@ import com.mojang.authlib.GameProfile;
 import io.github.hello09x.devtools.core.utils.WorldUtils;
 import io.github.hello09x.fakeplayer.api.spi.NMSServer;
 import io.github.hello09x.fakeplayer.api.spi.NMSServerPlayer;
+import io.github.hello09x.fakeplayer.api.util.NbtApply;
 import io.github.hello09x.fakeplayer.api.util.Reflections;
 import java.util.UUID;
 import lombok.Getter;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
@@ -14,6 +16,7 @@ import net.minecraft.util.ProblemReporter;
 import org.bukkit.Bukkit;
 import org.bukkit.Server;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class NMSServerImpl implements NMSServer {
 
@@ -25,6 +28,12 @@ public class NMSServerImpl implements NMSServer {
 
   @Override
   public @NotNull NMSServerPlayer newPlayer(@NotNull UUID uuid, @NotNull String name) {
+    return this.newPlayer(uuid, name, null);
+  }
+
+  @Override
+  public @NotNull NMSServerPlayer newPlayer(
+      @NotNull UUID uuid, @NotNull String name, @Nullable String snbt) {
     var server = new NMSServerImpl(Bukkit.getServer()).getHandle();
     var handle =
         new ServerPlayer(
@@ -32,11 +41,12 @@ public class NMSServerImpl implements NMSServer {
             new NMSServerLevelImpl(WorldUtils.getMainWorld()).getHandle(),
             new GameProfile(uuid, name),
             ClientInformation.createDefault());
-    server
-        .getPlayerList()
-        .playerIo
-        .load(handle, ProblemReporter.DISCARDING)
-        .ifPresent(handle::load);
+    var saved =
+        server.getPlayerList().playerIo.load(handle, ProblemReporter.DISCARDING).orElse(null);
+    var tag = NbtApply.merge(saved, snbt);
+    if (tag != null) {
+      handle.load((CompoundTag) tag);
+    }
     return new NMSServerPlayerImpl(handle.getBukkitEntity());
   }
 }

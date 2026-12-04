@@ -109,6 +109,7 @@
 | コマンド | 権限ノード |
 |------|---------|
 | /fp spawn | fakeplayer.command.spawn |
+| /fp spawn ... <nbt> | fakeplayer.command.spawn.nbt |
 | /fp spawnjson | fakeplayer.command.spawn.json |
 | /fp spawnuuid（非推奨） | fakeplayer.command.spawn.uuid |
 | /fp kick / kickall | fakeplayer.command.kick / OP |
@@ -132,6 +133,8 @@
 
 ```text
 /fp spawnjson {"name":"Bot_1","world":"world","x":0,"y":64,"z":0,"lifespan_seconds":600}
+
+`/fp spawn Bot_1 world 0 64 0 {Tags:["example"]}` は保存データに SNBT を上書き適用します。
 ```
 
 ## HTTP 管理 API
