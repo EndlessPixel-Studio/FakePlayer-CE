@@ -257,6 +257,9 @@ def patch_content(resource_id: str, token: str, doc: dict, retries: int = 3, tim
             print(f"PATCH NETWORK FAIL #{i}: {e}", file=sys.stderr)
             last = e
         time.sleep(2 ** (i - 1))
+    if isinstance(last, urllib.error.HTTPError) and 500 <= last.code < 600:
+        print(f"NexusMC 服务端错误 ({last.code}), 本次跳过同步; 下次推送会重试", file=sys.stderr)
+        return
     raise SystemExit(f"PATCH failed after {retries} attempts: {last}")
 
 
