@@ -120,4 +120,5 @@ desktop.ini
 # 项目本地工具 / 目录
 ######################
 marscode/
+.download/
 .codebuddy/
