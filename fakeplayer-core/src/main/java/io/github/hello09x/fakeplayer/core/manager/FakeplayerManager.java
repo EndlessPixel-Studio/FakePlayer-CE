@@ -288,6 +288,10 @@ public class FakeplayerManager {
                     .color(RED)));
       }
       this.remove(occupant.getName(), "renamed to " + oldName);
+      // remove(occupant) 只 unregister 序列名, 不会解除「名称 -> UUID」绑定。
+      // 不释放的话, 下面的 getSpecifiedName 会直接复用占用者的旧 UUID,
+      // 导致新假人顶着被接管者的身份, 玩家数据也会被迁移覆盖。与下线假人分支保持一致。
+      nameManager.releaseName(validated);
     } else if (nameManager.isNameBound(newName)) {
       // 目标名称有历史记录 (已经下线的假人), 需要 force 才能接管
       if (!force) {
