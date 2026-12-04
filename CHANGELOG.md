@@ -9,7 +9,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - 未发布的版本写作 `## fp.buildN - (Not published | 未发布)`：版本号可在开发期预置为下一版本，发布时把标题改成发布日期。
 - 每条条目以加粗短语概括要点，中英文段落条目数量与顺序保持一致。
 
-## fp.build24 - (Not published | 未发布)
+## fp.build24 - 2026-12-04
 
 ### English
 - **Spawning a fake player no longer pollutes `usercache.json` with duplicate entries ([#169](https://github.com/tanyaofei/minecraft-fakeplayer/issues/169)).** Name lookups now only read the server's profile cache instead of triggering a disk-persisted placeholder write, so one spawn no longer leaves two UUIDs under the same name.
