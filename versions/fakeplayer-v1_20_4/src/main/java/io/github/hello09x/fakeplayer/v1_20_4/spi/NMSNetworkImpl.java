@@ -30,8 +30,10 @@ public class NMSNetworkImpl implements NMSNetwork {
       @NotNull Server server, @NotNull Player player) {
     this.connection.setProtocolAttr(ConnectionProtocol.PLAY);
     var handle = (ServerPlayer) Reflections.getHandle(player);
-    var profile = player.getPlayerProfile();
-    var gameProfile = new com.mojang.authlib.GameProfile(profile.getUniqueId(), profile.getName());
+    // 用稳定的 Bukkit API 读取 uuid/name: getPlayerProfile() 在 Paper 与 Spigot 上的方法描述符不同
+    // (返回 com.destroystokyo.paper.profile.PlayerProfile / org.bukkit.profile.PlayerProfile),
+    // 编译期绑定 Paper 描述符会在 Spigot 上抛 NoSuchMethodError。
+    var gameProfile = new com.mojang.authlib.GameProfile(player.getUniqueId(), player.getName());
     var cookie = CommonListenerCookie.createInitial(gameProfile);
     var mcServer = (MinecraftServer) Reflections.getServer(server);
     mcServer.getPlayerList().placeNewPlayer(this.connection, handle, cookie);
