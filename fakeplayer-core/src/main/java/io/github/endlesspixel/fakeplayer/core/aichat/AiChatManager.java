@@ -2,6 +2,7 @@ package io.github.endlesspixel.fakeplayer.core.aichat;
 
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import io.github.hello09x.fakeplayer.api.platform.TaskHandle;
 import io.github.hello09x.fakeplayer.api.spi.ActionSetting;
 import io.github.hello09x.fakeplayer.api.spi.ActionType;
 import io.github.hello09x.fakeplayer.api.spi.NMSBridge;
@@ -11,7 +12,6 @@ import io.github.hello09x.fakeplayer.core.manager.FakeplayerList;
 import io.github.hello09x.fakeplayer.core.manager.feature.FakeplayerFeatureManager;
 import io.github.hello09x.fakeplayer.core.repository.model.Feature;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
-import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -48,7 +48,7 @@ public class AiChatManager {
 
   private final Map<UUID, Deque<ChatMessage>> histories = new ConcurrentHashMap<>();
 
-  private final Map<UUID, ScheduledTask> tasks = new ConcurrentHashMap<>();
+  private final Map<UUID, TaskHandle> tasks = new ConcurrentHashMap<>();
 
   private final Set<UUID> inFlight = ConcurrentHashMap.newKeySet();
 

@@ -1,20 +1,16 @@
 package io.github.hello09x.fakeplayer.core.manager;
 
-import com.destroystokyo.paper.profile.PlayerProfile;
-import com.google.common.base.Throwables;
-import com.google.common.cache.Cache;
-import com.google.common.cache.CacheBuilder;
 import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import io.github.hello09x.fakeplayer.core.Main;
+import io.github.hello09x.fakeplayer.core.compat.profile.SkinCompat;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
+import io.github.hello09x.fakeplayer.core.platform.Platforms;
 import io.github.hello09x.fakeplayer.core.repository.FakeplayerSkinRepository;
 import io.github.hello09x.fakeplayer.core.repository.model.FakePlayerSkin;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
-import java.time.Duration;
 import java.util.Optional;
-import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.logging.Logger;
 import org.bukkit.Bukkit;
@@ -33,8 +29,7 @@ public class FakeplayerSkinManager {
   private static final Logger log = Main.getInstance().getLogger();
   private final FakeplayerSkinRepository repository;
   private final FakeplayerConfig config;
-  private final Cache<UUID, PlayerProfile> profileCache =
-      CacheBuilder.newBuilder().expireAfterWrite(Duration.ofHours(1)).build();
+  private final SkinCompat skinCompat = Platforms.skinCompat();
 
   @Inject
   public FakeplayerSkinManager(FakeplayerSkinRepository repository, FakeplayerConfig config) {
@@ -57,9 +52,9 @@ public class FakeplayerSkinManager {
   public void useDefaultSkin(@NotNull CommandSender creator, @NotNull Player to) {
     if (!(creator instanceof Player p)) {
       // 非玩家创建的假人只能采用在线皮肤。
-      // 用 getOfflinePlayerIfCached: getOfflinePlayer(name) 未命中会往 usercache 写占位记录 (#169)
+      // 只查缓存, 避免 usercache 被占位记录污染 (#169); 平台实现内部对 Spigot 做降级。
       if (config.isDefaultOnlineSkin()) {
-        var from = Bukkit.getOfflinePlayerIfCached(to.getName());
+        var from = this.skinCompat.findCached(to.getName());
         if (from != null) {
           this.useOnlineSkinAsync(to, from);
         }
@@ -76,7 +71,7 @@ public class FakeplayerSkinManager {
 
     if (config.isDefaultOnlineSkin()) {
       // 使用真实皮肤 (只查缓存, 避免 usercache 被占位记录污染, #169)
-      var from = Bukkit.getOfflinePlayerIfCached(to.getName());
+      var from = this.skinCompat.findCached(to.getName());
       if (from != null) {
         this.useOnlineSkinAsync(to, from);
       }
@@ -88,16 +83,7 @@ public class FakeplayerSkinManager {
 
   @CanIgnoreReturnValue
   public boolean useSkin(@NotNull Player to, @NotNull OfflinePlayer from) {
-    var profile = from.getPlayerProfile();
-    if (!profile.hasTextures()) {
-      profile = profileCache.getIfPresent(from.getUniqueId());
-    }
-
-    if (profile == null || !profile.hasTextures()) {
-      return false;
-    }
-    this.setTexture(to, profile);
-    return true;
+    return this.skinCompat.apply(to, from);
   }
 
   @CanIgnoreReturnValue
@@ -107,68 +93,21 @@ public class FakeplayerSkinManager {
       return CompletableFuture.completedFuture(true);
     }
 
-    var profile = from.getPlayerProfile();
-    return CompletableFuture.supplyAsync(
-            () -> {
-              try {
-                return profile.complete()
-                    ? ProfileCompleteResult.SUCCESS
-                    : ProfileCompleteResult.FAILED;
-              } catch (Exception e) {
+    // 缓存未命中, 异步补全档案后再在实体线程应用皮肤
+    return this.skinCompat
+        .completeAsync(from)
+        .thenComposeAsync(
+            success -> {
+              if (!success) {
                 log.warning(
-                    "Failed to update skin of fake player %s since could not fetch online profile from mojang\n%s"
+                    "Failed to update online skin of fakeplayer %s, maybe not a real player"
                         .formatted(
                             Optional.ofNullable(from.getName())
-                                .orElse(from.getUniqueId().toString()),
-                            Throwables.getStackTraceAsString(e)));
-                return ProfileCompleteResult.ERROR;
+                                .orElse(from.getUniqueId().toString())));
+                return CompletableFuture.completedFuture(false);
               }
-            })
-        .thenComposeAsync(
-            result -> {
-              if (result == ProfileCompleteResult.SUCCESS && profile.hasTextures()) {
-                profileCache.put(from.getUniqueId(), profile);
-              }
-
               return Schedulers.callEntity(
-                  Main.getInstance(),
-                  to,
-                  () ->
-                      switch (result) {
-                        case SUCCESS -> {
-                          try {
-                            this.setTexture(to, profile);
-                            yield true;
-                          } catch (Exception e) {
-                            yield false;
-                          }
-                        }
-                        case FAILED -> {
-                          log.warning(
-                              "Failed to update online skin of fakeplayer %s, maybe not a real player"
-                                  .formatted(
-                                      Optional.ofNullable(from.getName())
-                                          .orElse(from.getUniqueId().toString())));
-                          yield false;
-                        }
-                        case ERROR -> false;
-                      });
+                  Main.getInstance(), to, () -> this.skinCompat.apply(to, from));
             });
-  }
-
-  private void setTexture(@NotNull Player to, @NotNull PlayerProfile fromProfile) {
-    var toProfile = to.getPlayerProfile();
-    toProfile.setTextures(fromProfile.getTextures());
-    fromProfile.getProperties().stream()
-        .filter(p -> p.getName().equals("textures"))
-        .findAny()
-        .ifPresent(toProfile::setProperty);
-    to.setPlayerProfile(toProfile);
-  }
-
-  private enum ProfileCompleteResult {
-    SUCCESS,
-    FAILED,
-    ERROR
   }
 }

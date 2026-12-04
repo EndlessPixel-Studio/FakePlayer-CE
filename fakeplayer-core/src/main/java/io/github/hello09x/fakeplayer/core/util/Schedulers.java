@@ -1,6 +1,7 @@
 package io.github.hello09x.fakeplayer.core.util;
 
-import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+import io.github.hello09x.fakeplayer.api.platform.TaskHandle;
+import io.github.hello09x.fakeplayer.core.platform.Platforms;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -11,7 +12,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.Supplier;
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
 import org.bukkit.plugin.Plugin;
@@ -19,17 +19,16 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Folia 兼容的调度工具。
+ * 跨平台的调度门面。
  *
- * <p>Paper 1.20+ 在普通 Paper 上也提供了 Folia 的调度 API（全局/区域/实体/异步）， 非 Folia 时自动落到主线程，因此这里统一使用这套 API，无需
- * {@code isFolia()} 分支，也避免传统 {@code Bukkit.getScheduler()} 在 Folia 上抛 {@code
- * UnsupportedOperationException} 的问题。
+ * <p>真正的调度由 {@link io.github.hello09x.fakeplayer.core.platform.Platforms#scheduler()} 提供的平台实现完成:
+ * Paper 及其上游分支 (含 Folia) 使用 PaperAPI 的全局/区域/实体/异步调度器, Spigot 使用 Bukkit 调度器。本类只保留平台中立的阻塞帮助方法。
  *
  * <p>线程上下文选择：
  *
  * <ul>
  *   <li>{@link #global}：与具体实体/坐标无关的服务器级任务。
- *   <li>{@link #entity}：实体绑定任务（会跟随实体传送）；操作某个玩家/假人必须走这里。
+ *   <li>{@link #entity}：实体绑定任务（在 Paper/Folia 上会跟随实体传送）；操作某个玩家/假人优先走这里。
  *   <li>{@link #at}：按坐标的区域任务。
  *   <li>{@link #async}：异步任务（数据库/网络等），不得触碰实体或世界状态。
  * </ul>
@@ -47,21 +46,18 @@ public final class Schedulers {
 
   // ------------------------------------------------------------------ global
 
-  public static @NotNull ScheduledTask global(@NotNull Plugin plugin, @NotNull Runnable task) {
-    return Bukkit.getGlobalRegionScheduler().run(plugin, $ -> task.run());
+  public static @NotNull TaskHandle global(@NotNull Plugin plugin, @NotNull Runnable task) {
+    return Platforms.scheduler().runGlobal(plugin, task);
   }
 
-  public static @NotNull ScheduledTask globalLater(
+  public static @NotNull TaskHandle globalLater(
       @NotNull Plugin plugin, long delayTicks, @NotNull Runnable task) {
-    return Bukkit.getGlobalRegionScheduler()
-        .runDelayed(plugin, $ -> task.run(), Math.max(1, delayTicks));
+    return Platforms.scheduler().runGlobalLater(plugin, delayTicks, task);
   }
 
-  public static @NotNull ScheduledTask globalTimer(
+  public static @NotNull TaskHandle globalTimer(
       @NotNull Plugin plugin, long initialDelayTicks, long periodTicks, @NotNull Runnable task) {
-    return Bukkit.getGlobalRegionScheduler()
-        .runAtFixedRate(
-            plugin, $ -> task.run(), Math.max(1, initialDelayTicks), Math.max(1, periodTicks));
+    return Platforms.scheduler().runGlobalTimer(plugin, initialDelayTicks, periodTicks, task);
   }
 
   // ------------------------------------------------------------------- entity
@@ -69,30 +65,24 @@ public final class Schedulers {
   /**
    * @return 调度成功返回任务句柄；实体已被移除时返回 {@code null}（与 {@code EntityScheduler} 一致）。
    */
-  public static @Nullable ScheduledTask entity(
+  public static @Nullable TaskHandle entity(
       @NotNull Plugin plugin, @NotNull Entity entity, @NotNull Runnable task) {
-    return entity.getScheduler().run(plugin, $ -> task.run(), null);
+    return Platforms.scheduler().runEntity(plugin, entity, task);
   }
 
-  public static @Nullable ScheduledTask entityLater(
+  public static @Nullable TaskHandle entityLater(
       @NotNull Plugin plugin, @NotNull Entity entity, long delayTicks, @NotNull Runnable task) {
-    return entity.getScheduler().runDelayed(plugin, $ -> task.run(), null, Math.max(1, delayTicks));
+    return Platforms.scheduler().runEntityLater(plugin, entity, delayTicks, task);
   }
 
-  public static @Nullable ScheduledTask entityTimer(
+  public static @Nullable TaskHandle entityTimer(
       @NotNull Plugin plugin,
       @NotNull Entity entity,
       long initialDelayTicks,
       long periodTicks,
       @NotNull Runnable task) {
-    return entity
-        .getScheduler()
-        .runAtFixedRate(
-            plugin,
-            $ -> task.run(),
-            null,
-            Math.max(1, initialDelayTicks),
-            Math.max(1, periodTicks));
+    return Platforms.scheduler()
+        .runEntityTimer(plugin, entity, initialDelayTicks, periodTicks, task);
   }
 
   /**
@@ -100,7 +90,7 @@ public final class Schedulers {
    *
    * <p>用于「向某个玩家/控制台回执」这类场景。
    */
-  public static @NotNull ScheduledTask runFor(
+  public static @NotNull TaskHandle runFor(
       @NotNull Plugin plugin, @Nullable Object owner, @NotNull Runnable task) {
     if (owner instanceof Entity entity) {
       var scheduled = entity(plugin, entity, task);
@@ -113,9 +103,9 @@ public final class Schedulers {
 
   // --------------------------------------------------------------------- region
 
-  public static @NotNull ScheduledTask at(
+  public static @NotNull TaskHandle at(
       @NotNull Plugin plugin, @NotNull Location location, @NotNull Runnable task) {
-    return Bukkit.getRegionScheduler().run(plugin, location, $ -> task.run());
+    return Platforms.scheduler().runAt(plugin, location, task);
   }
 
   public static @NotNull CompletableFuture<Void> callAt(
@@ -139,11 +129,11 @@ public final class Schedulers {
           var done = new AtomicBoolean();
           var exception = new AtomicReference<Throwable>();
           var value = new AtomicReference<T>();
-          Bukkit.getRegionScheduler()
-              .run(
+          Platforms.scheduler()
+              .runAt(
                   plugin,
                   location,
-                  $ -> {
+                  () -> {
                     try {
                       value.set(task.call());
                     } catch (Throwable e) {
@@ -163,25 +153,18 @@ public final class Schedulers {
 
   // ---------------------------------------------------------------------- async
 
-  public static @NotNull ScheduledTask async(@NotNull Plugin plugin, @NotNull Runnable task) {
-    return Bukkit.getAsyncScheduler().runNow(plugin, $ -> task.run());
+  public static @NotNull TaskHandle async(@NotNull Plugin plugin, @NotNull Runnable task) {
+    return Platforms.scheduler().runAsync(plugin, task);
   }
 
-  public static @NotNull ScheduledTask asyncLater(
+  public static @NotNull TaskHandle asyncLater(
       @NotNull Plugin plugin, long delayTicks, @NotNull Runnable task) {
-    return Bukkit.getAsyncScheduler()
-        .runDelayed(plugin, $ -> task.run(), Math.max(1, delayTicks) * 50L, TimeUnit.MILLISECONDS);
+    return Platforms.scheduler().runAsyncLater(plugin, delayTicks, task);
   }
 
-  public static @NotNull ScheduledTask asyncTimer(
+  public static @NotNull TaskHandle asyncTimer(
       @NotNull Plugin plugin, long initialDelayTicks, long periodTicks, @NotNull Runnable task) {
-    return Bukkit.getAsyncScheduler()
-        .runAtFixedRate(
-            plugin,
-            $ -> task.run(),
-            Math.max(1, initialDelayTicks) * 50L,
-            Math.max(1, periodTicks) * 50L,
-            TimeUnit.MILLISECONDS);
+    return Platforms.scheduler().runAsyncTimer(plugin, initialDelayTicks, periodTicks, task);
   }
 
   // ------------------------------------------------------- blocking call helpers
@@ -212,10 +195,10 @@ public final class Schedulers {
           var done = new AtomicBoolean();
           var exception = new AtomicReference<Throwable>();
           var value = new AtomicReference<T>();
-          Bukkit.getGlobalRegionScheduler()
-              .run(
+          Platforms.scheduler()
+              .runGlobal(
                   plugin,
-                  $ -> {
+                  () -> {
                     try {
                       value.set(task.call());
                     } catch (Throwable e) {
@@ -255,11 +238,11 @@ public final class Schedulers {
           var exception = new AtomicReference<Throwable>();
           var value = new AtomicReference<T>();
           var scheduled =
-              entity
-                  .getScheduler()
-                  .run(
+              Platforms.scheduler()
+                  .runEntity(
                       plugin,
-                      $ -> {
+                      entity,
+                      () -> {
                         try {
                           value.set(task.call());
                         } catch (Throwable e) {
@@ -268,8 +251,7 @@ public final class Schedulers {
                           done.set(true);
                           LockSupport.unpark(blocker);
                         }
-                      },
-                      null);
+                      });
           if (scheduled != null) {
             awaitCompletion(done);
           }
@@ -303,10 +285,10 @@ public final class Schedulers {
           var done = new AtomicBoolean();
           var exception = new AtomicReference<Throwable>();
           var value = new AtomicReference<T>();
-          Bukkit.getAsyncScheduler()
-              .runNow(
+          Platforms.scheduler()
+              .runAsync(
                   plugin,
-                  $ -> {
+                  () -> {
                     try {
                       value.set(task.get());
                     } catch (Throwable e) {

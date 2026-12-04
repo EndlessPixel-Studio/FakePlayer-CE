@@ -2,16 +2,17 @@ package io.github.endlesspixel.fakeplayer.core.aichat;
 
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
-import io.papermc.paper.event.player.AsyncChatEvent;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.EventPriority;
-import org.bukkit.event.Listener;
+import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
-/** 收集公共聊天, 供 AI 接话时参考 */
+/**
+ * 收集公共聊天, 供 AI 接话时参考。
+ *
+ * <p>本类刻意不引用任何 Paper-only 事件类型: 事件监听由平台子类 {@code PaperAiChatListener} (AsyncChatEvent) / {@code
+ * SpigotAiChatListener} (AsyncPlayerChatEvent) 承担, 由 {@code Main} 按当前平台注册。这里只保留平台中立的聊天处理入口。
+ */
 @Singleton
-public class AiChatListener implements Listener {
+public class AiChatListener {
 
   private final AiChatManager aiChatManager;
 
@@ -20,12 +21,12 @@ public class AiChatListener implements Listener {
     this.aiChatManager = aiChatManager;
   }
 
-  @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
-  public void onChat(@NotNull AsyncChatEvent event) {
-    var message = PlainTextComponentSerializer.plainText().serialize(event.message()).trim();
+  /** 平台中立的聊天处理入口, 由各平台事件监听器调用。 */
+  public void onChat(@NotNull Player player, @NotNull String message) {
+    message = message.trim();
     if (message.isEmpty()) {
       return;
     }
-    this.aiChatManager.onPlayerChat(event.getPlayer(), message);
+    this.aiChatManager.onPlayerChat(player, message);
   }
 }
