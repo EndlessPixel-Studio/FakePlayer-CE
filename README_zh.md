@@ -70,7 +70,7 @@
 
 ## 运行前置依赖
 
-- [Paper](https://papermc.io) 或 [Purpur](http://purpurmc.org) 服务端
+- [Paper](https://papermc.io)、[Purpur](http://purpurmc.org)、Leaf、Folia 或原版 Spigot 服务端
 - [CommandAPI](https://commandapi.jorel.dev) 前置插件（**请勿使用 `10.0.0`**；**MC 26.3 需 `12.1.0` 及以上**）
 
 ## 下载

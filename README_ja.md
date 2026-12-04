@@ -70,7 +70,7 @@
 
 ## 動作要件
 
-- [Paper](https://papermc.io) または [Purpur](http://purpurmc.org) サーバー
+- [Paper](https://papermc.io)、[Purpur](http://purpurmc.org)、Leaf、Folia またはバニラ Spigot サーバー
 - [CommandAPI](https://commandapi.jorel.dev)（`10.0.0` **以外**のバージョン。**MC 26.3 では `12.1.0` 以上が必要**）
 
 ## ダウンロード
