@@ -12,8 +12,14 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 ## fp.build25 - (Not published | 未发布)
 
 ### English
+- **Help text now follows the configured language.** Message bundles were loaded with the English base last, overwriting every translation; they are now loaded base, language, then locale-specific.
+- **Force rename no longer steals another fake player's identity.** The occupied name binding is released before the new name is assigned, so the renamed fake cannot reuse its UUID or migrate over its player data.
+- **MySQL unique-index creation no longer hides real errors.** Only "index already exists" (error 1061) is ignored; missing tables, bad columns and connection failures now surface.
 
 ### 中文
+- **帮助文本现在按配置语言显示。** 消息包原先最后才加载英文基础包，覆盖了所有翻译；现在按基础包、语言包、地区包的顺序加载。
+- **强制重命名不再冒用另一个假人的身份。** 分配新名称前会释放占用者的名称绑定，避免改名后的假人复用其 UUID 并迁移覆盖其玩家数据。
+- **MySQL 创建唯一索引不再吞掉真实错误。** 只忽略「索引已存在」（错误码 1061）；表不存在、列名错误和连接失败现在都会抛出。
 
 ## fp.build24 - 2026-12-04
 
