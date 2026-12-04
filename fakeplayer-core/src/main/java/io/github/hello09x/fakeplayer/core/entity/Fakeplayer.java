@@ -73,6 +73,8 @@ public class Fakeplayer {
 
   @Getter @UnknownNullability private NMSNetwork network;
 
+  @Getter private volatile boolean ticking = true;
+
   /** 初始延迟 (ping), 负数表示不模拟 */
   private volatile int firstPing = -1;
 
@@ -125,6 +127,10 @@ public class Fakeplayer {
     if (!config.isAdvancements()) {
       this.handle.disableAdvancements(Main.getInstance()); // 不授予成就, 也不播报
     }
+  }
+
+  public void setTicking(boolean ticking) {
+    this.ticking = ticking;
   }
 
   /** 按配置为假人设置初始延迟 (ping) */

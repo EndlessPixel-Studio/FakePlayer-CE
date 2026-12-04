@@ -67,6 +67,16 @@ public final class SpigotSkinCompat implements SkinCompat {
   }
 
   @Override
+  public @Nullable PlayerTextures getTextures(@NotNull OfflinePlayer player) {
+    var profile = getProfile(player);
+    if (profile != null && hasSkin(profile)) {
+      return profile.getTextures();
+    }
+    var cached = this.profileCache.getIfPresent(player.getUniqueId());
+    return cached != null && hasSkin(cached) ? cached.getTextures() : null;
+  }
+
+  @Override
   public boolean apply(@NotNull Player to, @NotNull OfflinePlayer from) {
     var profile = getProfile(from);
     if (profile == null || !hasSkin(profile)) {

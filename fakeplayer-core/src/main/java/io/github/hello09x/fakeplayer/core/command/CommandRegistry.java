@@ -66,6 +66,7 @@ public class CommandRegistry {
   @Inject private StatusCommand statusCommand;
   @Inject private SwapCommand swapCommand;
   @Inject private TeleportCommand teleportCommand;
+  @Inject private TickCommand tickCommand;
   @Inject private DebugCommand debugCommand;
   @Inject private StopCommand stopCommand;
 
@@ -477,6 +478,18 @@ public class CommandRegistry {
                     .withRequirement(CommandSupports::hasFakeplayer)
                     .withOptionalArguments(fakeplayer("name"))
                     .executes(stopCommand::stop),
+                // 顶层没有可选参数, 才能挂 on/off 子命令
+                command("tick")
+                    .withShortDescription("fakeplayer.command.tick.description")
+                    .withPermission(Permission.tick)
+                    .withRequirement(CommandSupports::hasFakeplayer)
+                    .withSubcommands(
+                        command("on")
+                            .withOptionalArguments(fakeplayer("name"))
+                            .executes(tickCommand::on),
+                        command("off")
+                            .withOptionalArguments(fakeplayer("name"))
+                            .executes(tickCommand::off)),
                 command("password")
                     .withShortDescription("fakeplayer.command.password.description")
                     .withPermission(Permission.password)

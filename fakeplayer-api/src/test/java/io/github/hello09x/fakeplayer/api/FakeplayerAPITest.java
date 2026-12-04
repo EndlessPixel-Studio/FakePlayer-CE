@@ -8,8 +8,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.profile.PlayerTextures;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
@@ -111,6 +113,11 @@ class FakeplayerAPITest {
     @Override
     public List<Player> getAll() {
       return List.of();
+    }
+
+    @Override
+    public CompletableFuture<PlayerTextures> getTextures(String name) {
+      return CompletableFuture.completedFuture(null);
     }
 
     @Override

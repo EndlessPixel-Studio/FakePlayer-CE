@@ -2,8 +2,10 @@ package io.github.hello09x.fakeplayer.api;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.profile.PlayerTextures;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
@@ -61,6 +63,17 @@ public interface FakeplayerApi {
   @NotNull
   @Unmodifiable
   List<Player> getAll();
+
+  /**
+   * 按名字查询玩家皮肤纹理, 缓存未命中时异步从 Mojang 拉取。
+   *
+   * <p>返回的是脱离档案的副本, 修改它不会影响服务器或假人。名字必须是服务器已见过的玩家。
+   *
+   * @param name 玩家名
+   * @return 纹理; 玩家不存在或没有纹理时返回 {@code null}
+   */
+  @NotNull
+  CompletableFuture<PlayerTextures> getTextures(@NotNull String name);
 
   /**
    * 获取假人的创建者名称。

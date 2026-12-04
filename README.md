@@ -125,6 +125,7 @@ Any command that takes a fake-player name also accepts `-a` to apply it to every
 | /fp expme | fakeplayer.command.expme |
 | /fp attack / mine / use / jump | fakeplayer.command.attack / .mine / .use / .jump |
 | /fp stop / turn / look / move | fakeplayer.command.stop / .turn / .look / .move |
+| /fp tick on|off | fakeplayer.command.tick |
 | /fp goto / gotostop / ride | fakeplayer.command.goto / .goto / .ride |
 | /fp sneak / sprint / swap / hold | fakeplayer.command.sneak / .sprint / .swap / .hold |
 | /fp cmd / say / aichat | fakeplayer.command.cmd / .say / .aichat |
@@ -210,7 +211,7 @@ if (FakeplayerAPI.isAvailable() && FakeplayerAPI.get().isFake(player)) {
 }
 ```
 
-`FakeplayerAPI.get()` returns the `FakeplayerApi` interface, which also offers `isFake(UUID)`, `get(name)`, `get(UUID)`, `getAll()`, `getCreator(Player)`, `getCreatorName(Player)` and `size()`. Always check `isAvailable()` first; when it returns `false`, `get()` returns `null`.
+`FakeplayerAPI.get()` returns the `FakeplayerApi` interface, which also offers `isFake(UUID)`, `get(name)`, `get(UUID)`, `getAll()`, `getCreator(Player)`, `getCreatorName(Player)`  and `getTextures(name)` (async). Always check `isAvailable()` first; when it returns `false`, `get()` returns `null`.
 
 ## Custom Translation
 

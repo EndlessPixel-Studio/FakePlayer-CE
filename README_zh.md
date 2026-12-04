@@ -125,6 +125,7 @@
 | /fp expme | fakeplayer.command.expme |
 | /fp attack / mine / use / jump | fakeplayer.command.attack / .mine / .use / .jump |
 | /fp stop / turn / look / move | fakeplayer.command.stop / .turn / .look / .move |
+| /fp tick on|off | fakeplayer.command.tick |
 | /fp goto / gotostop / ride | fakeplayer.command.goto / .goto / .ride |
 | /fp sneak / sprint / swap / hold | fakeplayer.command.sneak / .sprint / .swap / .hold |
 | /fp cmd / say / aichat | fakeplayer.command.cmd / .say / .aichat |
@@ -210,7 +211,7 @@ if (FakeplayerAPI.isAvailable() && FakeplayerAPI.get().isFake(player)) {
 }
 ```
 
-`FakeplayerAPI.get()` 返回 `FakeplayerApi` 接口，还提供 `isFake(UUID)`、`get(name)`、`get(UUID)`、`getAll()`、`getCreator(Player)`、`getCreatorName(Player)` 和 `size()`。使用前务必先判断 `isAvailable()`；返回 `false` 时 `get()` 为 `null`。
+`FakeplayerAPI.get()` 返回 `FakeplayerApi` 接口，还提供 `isFake(UUID)`、`get(name)`、`get(UUID)`、`getAll()`、`getCreator(Player)`、`getCreatorName(Player)` 、`getTextures(name)`（异步）。使用前务必先判断 `isAvailable()`；返回 `false` 时 `get()` 为 `null`。
 
 ## 自定义本地化翻译
 

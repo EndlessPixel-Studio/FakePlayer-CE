@@ -116,6 +116,8 @@ permissions:
     description: 'Allow player to run /fp sleep'
   fakeplayer.command.stop:
     description: 'Allow player to run /fp stop'
+  fakeplayer.command.tick:
+    description: 'Allow player to pause or resume a fake player tick'
   fakeplayer.command.wakeup:
     description: 'Allow player to run /fp wakeup'
   fakeplayer.command.autosleep:

@@ -11,6 +11,8 @@ public interface Permission {
 
   String spawnJson = "fakeplayer.command.spawn.json";
 
+  String tick = "fakeplayer.command.tick";
+
   String rename = "fakeplayer.command.rename";
   String renameForce = "fakeplayer.command.rename.force";
 

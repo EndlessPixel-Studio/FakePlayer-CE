@@ -354,6 +354,14 @@ public class FakeplayerManager {
         .orElse(null);
   }
 
+  /** 暂停或恢复假人的 tick 与动作执行。 */
+  public void setTicking(@NotNull Player target, boolean ticking) {
+    var fake = this.playerList.getByUUID(target.getUniqueId());
+    if (fake != null) {
+      fake.setTicking(ticking);
+    }
+  }
+
   /**
    * 获取一个假人的创建者, 如果这个玩家不是假人, 则为 {@code null}
    *

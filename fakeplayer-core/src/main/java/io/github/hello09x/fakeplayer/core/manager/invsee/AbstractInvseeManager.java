@@ -8,6 +8,7 @@ import io.github.hello09x.fakeplayer.core.command.Permission;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerList;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
+import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.SoundCategory;
 import org.bukkit.entity.Player;
@@ -16,6 +17,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.InventoryView;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -113,6 +115,21 @@ public abstract class AbstractInvseeManager implements InvseeManager {
     }
 
     this.invsee(event.getPlayer(), whom); // fakeplayer check here
+  }
+
+  /** 假人下线后关闭查看者的背包, 避免对着已注销的存档继续点击造成物品复制。 */
+  @EventHandler(priority = EventPriority.MONITOR)
+  public void closeViewOnQuit(@NotNull PlayerQuitEvent event) {
+    var whom = event.getPlayer();
+    if (!manager.isFake(whom)) {
+      return;
+    }
+
+    for (var viewer : Bukkit.getOnlinePlayers()) {
+      if (whom.equals(viewer.getOpenInventory().getTopInventory().getHolder())) {
+        viewer.closeInventory();
+      }
+    }
   }
 
   @EventHandler(ignoreCancelled = true, priority = EventPriority.LOWEST)

@@ -5,10 +5,14 @@ import com.google.inject.Singleton;
 import io.github.hello09x.fakeplayer.api.FakeplayerApi;
 import io.github.hello09x.fakeplayer.core.entity.Fakeplayer;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerList;
+import io.github.hello09x.fakeplayer.core.platform.Platforms;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.profile.PlayerTextures;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.Unmodifiable;
@@ -47,6 +51,38 @@ public final class FakeplayerApiImpl implements FakeplayerApi {
   @Override
   public @NotNull @Unmodifiable List<Player> getAll() {
     return playerList.getAll().stream().map(Fakeplayer::getPlayer).toList();
+  }
+
+  @Override
+  public @NotNull CompletableFuture<PlayerTextures> getTextures(@NotNull String name) {
+    var compat = Platforms.skinCompat();
+    var offline = compat.findCached(name);
+    if (offline == null) {
+      return CompletableFuture.completedFuture(null);
+    }
+
+    return compat
+        .completeAsync(offline)
+        .thenApply(
+            success -> {
+              if (!success) {
+                return null;
+              }
+              var textures = compat.getTextures(offline);
+              return textures == null ? null : copy(textures);
+            });
+  }
+
+  private static @NotNull PlayerTextures copy(@NotNull PlayerTextures source) {
+    var copy = Bukkit.createPlayerProfile(UUID.randomUUID(), "texture-copy").getTextures();
+    copy.clear();
+    if (source.getSkin() != null) {
+      copy.setSkin(source.getSkin(), source.getSkinModel());
+    }
+    if (source.getCape() != null) {
+      copy.setCape(source.getCape());
+    }
+    return copy;
   }
 
   @Override

@@ -76,6 +76,10 @@ public class FakeplayerTicker {
       return;
     }
 
+    if (!this.player.isTicking()) {
+      return;
+    }
+
     var bukkitPlayer = this.player.getPlayer();
 
     // 周期性处理磨损工具，作为耐久事件之外的兜底检查。

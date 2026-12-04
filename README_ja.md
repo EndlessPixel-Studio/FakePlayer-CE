@@ -125,6 +125,7 @@
 | /fp expme | fakeplayer.command.expme |
 | /fp attack / mine / use / jump | fakeplayer.command.attack / .mine / .use / .jump |
 | /fp stop / turn / look / move | fakeplayer.command.stop / .turn / .look / .move |
+| /fp tick on|off | fakeplayer.command.tick |
 | /fp goto / gotostop / ride | fakeplayer.command.goto / .goto / .ride |
 | /fp sneak / sprint / swap / hold | fakeplayer.command.sneak / .sprint / .swap / .hold |
 | /fp cmd / say / aichat | fakeplayer.command.cmd / .say / .aichat |
@@ -210,7 +211,7 @@ if (FakeplayerAPI.isAvailable() && FakeplayerAPI.get().isFake(player)) {
 }
 ```
 
-`FakeplayerAPI.get()` は `FakeplayerApi` インターフェースを返し、`isFake(UUID)`、`get(name)`、`get(UUID)`、`getAll()`、`getCreator(Player)`、`getCreatorName(Player)`、`size()` も提供します。使用前に必ず `isAvailable()` を確認してください。`false` の場合 `get()` は `null` を返します。
+`FakeplayerAPI.get()` は `FakeplayerApi` インターフェースを返し、`isFake(UUID)`、`get(name)`、`get(UUID)`、`getAll()`、`getCreator(Player)`、`getCreatorName(Player)`、`getTextures(name)`（非同期）も提供します。使用前に必ず `isAvailable()` を確認してください。`false` の場合 `get()` は `null` を返します。
 
 ## 翻訳のカスタマイズ
 

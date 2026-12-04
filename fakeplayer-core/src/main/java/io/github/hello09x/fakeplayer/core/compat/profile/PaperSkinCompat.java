@@ -7,6 +7,7 @@ import java.util.concurrent.CompletableFuture;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
+import org.bukkit.profile.PlayerTextures;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -38,6 +39,16 @@ public final class PaperSkinCompat implements SkinCompat {
               }
               return success && profile.hasTextures();
             });
+  }
+
+  @Override
+  public @Nullable PlayerTextures getTextures(@NotNull OfflinePlayer player) {
+    var profile = player.getPlayerProfile();
+    if (profile.hasTextures()) {
+      return profile.getTextures();
+    }
+    var cached = this.profileCache.getIfPresent(player.getUniqueId());
+    return cached != null && cached.hasTextures() ? cached.getTextures() : null;
   }
 
   @Override

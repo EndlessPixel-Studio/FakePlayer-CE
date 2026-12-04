@@ -25,6 +25,9 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **Added a read-only Java API for other plugins ([#139](https://github.com/tanyaofei/minecraft-fakeplayer/issues/139)).** Plugins can check whether a player is a fake via `FakeplayerAPI` (e.g. login / whitelist plugins skipping fakes); the API also exposes `get(name)`, `get(UUID)`, `getAll()`, `getCreator(Player)`, `getCreatorName(Player)` and `size()`. The API classes are bundled in the release jar; callers should declare `softdepend: [FakePlayer-CE]` and check `FakeplayerAPI.isAvailable()` before use.
 - **Added optional SNBT data to `/fp spawn` ([#192](https://github.com/tanyaofei/minecraft-fakeplayer/issues/192)).** A trailing SNBT compound (e.g. `{Tags:["example"]}`) is merged over the fake player saved data; requires `fakeplayer.command.spawn.nbt` (op by default). Invalid SNBT is rejected before spawning.
 - **Added vanilla Spigot compatibility alongside Paper and its forks.** Paper, Purpur, Leaf and Folia keep using the Paper API as before; vanilla Spigot now runs through a separate compatibility layer covering scheduling, skins, chat and profile lookups, so the plugin no longer fails to load with `NoClassDefFoundError` / `NoSuchMethodError` on servers without Paper API. On Spigot, skins are applied without Mojang signatures and projectile refill relies on right-click interactions rather than the Paper-only launch event.
+- **Added player texture lookup to the plugin API.** `FakeplayerAPI.getTextures(name)` resolves cached profiles (fetching from Mojang when needed) and returns a detached copy of the textures.
+- **Added `/fp tick on|off` to pause or resume an individual fake player.** Ticks, actions and tool replenishment pause while lifespan removal still runs; requires `fakeplayer.command.tick`.
+- **Inventory views now close when a fake player quits.** Clicking a stale view after kick/kill can no longer duplicate items.
 
 ### 中文
 - **召唤假人不再向 `usercache.json` 写入重复记录（[#169](https://github.com/tanyaofei/minecraft-fakeplayer/issues/169)）。**名称查询改为只读服务器 profile 缓存，不再触发落盘的占位写入，一次召唤不会同名残留两个 UUID。
@@ -34,6 +37,9 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **新增供其他插件使用的只读 Java API（[#139](https://github.com/tanyaofei/minecraft-fakeplayer/issues/139)）。** 插件可通过 `FakeplayerAPI` 判断玩家是否为假人（例如登录 / 白名单插件跳过假人），另提供 `get(name)`、`get(UUID)`、`getAll()`、`getCreator(Player)`、`getCreatorName(Player)` 和 `size()`。API 类已包含在发布包内；调用方应在 `plugin.yml` 声明 `softdepend: [FakePlayer-CE]`，使用前先判断 `FakeplayerAPI.isAvailable()`。
 - **`/fp spawn` 支持可选的 SNBT 数据（[#192](https://github.com/tanyaofei/minecraft-fakeplayer/issues/192)）。** 末尾的 SNBT compound 会覆盖假人存档中的同名字段；需要 `fakeplayer.command.spawn.nbt` 权限（默认 op），格式错误会在生成前拒绝。
 - **在原版 Spigot 上提供兼容支持，Paper 及其上游分支行为不变。** Paper / Purpur / Leaf / Folia 仍走 PaperAPI；原版 Spigot 通过独立的兼容层处理调度、皮肤、聊天与档案查询，插件不再因缺少 PaperAPI 而在加载时抛出 `NoClassDefFoundError` / `NoSuchMethodError`。Spigot 上皮肤以无签名方式应用，投掷物补货依赖右键交互事件（Paper 专属的发射事件在 Spigot 上不存在）。
+- **插件 API 新增玩家纹理查询。** `FakeplayerAPI.getTextures(name)` 查询已缓存的玩家档案（必要时从 Mojang 拉取），返回脱离档案的纹理副本。
+- **新增 `/fp tick on|off` 暂停或恢复单个假人。** 暂停后不再执行 tick、动作与工具补货，但寿命到期移除仍生效；需要 `fakeplayer.command.tick` 权限。
+- **假人退出时关闭正在查看其背包的界面。** 避免 kick/kill 后对着过期界面继续点击造成物品复制。
 
 ## fp.build23 - 2026-11-29
 
