@@ -10,9 +10,7 @@ public final class NbtApply {
 
   private static final String TAG_PARSER = "net.minecraft.nbt.TagParser";
   private static final String COMPOUND_TAG = "net.minecraft.nbt.CompoundTag";
-  private static final String[] PARSE_METHODS = {
-    "parseCompoundFully", "parseTag", "parse"
-  };
+  private static final String[] PARSE_METHODS = {"parseCompoundFully", "parseTag", "parse"};
 
   private NbtApply() {}
 
