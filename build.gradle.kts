@@ -10,7 +10,7 @@ plugins {
 
 allprojects {
     group = "io.github.hello09x.fakeplayer"
-    version = "fp.build24"
+    version = "fp.build25"
 
     repositories {
         mavenCentral()
