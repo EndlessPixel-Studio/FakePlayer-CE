@@ -552,7 +552,7 @@ public class FakeplayerManager {
       if (playerList == null) {
         return;
       }
-      var serverPlayer = Reflections.getHandle(player);
+      var serverPlayer = Reflections.invokePublicMethod(player, "getHandle");
       this.resolvePlayerListMethods(playerList, serverPlayer.getClass());
 
       var method = this.removeMethod;
@@ -652,7 +652,7 @@ public class FakeplayerManager {
 
   private static @Nullable Object resolvePlayerList(@NotNull org.bukkit.Server server) {
     try {
-      var srv = Reflections.getServer(server);
+      var srv = Reflections.invokePublicMethod(server, "getServer");
       try {
         var method = srv.getClass().getMethod("getPlayerList");
         method.setAccessible(true);

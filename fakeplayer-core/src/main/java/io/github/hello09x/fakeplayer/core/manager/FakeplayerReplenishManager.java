@@ -33,7 +33,6 @@ import org.bukkit.event.player.PlayerItemDamageEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
-import org.bukkit.metadata.FixedMetadataValue;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -63,11 +62,7 @@ public class FakeplayerReplenishManager implements Listener {
    * @param replenish 是否自动补货
    */
   public void setReplenish(@NotNull Player target, boolean replenish) {
-    if (!replenish) {
-      target.removeMetadata(MetadataKeys.REPLENISH, Main.getInstance());
-    } else {
-      target.setMetadata(MetadataKeys.REPLENISH, new FixedMetadataValue(Main.getInstance(), true));
-    }
+    MetadataKeys.setFlag(target, MetadataKeys.REPLENISH, replenish);
   }
 
   /**
@@ -77,22 +72,17 @@ public class FakeplayerReplenishManager implements Listener {
    * @return 是否自动补货
    */
   public boolean isReplenish(@NotNull Player target) {
-    return target.hasMetadata(MetadataKeys.REPLENISH);
+    return MetadataKeys.hasFlag(target, MetadataKeys.REPLENISH);
   }
 
   /** 设置假人是否自动替换低耐久工具 */
   public void setReplaceTools(@NotNull Player target, boolean replaceTools) {
-    if (!replaceTools) {
-      target.removeMetadata(MetadataKeys.REPLACE_TOOLS, Main.getInstance());
-    } else {
-      target.setMetadata(
-          MetadataKeys.REPLACE_TOOLS, new FixedMetadataValue(Main.getInstance(), true));
-    }
+    MetadataKeys.setFlag(target, MetadataKeys.REPLACE_TOOLS, replaceTools);
   }
 
   /** 判断假人是否自动替换低耐久工具 */
   public boolean isReplaceTools(@NotNull Player target) {
-    return target.hasMetadata(MetadataKeys.REPLACE_TOOLS);
+    return MetadataKeys.hasFlag(target, MetadataKeys.REPLACE_TOOLS);
   }
 
   /** 消耗物品自动填装 */
