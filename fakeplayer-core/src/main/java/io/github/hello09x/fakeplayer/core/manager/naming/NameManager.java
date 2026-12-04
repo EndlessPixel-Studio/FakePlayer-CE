@@ -10,6 +10,7 @@ import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.command.Permission;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.manager.naming.exception.IllegalCustomNameException;
+import io.github.hello09x.fakeplayer.core.platform.Platforms;
 import io.github.hello09x.fakeplayer.core.repository.FakeplayerProfileRepository;
 import io.github.hello09x.fakeplayer.core.repository.UsedIdRepository;
 import java.io.*;
@@ -161,7 +162,7 @@ public class NameManager {
 
     // 只查缓存, 不触发落盘的按名称查询。
     // 从未在服务器玩过的名字缓存里没有, 直接走假人分支 —— 与原行为一致 (hasPlayedBefore 为 false 本就不算真人)
-    var cached = Bukkit.getOfflinePlayerIfCached(name);
+    var cached = Platforms.skinCompat().findCached(name);
     if (cached != null && this.isRealPlayerUUID(cached.getUniqueId())) {
       if (!sender.hasPermission(Permission.spawnNameForceReal)) {
         throw new IllegalCustomNameException(

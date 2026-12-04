@@ -4,7 +4,6 @@ import com.google.inject.Guice;
 import com.google.inject.Injector;
 import com.zaxxer.hikari.HikariDataSource;
 import dev.jorel.commandapi.CommandAPI;
-import io.github.endlesspixel.fakeplayer.core.aichat.AiChatListener;
 import io.github.endlesspixel.fakeplayer.core.database.DatabaseModule;
 import io.github.endlesspixel.fakeplayer.core.http.HttpAdminService;
 import io.github.endlesspixel.fakeplayer.core.util.library.LibraryManager;
@@ -31,6 +30,7 @@ import io.github.hello09x.fakeplayer.core.manager.FakeplayerRestoreManager;
 import io.github.hello09x.fakeplayer.core.manager.WildFakeplayerManager;
 import io.github.hello09x.fakeplayer.core.manager.invsee.InvseeManager;
 import io.github.hello09x.fakeplayer.core.placeholder.FakeplayerPlaceholderExpansion;
+import io.github.hello09x.fakeplayer.core.platform.PlatformListeners;
 import io.github.hello09x.fakeplayer.core.repository.UsedIdRepository;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import io.github.hello09x.fakeplayer.core.util.update.UpdateChecker;
@@ -105,9 +105,11 @@ public final class Main extends JavaPlugin {
       manager.registerEvents(injector.getInstance(FakeplayerAutofishManager.class), this);
       manager.registerEvents(injector.getInstance(FakeplayerReplenishManager.class), this);
       manager.registerEvents(injector.getInstance(InvseeManager.class), this);
-      manager.registerEvents(injector.getInstance(AiChatListener.class), this);
       manager.registerEvents(injector.getInstance(SpawnTeleportGuard.class), this);
     }
+
+    // 平台专属事件监听器 (聊天 / 投掷物): 按 Paper / Spigot 分别注册
+    PlatformListeners.register(this, injector);
 
     injector.getInstance(LoginCompatManager.class).onEnable();
     injector.getInstance(FakeplayerPingSetter.class).restart();

@@ -2,9 +2,9 @@ package io.github.hello09x.fakeplayer.core.command.impl;
 
 import com.google.inject.Singleton;
 import dev.jorel.commandapi.executors.CommandExecutor;
+import io.github.hello09x.fakeplayer.api.platform.TaskHandle;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
-import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -14,7 +14,7 @@ import org.jetbrains.annotations.Range;
 @Singleton
 public class MoveCommand extends AbstractCommand {
 
-  private final Map<UUID, ScheduledTask> stopTasks = new HashMap<>();
+  private final Map<UUID, TaskHandle> stopTasks = new HashMap<>();
 
   /** 假人移动 */
   public CommandExecutor move(
@@ -36,7 +36,7 @@ public class MoveCommand extends AbstractCommand {
       }
 
       var fakeId = fake.getUniqueId();
-      var ref = new AtomicReference<ScheduledTask>();
+      var ref = new AtomicReference<TaskHandle>();
       var stopping =
           Schedulers.entityLater(
               Main.getInstance(),

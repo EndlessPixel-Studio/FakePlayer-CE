@@ -1,6 +1,5 @@
 package io.github.hello09x.fakeplayer.core.manager;
 
-import com.destroystokyo.paper.event.player.PlayerLaunchProjectileEvent;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import io.github.hello09x.devtools.core.utils.BlockUtils;
@@ -205,15 +204,16 @@ public class FakeplayerReplenishManager implements Listener {
     this.replenishLater(player, slot, held);
   }
 
-  /** 发射投掷物, 如扔喷溅型药水 自动填装 */
-  @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
-  public void onProjectileLaunch(@NotNull PlayerLaunchProjectileEvent event) {
-    var player = event.getPlayer();
-    if (!this.isReplenish(player)) {
+  /**
+   * 发射投掷物后自动填装 (如扔喷溅型药水)。
+   *
+   * <p>平台中立的入口: 由 Paper 的 {@code PlayerLaunchProjectileEvent} 与 Spigot 的 {@code
+   * ProjectileLaunchEvent} 监听器分别调用, 避免本类直接引用 Paper-only 事件类型。
+   */
+  public void onProjectileLaunch(@NotNull Player player, @Nullable ItemStack item) {
+    if (!this.isReplenish(player) || item == null) {
       return;
     }
-
-    var item = event.getItemStack();
     var slot = this.getHoldingHand(player, item);
     this.replenishIfSingleItem(player, slot, item);
   }

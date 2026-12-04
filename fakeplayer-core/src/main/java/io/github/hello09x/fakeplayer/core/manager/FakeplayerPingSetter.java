@@ -2,10 +2,10 @@ package io.github.hello09x.fakeplayer.core.manager;
 
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import io.github.hello09x.fakeplayer.api.platform.TaskHandle;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
-import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import org.jetbrains.annotations.Nullable;
 
 /** 定期让假人的自定义延迟小幅波动, 让 Tab 列表里的延迟看起来更自然 */
@@ -16,7 +16,7 @@ public class FakeplayerPingSetter {
 
   private final FakeplayerList fakeplayers;
 
-  private @Nullable ScheduledTask task;
+  private @Nullable TaskHandle task;
 
   @Inject
   public FakeplayerPingSetter(FakeplayerConfig config, FakeplayerList fakeplayers) {

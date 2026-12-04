@@ -1,12 +1,12 @@
 package io.github.hello09x.fakeplayer.core.entity;
 
+import io.github.hello09x.fakeplayer.api.platform.TaskHandle;
 import io.github.hello09x.fakeplayer.api.spi.NMSServerPlayer;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerReplenishManager;
 import io.github.hello09x.fakeplayer.core.manager.action.ActionManager;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
-import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import org.bukkit.Location;
 import org.jetbrains.annotations.NotNull;
 
@@ -30,7 +30,7 @@ public class FakeplayerTicker {
   private boolean firstTick;
 
   /** 实体调度任务句柄 (Folia) */
-  private volatile ScheduledTask task;
+  private volatile TaskHandle task;
 
   public FakeplayerTicker(@NotNull Fakeplayer player, long lifespan) {
     this.player = player;
