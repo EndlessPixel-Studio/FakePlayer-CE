@@ -31,18 +31,20 @@ final class CommandHelpLocalizer {
         key -> {
           var props = new Properties();
 
-          // Load locale-specific resource: e.g., message/message_zh_CN.properties
+          // Properties.load overwrites existing keys, so load from least to most specific:
+          // base first (fallback), then language, then locale-specific. Loading the base last
+          // would overwrite every translation with the default-language text.
+          loadResource(props, BUNDLE_PATH + EXTENSION);
+
+          // Load language-specific resource: e.g., message/message_zh.properties
+          loadResource(props, BUNDLE_PATH + "_" + locale.getLanguage() + EXTENSION);
+
+          // Load locale-specific resource last: e.g., message/message_zh_CN.properties
           if (!locale.getCountry().isEmpty()) {
             loadResource(
                 props,
                 BUNDLE_PATH + "_" + locale.getLanguage() + "_" + locale.getCountry() + EXTENSION);
           }
-
-          // Load language-specific resource: e.g., message/message_zh.properties
-          loadResource(props, BUNDLE_PATH + "_" + locale.getLanguage() + EXTENSION);
-
-          // Load base resource: message/message.properties (as fallback)
-          loadResource(props, BUNDLE_PATH + EXTENSION);
 
           return props;
         });
