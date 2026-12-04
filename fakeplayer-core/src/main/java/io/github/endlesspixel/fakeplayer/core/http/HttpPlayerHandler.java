@@ -1,0 +1,319 @@
+package io.github.endlesspixel.fakeplayer.core.http;
+
+import io.github.endlesspixel.fakeplayer.core.aichat.AiChatConfig;
+import io.github.endlesspixel.fakeplayer.core.aichat.AiChatManager;
+import io.github.hello09x.devtools.core.translation.PluginTranslator;
+import io.github.hello09x.fakeplayer.api.spi.ActionSetting;
+import io.github.hello09x.fakeplayer.api.spi.ActionType;
+import io.github.hello09x.fakeplayer.api.spi.NMSBridge;
+import io.github.hello09x.fakeplayer.core.Main;
+import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
+import io.github.hello09x.fakeplayer.core.entity.FakeplayerTicker;
+import io.github.hello09x.fakeplayer.core.manager.FakeplayerList;
+import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
+import io.github.hello09x.fakeplayer.core.manager.FakeplayerPingSetter;
+import io.github.hello09x.fakeplayer.core.manager.action.ActionManager;
+import java.io.IOException;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.stream.Collectors;
+import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
+
+/** 玩家生命周期与批量类 HTTP handler。 */
+final class HttpPlayerHandler extends HttpSupport {
+
+  HttpPlayerHandler(
+      FakeplayerManager manager,
+      FakeplayerConfig config,
+      ActionManager actionManager,
+      NMSBridge bridge,
+      FakeplayerList playerList,
+      FakeplayerPingSetter pingSetter,
+      PluginTranslator translator,
+      AiChatManager aiChatManager,
+      AiChatConfig aiChatConfig) {
+    super(
+        manager,
+        config,
+        actionManager,
+        bridge,
+        playerList,
+        pingSetter,
+        translator,
+        aiChatManager,
+        aiChatConfig);
+  }
+
+  public void handleList(Exchange ex) throws IOException {
+    if (!preflight(ex, config.isHttpAdminList())) {
+      return;
+    }
+    var names = manager.getAll().stream().map(Player::getName).collect(Collectors.toList());
+    logCall(ex, 200, "success", names.size() + " fake player(s)");
+    send(ex, 200, "application/json", "{\"fakeplayer\":" + toJsonArray(names) + "}");
+  }
+
+  public void handleSpawn(Exchange ex) throws IOException {
+    if (!preflight(ex, config.isHttpAdminSpawn())) {
+      return;
+    }
+    var name = query(ex, "name");
+    if (name == null || name.isBlank()) {
+      sendJson(ex, 400, "failure", "Name is required");
+      return;
+    }
+
+    var online = Bukkit.getPlayerExact(name);
+    if (online != null && manager.get(name) == null) {
+      sendJson(ex, 400, "failure", "The dummy's name conflicts with that of an actual player.");
+      return;
+    }
+    if (manager.get(name) != null) {
+      sendJson(ex, 400, "failure", "The dummy is already online.");
+      return;
+    }
+
+    var location = Bukkit.getWorlds().get(0).getSpawnLocation().clone();
+    var lifespan =
+        Optional.ofNullable(config.getLifespan())
+            .map(Duration::toMillis)
+            .orElse(FakeplayerTicker.NON_REMOVE_AT);
+    var future = manager.spawnAsync(Bukkit.getConsoleSender(), name, location, lifespan);
+    try {
+      var player = future.get(15, TimeUnit.SECONDS);
+      if (player == null) {
+        sendJson(ex, 500, "failure", "Spawn failed");
+      } else {
+        sendJson(ex, 200, "success", null);
+      }
+    } catch (TimeoutException e) {
+      // 生成仍在后台继续, 只是这次请求等不到结果了
+      future.cancel(false);
+      sendJson(ex, 504, "failure", "Spawn is still in progress, check /list later");
+    } catch (Exception e) {
+      sendJson(ex, 500, "failure", rootMsg(e));
+    }
+  }
+
+  public void handleKick(Exchange ex) throws IOException {
+    if (!preflight(ex, config.isHttpAdminKick())) {
+      return;
+    }
+    var name = query(ex, "name");
+    if (name == null || name.isBlank()) {
+      sendJson(ex, 400, "failure", "Name is required");
+      return;
+    }
+    var removed = manager.remove(name, "Removed via HTTP admin");
+    if (removed) {
+      sendJson(ex, 200, "success", null);
+    } else {
+      sendJson(ex, 400, "failure", "Dummies do not exist.");
+    }
+  }
+
+  public void handleKill(Exchange ex) throws IOException {
+    if (!preflight(ex, config.isHttpAdminKill())) {
+      return;
+    }
+    var name = query(ex, "name");
+    if (name == null || name.isBlank()) {
+      sendJson(ex, 400, "failure", "Name is required");
+      return;
+    }
+    var fake = manager.get(name);
+    if (fake == null) {
+      sendJson(ex, 400, "failure", "The dummy does not exist.");
+      return;
+    }
+    if (fake.isDead()) {
+      sendJson(ex, 400, "failure", "The dummy is already dead.");
+      return;
+    }
+    try {
+      callOnEntity(
+          fake,
+          () -> {
+            fake.setHealth(0D);
+            return null;
+          });
+      sendJson(ex, 200, "success", null);
+    } catch (Exception e) {
+      sendJson(ex, 500, "failure", rootMsg(e));
+    }
+  }
+
+  public void handleStatus(Exchange ex) throws IOException {
+    if (!preflight(ex, config.isHttpAdminStatus())) {
+      return;
+    }
+    var name = query(ex, "name");
+    try {
+      var list =
+          callSync(
+              () -> {
+                List<Player> players;
+                if (name == null || name.isBlank()) {
+                  players = manager.getAll();
+                } else {
+                  var fake = manager.get(name);
+                  players = fake == null ? List.of() : List.of(fake);
+                }
+                var statuses = new ArrayList<Map<String, Object>>(players.size());
+                for (var fake : players) {
+                  statuses.add(statusOf(fake));
+                }
+                return statuses;
+              });
+      if (name != null && !name.isBlank() && list.isEmpty()) {
+        sendJson(ex, 400, "failure", "The dummy does not exist.");
+        return;
+      }
+      logCall(ex, 200, "success", list.size() + " fake player(s)");
+      send(ex, 200, "application/json", "{\"fakeplayer\":" + toJson(list) + "}");
+    } catch (Exception e) {
+      sendJson(ex, 500, "failure", rootMsg(e));
+    }
+  }
+
+  public void handleInfo(Exchange ex) throws IOException {
+    if (!preflight(ex, config.isHttpAdminInfo())) {
+      return;
+    }
+    try {
+      var info =
+          callSync(
+              () -> {
+                var map = new LinkedHashMap<String, Object>();
+                map.put("plugin", Main.getInstance().getPluginMeta().getVersion());
+                map.put("minecraft", Bukkit.getMinecraftVersion());
+                map.put("server", Bukkit.getName());
+                map.put("server-version", Bukkit.getVersion());
+                map.put("fakeplayer", manager.getSize());
+                map.put("online-players", Bukkit.getOnlinePlayers().size());
+                map.put("server-limit", config.getServerLimit());
+                map.put("player-limit", config.getPlayerLimit());
+                map.put("forced-execution", config.isForcedExecution());
+                return map;
+              });
+      logCall(ex, 200, "success", info.get("fakeplayer") + " fake player(s)");
+      send(ex, 200, "application/json", toJson(info));
+    } catch (Exception e) {
+      sendJson(ex, 500, "failure", rootMsg(e));
+    }
+  }
+
+  public void handleReload(Exchange ex) throws IOException {
+    if (!preflight(ex, config.isHttpAdminReload())) {
+      return;
+    }
+    try {
+      config.reload();
+      pingSetter.restart();
+      translator.reload();
+      sendJson(
+          ex,
+          200,
+          "success",
+          config.isConfigFileOutOfDate() ? "Config reloaded, but config.yml is out of date" : null);
+    } catch (Exception e) {
+      sendJson(ex, 500, "failure", rootMsg(e));
+    }
+  }
+
+  public void handleRespawn(Exchange ex) throws IOException {
+    if (!preflight(ex, config.isHttpAdminRespawn())) {
+      return;
+    }
+    var fake = requireFake(ex, query(ex, "name"));
+    if (fake == null) {
+      return;
+    }
+    try {
+      if (!callOnEntity(fake, fake::isDead)) {
+        sendJson(ex, 400, "failure", "The dummy is not dead.");
+        return;
+      }
+      callOnEntity(
+          fake,
+          () -> {
+            bridge.fromPlayer(fake).respawn();
+            return null;
+          });
+      sendJson(ex, 200, "success", null);
+    } catch (Exception e) {
+      sendJson(ex, 500, "failure", rootMsg(e));
+    }
+  }
+
+  public void handleKickAll(Exchange ex) throws IOException {
+    if (!preflight(ex, config.isHttpAdminBatch())) {
+      return;
+    }
+    try {
+      var count = callSync(() -> manager.removeAll("Removed via HTTP admin"));
+      sendJson(ex, 200, successWithCount(count));
+    } catch (Exception e) {
+      sendJson(ex, 500, "failure", rootMsg(e));
+    }
+  }
+
+  public void handleKillAll(Exchange ex) throws IOException {
+    if (!preflight(ex, config.isHttpAdminBatch())) {
+      return;
+    }
+    try {
+      var count =
+          callSync(
+              () -> {
+                var killed = 0;
+                for (var fake : manager.getAll()) {
+                  if (fake.isDead()) {
+                    continue;
+                  }
+                  fake.setHealth(0D);
+                  killed++;
+                }
+                return killed;
+              });
+      sendJson(ex, 200, successWithCount(count));
+    } catch (Exception e) {
+      sendJson(ex, 500, "failure", rootMsg(e));
+    }
+  }
+
+  public void handleSayAll(Exchange ex) throws IOException {
+    if (!preflight(ex, config.isHttpAdminBatch())) {
+      return;
+    }
+    var message = query(ex, "message");
+    if (message == null || message.isBlank()) {
+      sendJson(ex, 400, "failure", "Message is required");
+      return;
+    }
+    try {
+      var count =
+          callSync(
+              () -> {
+                var said = 0;
+                for (var fake : manager.getAll()) {
+                  var setting = ActionSetting.once().clone();
+                  setting.message = message;
+                  actionManager.setAction(fake, ActionType.SAY, setting);
+                  said++;
+                }
+                return said;
+              });
+      sendJson(ex, 200, successWithCount(count));
+    } catch (Exception e) {
+      sendJson(ex, 500, "failure", rootMsg(e));
+    }
+  }
+}
