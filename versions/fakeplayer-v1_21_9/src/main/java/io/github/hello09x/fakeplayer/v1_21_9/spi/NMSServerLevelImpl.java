@@ -1,7 +1,7 @@
 package io.github.hello09x.fakeplayer.v1_21_9.spi;
 
 import io.github.hello09x.fakeplayer.api.spi.NMSServerLevel;
-import io.github.hello09x.fakeplayer.core.util.Reflections;
+import io.github.hello09x.fakeplayer.api.util.Reflections;
 import lombok.Getter;
 import net.minecraft.server.level.ServerLevel;
 import org.bukkit.World;

@@ -14,10 +14,15 @@
 
 ```
 fakeplayer-api     SPI 契約（NMSBridge、NMSEntity、NMSServerPlayer、Action……）
+                   + 無 NMS 依賴的公共邏輯（api.util.Reflections、ConstantPool、AbstractActionTicker）
 fakeplayer-core    平台層：指令、管理器、設定、HTTP 管理介面、監聽器
 versions/*         每個支援的 Minecraft 版本一個 Gradle 模組
 fakeplayer-dist    把所有東西打包成單一 fakeplayer-fp.buildN.jar
 ```
+
+`fakeplayer-api` 同時容納 core 與所有版本模組共用、且不依賴 NMS 的邏輯：反射適配工具（`api.util.Reflections`）、
+共享常數（`api.util.ConstantPool`）與動作排程基底（`api.spi.AbstractActionTicker`）。放在 api 裡，新增版本就能直接複用，
+而不必依賴另一個版本模組。新的跨平台公共程式碼請放這裡，不要放進某個版本模組。
 
 `fakeplayer-core` 不直接碰 NMS 類別。與版本相關的東西一律放進 `versions/fakeplayer-vX`，執行時依伺服器端的 `isSupported()` 選擇模組。部分模組是**橋接模組**，直接沿用另一個模組的實作，所以改「真實」模組通常也涵蓋了它的橋接版本。
 

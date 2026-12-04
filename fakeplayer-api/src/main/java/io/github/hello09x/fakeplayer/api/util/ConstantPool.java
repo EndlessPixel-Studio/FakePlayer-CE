@@ -1,5 +1,6 @@
-package io.github.hello09x.fakeplayer.core.constant;
+package io.github.hello09x.fakeplayer.api.util;
 
+/** 各版本与 core 共用的常量。 */
 public interface ConstantPool {
 
   /**

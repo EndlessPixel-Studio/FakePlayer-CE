@@ -1,8 +1,8 @@
 package io.github.hello09x.fakeplayer.v1_20_6.spi;
 
 import io.github.hello09x.fakeplayer.api.spi.NMSServerPlayer;
-import io.github.hello09x.fakeplayer.core.constant.ConstantPool;
-import io.github.hello09x.fakeplayer.core.util.Reflections;
+import io.github.hello09x.fakeplayer.api.util.ConstantPool;
+import io.github.hello09x.fakeplayer.api.util.Reflections;
 import io.github.hello09x.fakeplayer.v1_20_6.network.FakePlayerAdvancements;
 import java.lang.reflect.Field;
 import net.minecraft.core.BlockPos;
