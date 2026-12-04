@@ -1,3 +1,5 @@
+# 公开仓库自 2026-12-02 起默认拦截 pull_request_target。
+# 需在 Settings > Actions > Policies 允许该事件运行 .github/workflows/auto-label-pr.yml。
 name: Auto Label PR
 on:
   pull_request_target:
