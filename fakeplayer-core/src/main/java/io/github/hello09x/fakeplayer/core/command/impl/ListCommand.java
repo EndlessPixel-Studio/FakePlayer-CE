@@ -11,24 +11,12 @@ import io.github.hello09x.devtools.command.Page;
 import io.github.hello09x.fakeplayer.core.command.Permission;
 import io.github.hello09x.fakeplayer.core.i18n.LangUtils;
 import io.github.hello09x.fakeplayer.core.util.Mth;
-import org.apache.commons.lang3.StringUtils;
-import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
 @Singleton
 public class ListCommand extends AbstractCommand {
-
-  private static String toLocationString(@NotNull Location location) {
-    return location.getWorld().getName()
-        + ": "
-        + StringUtils.joinWith(
-            ", ",
-            Mth.floor(location.getX(), 0.5),
-            Mth.floor(location.getY(), 0.5),
-            Mth.floor(location.getZ(), 0.5));
-  }
 
   public void list(@NotNull CommandSender sender, @NotNull CommandArguments args) {
     var page = (int) args.getOptional("page").orElse(1);
@@ -60,7 +48,7 @@ public class ListCommand extends AbstractCommand {
                   text(
                       fakeplayer.getName() + " (" + manager.getCreatorName(fakeplayer) + ")", GOLD),
                   text(" - ", GRAY),
-                  text(toLocationString(fakeplayer.getLocation()), WHITE),
+                  text(Mth.toLocationString(fakeplayer.getLocation()), WHITE),
                   partTp,
                   partKick);
             },

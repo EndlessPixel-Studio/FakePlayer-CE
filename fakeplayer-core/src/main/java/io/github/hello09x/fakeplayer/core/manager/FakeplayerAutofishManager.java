@@ -14,7 +14,6 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerFishEvent;
-import org.bukkit.metadata.FixedMetadataValue;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -34,15 +33,11 @@ public class FakeplayerAutofishManager implements Listener {
   }
 
   public boolean isAutofish(@NotNull Player fake) {
-    return fake.hasMetadata(MetadataKeys.AUTOFISH);
+    return MetadataKeys.hasFlag(fake, MetadataKeys.AUTOFISH);
   }
 
   public void setAutofish(@NotNull Player target, boolean autofish) {
-    if (!autofish) {
-      target.removeMetadata(MetadataKeys.AUTOFISH, Main.getInstance());
-    } else {
-      target.setMetadata(MetadataKeys.AUTOFISH, new FixedMetadataValue(Main.getInstance(), true));
-    }
+    MetadataKeys.setFlag(target, MetadataKeys.AUTOFISH, autofish);
   }
 
   @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
@@ -56,7 +51,7 @@ public class FakeplayerAutofishManager implements Listener {
       return;
     }
 
-    if (!player.hasMetadata(MetadataKeys.AUTOFISH)) {
+    if (!MetadataKeys.hasFlag(player, MetadataKeys.AUTOFISH)) {
       return;
     }
 

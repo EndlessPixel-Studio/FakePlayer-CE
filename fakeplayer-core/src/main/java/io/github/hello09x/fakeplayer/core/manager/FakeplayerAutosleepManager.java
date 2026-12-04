@@ -9,7 +9,6 @@ import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import org.bukkit.World;
 import org.bukkit.block.data.type.Bed;
 import org.bukkit.entity.Player;
-import org.bukkit.metadata.FixedMetadataValue;
 import org.jetbrains.annotations.NotNull;
 
 /** 夜晚时让开启了自动睡觉的假人自己找床上床 */
@@ -37,15 +36,11 @@ public class FakeplayerAutosleepManager {
   }
 
   public boolean isAutosleep(@NotNull Player fake) {
-    return fake.hasMetadata(MetadataKeys.AUTOSLEEP);
+    return MetadataKeys.hasFlag(fake, MetadataKeys.AUTOSLEEP);
   }
 
   public void setAutosleep(@NotNull Player target, boolean autosleep) {
-    if (autosleep) {
-      target.setMetadata(MetadataKeys.AUTOSLEEP, new FixedMetadataValue(Main.getInstance(), true));
-    } else {
-      target.removeMetadata(MetadataKeys.AUTOSLEEP, Main.getInstance());
-    }
+    MetadataKeys.setFlag(target, MetadataKeys.AUTOSLEEP, autosleep);
   }
 
   /** 遍历走全局区域线程, 判断与上床都回到假人自己的区域线程 (Folia 兼容) */

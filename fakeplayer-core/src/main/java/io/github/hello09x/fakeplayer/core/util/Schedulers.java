@@ -157,11 +157,6 @@ public final class Schedulers {
     return Platforms.scheduler().runAsync(plugin, task);
   }
 
-  public static @NotNull TaskHandle asyncLater(
-      @NotNull Plugin plugin, long delayTicks, @NotNull Runnable task) {
-    return Platforms.scheduler().runAsyncLater(plugin, delayTicks, task);
-  }
-
   public static @NotNull TaskHandle asyncTimer(
       @NotNull Plugin plugin, long initialDelayTicks, long periodTicks, @NotNull Runnable task) {
     return Platforms.scheduler().runAsyncTimer(plugin, initialDelayTicks, periodTicks, task);

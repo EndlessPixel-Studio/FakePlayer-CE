@@ -24,7 +24,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
-import org.apache.commons.lang3.StringUtils;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -38,16 +37,6 @@ public class SpawnCommand extends AbstractCommand {
 
   private static final DateTimeFormatter REMOVE_AT_FORMATTER =
       DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm");
-
-  private static String toLocationString(@NotNull Location location) {
-    return location.getWorld().getName()
-        + ": "
-        + StringUtils.joinWith(
-            ", ",
-            Mth.floor(location.getX(), 0.5),
-            Mth.floor(location.getY(), 0.5),
-            Mth.floor(location.getZ(), 0.5));
-  }
 
   /** 创建假人 */
   @HandleCommandException
@@ -168,14 +157,14 @@ public class SpawnCommand extends AbstractCommand {
                     translatable(
                             "fakeplayer.command.spawn.success.without-lifespan",
                             text(player.getName(), WHITE),
-                            text(toLocationString(spawnpoint), WHITE))
+                            text(Mth.toLocationString(spawnpoint), WHITE))
                         .color(GRAY);
               } else {
                 message =
                     translatable(
                             "fakeplayer.command.spawn.success.with-lifespan",
                             text(player.getName(), WHITE),
-                            text(toLocationString(spawnpoint), WHITE),
+                            text(Mth.toLocationString(spawnpoint), WHITE),
                             text(REMOVE_AT_FORMATTER.format(removedAt)))
                         .color(GRAY);
               }
