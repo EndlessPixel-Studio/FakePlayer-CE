@@ -37,6 +37,7 @@
 - [个人个性化配置](#个人个性化配置)
 - [权限分组说明](#权限分组说明)
 - [占位符变量](#占位符变量)
+- [Java API](#java-api)
 - [自定义本地化翻译](#自定义本地化翻译)
 - [登录插件兼容与聊天事件](#登录插件兼容与聊天事件)
 - [常见问题](#常见问题)
@@ -192,6 +193,21 @@ http-admin:
 ## 占位符变量
 
 安装 PlaceholderAPI 后可使用 `%fakeplayer_total%`、`%fakeplayer_list%`、`%fakeplayer_isfake%`，以及 `%fakeplayer_name%`、`%fakeplayer_world%`、`%fakeplayer_health%` 等假人属性。
+
+## Java API
+
+其他插件可通过只读 Java API 查询假人——例如登录插件或白名单插件可借此跳过假人。API 类已包含在发布的 jar 中，把它作为 `compileOnly` 依赖引入，并在 `plugin.yml` 中声明 `softdepend: [FakePlayer-CE]`。
+
+```java
+import io.github.hello09x.fakeplayer.api.FakeplayerAPI;
+
+// 先判断 FakePlayer-CE 是否安装并启用
+if (FakeplayerAPI.isAvailable() && FakeplayerAPI.get().isFake(player)) {
+    return; // 假人，跳过登录 / 绑定
+}
+```
+
+`FakeplayerAPI.get()` 返回 `FakeplayerApi` 接口，还提供 `isFake(UUID)`、`get(name)`、`get(UUID)`、`getAll()`、`getCreator(Player)`、`getCreatorName(Player)` 和 `size()`。使用前务必先判断 `isAvailable()`；返回 `false` 时 `get()` 为 `null`。
 
 ## 自定义本地化翻译
 

@@ -33,6 +33,7 @@
 - [AI チャット](#ai-チャット)
 - [コマンド一覧](#コマンド一覧)
 - [HTTP 管理 API](#http-管理-api)
+- [Java API](#java-api)
 - [セキュリティ](#セキュリティ)
 - [個人設定](#個人設定)
 - [権限](#権限)
@@ -192,6 +193,21 @@ http-admin:
 ## プレースホルダー変数
 
 PlaceholderAPI を導入すると、`%fakeplayer_total%`、`%fakeplayer_list%`、`%fakeplayer_isfake%` や、`%fakeplayer_name%`、`%fakeplayer_world%`、`%fakeplayer_health%` などの属性を使用できます。
+
+## Java API
+
+他のプラグインは読み取り専用の Java API で偽プレイヤーを照会できます。例えばログインプラグインやホワイトリストが偽プレイヤーを除外できます。API クラスはリリース jar に含まれているため、jar を `compileOnly` 依存として追加し、`plugin.yml` に `softdepend: [FakePlayer-CE]` を宣言してください。
+
+```java
+import io.github.hello09x.fakeplayer.api.FakeplayerAPI;
+
+// FakePlayer-CE が導入・有効化されているか先に確認
+if (FakeplayerAPI.isAvailable() && FakeplayerAPI.get().isFake(player)) {
+    return; // 偽プレイヤー — ログイン / 紐付けをスキップ
+}
+```
+
+`FakeplayerAPI.get()` は `FakeplayerApi` インターフェースを返し、`isFake(UUID)`、`get(name)`、`get(UUID)`、`getAll()`、`getCreator(Player)`、`getCreatorName(Player)`、`size()` も提供します。使用前に必ず `isAvailable()` を確認してください。`false` の場合 `get()` は `null` を返します。
 
 ## 翻訳のカスタマイズ
 
