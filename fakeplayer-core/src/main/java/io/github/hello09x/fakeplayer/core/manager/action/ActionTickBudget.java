@@ -12,7 +12,7 @@ public class ActionTickBudget {
 
   private final IntSupplier tickSupplier;
 
-  private int limit = Integer.MAX_VALUE;
+  private volatile int limit = Integer.MAX_VALUE;
 
   private int currentTick = Integer.MIN_VALUE;
 
@@ -22,11 +22,9 @@ public class ActionTickBudget {
     this.tickSupplier = tickSupplier;
   }
 
-  /** limit 小于等于 0 表示不限制 */
+  /** limit 小于等于 0 表示不限制; 只在配置重载时调用, 不需要加锁 */
   public void setLimit(int limit) {
-    synchronized (this) {
-      this.limit = limit <= 0 ? Integer.MAX_VALUE : limit;
-    }
+    this.limit = limit <= 0 ? Integer.MAX_VALUE : limit;
   }
 
   /** 尝试获取本 tick 的一个执行名额 */
