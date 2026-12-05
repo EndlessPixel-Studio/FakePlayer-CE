@@ -28,12 +28,13 @@ public final class PacketSendGuard {
   private PacketSendGuard() {}
 
   /**
-   * 记录一次发包异常。相同类型与消息的异常每分钟最多输出一条。
+   * 记录一次发包异常。同类型异常每分钟最多输出一条。
    *
    * @param error 异常
    */
   public static void onFailure(@NotNull Throwable error) {
-    var key = error.getClass().getName() + ": " + error.getMessage();
+    // 只按异常类型归并: 消息可能带动态内容, 作为 key 会让 Map 无上限增长
+    var key = error.getClass().getName();
     var now = System.currentTimeMillis();
     var previous = lastLogged.get(key);
     if (previous != null && now - previous < INTERVAL_MS) {
