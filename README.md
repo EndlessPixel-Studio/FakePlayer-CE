@@ -214,6 +214,8 @@ if (FakeplayerAPI.isAvailable() && FakeplayerAPI.get().isFake(player)) {
 `FakeplayerAPI.get()` returns the `FakeplayerApi` interface, which also offers `isFake(UUID)`, `get(name)`, `get(UUID)`, `getAll()`, `getCreator(Player)`, `getCreatorName(Player)`  and `getTextures(name)` (async). Always check `isAvailable()` first; when it returns `false`, `get()` returns `null`.
 
 You can also listen to `FakeplayerPreparingEvent`, `FakeplayerConnectedEvent`, `FakeplayerSpawnedEvent`, `FakeplayerQuitEvent`, `FakeplayerQuitedEvent` and `FakeplayerInteractedEvent` in `io.github.hello09x.fakeplayer.api.event`. `FakeplayerPreparingEvent` is cancellable; cancelling it aborts that spawn.
+Custom actions can be registered with `FakeplayerAPI.get().getActionRegistry().register(name, translationKey, factory)`; the factory receives the fake player, `ActionSetting` and the NMS bridge and should return an `ActionTicker` (wrap a plain `Action` in `SimpleActionTicker`). Run them with `/fp action <name> once|continuous|interval|stop <fake>` or `FakeplayerApi#executeAction(fake, name, setting)`.
+
 
 ## Custom Translation
 

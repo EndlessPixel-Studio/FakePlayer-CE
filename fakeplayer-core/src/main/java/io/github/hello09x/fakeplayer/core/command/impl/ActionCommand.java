@@ -34,6 +34,34 @@ public class ActionCommand extends AbstractCommand {
     return (sender, args) -> action(sender, args, action, setting.clone());
   }
 
+  /** 执行按名称注册的动作（内置或第三方）。 */
+  public @NotNull CommandExecutor custom(@NotNull String mode) {
+    return (sender, args) -> {
+      var name = (String) args.get("action");
+      var setting =
+          switch (mode) {
+            case "continuous" -> ActionSetting.continuous();
+            case "interval" -> ActionSetting.interval((int) args.getOptional("ticks").orElse(20));
+            case "stop" -> ActionSetting.stop();
+            default -> ActionSetting.once();
+          };
+      var fake = super.getFakeplayer(sender, args);
+      try {
+        if ("once".equals(mode)) {
+          actionManager.executeOnce(fake, name, setting);
+        } else {
+          actionManager.setAction(fake, name, setting);
+        }
+      } catch (IllegalArgumentException e) {
+        LangUtils.send(sender, translatable("fakeplayer.command.action.error.unknown"));
+        return;
+      }
+      if (!setting.equals(ActionSetting.once()) || sender instanceof ConsoleCommandSender) {
+        LangUtils.send(sender, translatable("fakeplayer.command.generic.success"));
+      }
+    };
+  }
+
   /** 执行动作 */
   public void action(
       @NotNull CommandSender sender,

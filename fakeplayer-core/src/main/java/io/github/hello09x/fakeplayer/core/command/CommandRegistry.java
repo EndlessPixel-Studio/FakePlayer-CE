@@ -268,6 +268,24 @@ public class CommandRegistry {
                     .withRequirement(CommandSupports::hasFakeplayer)
                     .withOptionalArguments(fakeplayer("name"))
                     .executesPlayer(teleportCommand::tps),
+                command("action")
+                    .withPermission(Permission.action)
+                    .withShortDescription("fakeplayer.command.action.description")
+                    .withRequirement(CommandSupports::hasFakeplayer)
+                    .withSubcommands(
+                        command("once")
+                            .withArguments(actionName("action"), fakeplayer("name"))
+                            .executes(actionCommand.custom("once")),
+                        command("continuous")
+                            .withArguments(actionName("action"), fakeplayer("name"))
+                            .executes(actionCommand.custom("continuous")),
+                        command("interval")
+                            .withArguments(
+                                actionName("action"), int32("ticks", 1), fakeplayer("name"))
+                            .executes(actionCommand.custom("interval")),
+                        command("stop")
+                            .withArguments(actionName("action"), fakeplayer("name"))
+                            .executes(actionCommand.custom("stop"))),
                 command("attack")
                     .withPermission(Permission.attack)
                     .withShortDescription("fakeplayer.command.attack.description")

@@ -4,11 +4,13 @@ import com.google.inject.AbstractModule;
 import com.google.inject.Provides;
 import com.google.inject.Singleton;
 import io.github.hello09x.devtools.core.translation.PluginTranslator;
+import io.github.hello09x.fakeplayer.api.action.ActionRegistry;
 import io.github.hello09x.fakeplayer.api.spi.NMSBridge;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerList;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
 import io.github.hello09x.fakeplayer.core.manager.action.ActionManager;
+import io.github.hello09x.fakeplayer.core.manager.action.ActionRegistryImpl;
 import io.github.hello09x.fakeplayer.core.manager.invsee.InvseeManager;
 import io.github.hello09x.fakeplayer.core.manager.invsee.OpenInvInvseeManagerImpl;
 import io.github.hello09x.fakeplayer.core.manager.invsee.SimpleInvseeManagerImpl;
@@ -29,6 +31,7 @@ public class FakeplayerModule extends AbstractModule {
   @Override
   protected void configure() {
     super.bind(Plugin.class).toInstance(Main.getInstance());
+    super.bind(ActionRegistry.class).to(ActionRegistryImpl.class).in(Singleton.class);
   }
 
   @Provides

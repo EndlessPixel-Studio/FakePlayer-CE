@@ -1,5 +1,7 @@
 package io.github.hello09x.fakeplayer.api;
 
+import io.github.hello09x.fakeplayer.api.action.ActionRegistry;
+import io.github.hello09x.fakeplayer.api.spi.ActionSetting;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -92,6 +94,27 @@ public interface FakeplayerApi {
    */
   @Nullable
   CommandSender getCreator(@NotNull Player fake);
+
+  /**
+   * 获取动作注册表，可注册自定义动作或查询内置动作。
+   *
+   * @return 动作注册表
+   */
+  @NotNull
+  ActionRegistry getActionRegistry();
+
+  /**
+   * 让假人执行指定动作。名称不区分大小写，内置动作与第三方注册的动作都可用。
+   *
+   * <p>必须在假人所属的实体线程调用。
+   *
+   * @param fake 假人
+   * @param actionName 动作名称
+   * @param setting 动作参数（次数、间隔、消息等）
+   * @throws IllegalArgumentException 动作不存在时抛出
+   */
+  void executeAction(
+      @NotNull Player fake, @NotNull String actionName, @NotNull ActionSetting setting);
 
   /**
    * 获取当前在线假人的数量。

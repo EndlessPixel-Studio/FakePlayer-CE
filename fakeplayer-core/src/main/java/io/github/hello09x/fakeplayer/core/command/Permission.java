@@ -40,6 +40,7 @@ public interface Permission {
   String set = "fakeplayer.command.set";
   String setping = "fakeplayer.command.setping";
   String config = "fakeplayer.command.config";
+  String action = "fakeplayer.command.action";
   String mine = "fakeplayer.command.mine";
   String attack = "fakeplayer.command.attack";
   String use = "fakeplayer.command.use";

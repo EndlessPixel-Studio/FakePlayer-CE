@@ -17,6 +17,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **MySQL unique-index creation no longer hides real errors.** Only "index already exists" (error 1061) is ignored; missing tables, bad columns and connection failures now surface.
 - **Fixed rapid `/fp say once` messages being dropped on 26.x Paper forks.** Fake chat now fires `AsyncChatEvent` and broadcasts the rendered result directly instead of pushing every message through the NMS signed-chat chain; chat formatting plugins still apply.
 - **Added fake player lifecycle events for other plugins (#200).** `FakeplayerPreparingEvent` / `Connected` / `Spawned` / `Quit` / `Quited` / `Interacted` live in `io.github.hello09x.fakeplayer.api.event`; the preparing event is cancellable.
+- **Added an extensible action registry (#201).** Third-party plugins can register custom actions through `FakeplayerAPI.get().getActionRegistry()` and run them via `/fp action <name> once|continuous|interval|stop <fake>`, or through `FakeplayerApi#executeAction`. Built-in actions are registered into the same registry.
 
 ### 中文
 - **帮助文本现在按配置语言显示。** 消息包原先最后才加载英文基础包，覆盖了所有翻译；现在按基础包、语言包、地区包的顺序加载。
@@ -24,6 +25,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **MySQL 创建唯一索引不再吞掉真实错误。** 只忽略「索引已存在」（错误码 1061）；表不存在、列名错误和连接失败现在都会抛出。
 - **修复 26.x Paper 分支上连续执行 `/fp say once` 丢消息的问题。** 假人聊天改为触发 `AsyncChatEvent` 后直接广播渲染结果，不再把每条消息都塞进 NMS 签名聊天链；聊天格式化插件仍然生效。
 - **新增供其他插件监听的假人生命周期事件（#200）。** `FakeplayerPreparingEvent` / `Connected` / `Spawned` / `Quit` / `Quited` / `Interacted` 位于 `io.github.hello09x.fakeplayer.api.event`；其中生成前置事件可取消。
+- **新增可扩展动作注册表（#201）。** 第三方插件可通过 `FakeplayerAPI.get().getActionRegistry()` 注册自定义动作，用 `/fp action <名称> once|continuous|interval|stop <假人>` 或 `FakeplayerApi#executeAction` 执行；内置动作也登记在同一注册表中。
 
 ## fp.build24 - 2026-12-04
 

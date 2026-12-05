@@ -90,6 +90,9 @@ permissions:
     description: 'Allow player to run /fp setping'
   fakeplayer.command.attack:
     description: 'Allow player to run /fp attack'
+  fakeplayer.command.action:
+    description: 'Allow player to run /fp action with any registered action'
+    default: op
   fakeplayer.command.mine:
     description: 'Allow player to run /fp mine'
   fakeplayer.command.use:

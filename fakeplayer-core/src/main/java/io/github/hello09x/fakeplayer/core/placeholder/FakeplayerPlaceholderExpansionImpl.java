@@ -4,6 +4,7 @@ import com.google.common.collect.Iterables;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import io.github.hello09x.devtools.core.translation.PluginTranslator;
+import io.github.hello09x.fakeplayer.api.action.ActionRegistry;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.constant.MetadataKeys;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
@@ -41,13 +42,18 @@ public class FakeplayerPlaceholderExpansionImpl extends PlaceholderExpansion
 
   private final FakeplayerManager manager;
   private final ActionManager actionManager;
+  private final ActionRegistry actionRegistry;
   private final PluginTranslator translator;
 
   @Inject
   public FakeplayerPlaceholderExpansionImpl(
-      FakeplayerManager manager, ActionManager actionManager, PluginTranslator translator) {
+      FakeplayerManager manager,
+      ActionManager actionManager,
+      ActionRegistry actionRegistry,
+      PluginTranslator translator) {
     this.manager = manager;
     this.actionManager = actionManager;
+    this.actionRegistry = actionRegistry;
     this.translator = translator;
   }
 
@@ -141,13 +147,17 @@ public class FakeplayerPlaceholderExpansionImpl extends PlaceholderExpansion
 
   /** 当前进行中的动作 */
   private @NotNull String actions(@NotNull Player fake, boolean translated) {
-    return actionManager.getActiveActions(fake).stream()
+    return actionManager.getActiveActionNames(fake).stream()
         .map(
-            actionType -> {
+            actionName -> {
               if (!translated) {
-                return actionType.name();
+                return actionName;
               }
-              var format = translator.translate(actionType.translationKey(), null);
+              var key = actionRegistry.getTranslationKey(actionName);
+              if (key == null) {
+                return actionName;
+              }
+              var format = translator.translate(key, null);
               return format == null ? "" : format.format(new Object[0]);
             })
         .collect(Collectors.joining("|"));

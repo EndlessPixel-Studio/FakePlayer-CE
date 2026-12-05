@@ -50,7 +50,7 @@ class ActionManagerTest {
   }
 
   private ActionManager newManager() {
-    var manager = new ActionManager(bridge, config);
+    var manager = new ActionManager(bridge, new ActionRegistryImpl(), config);
     // 用可控的 tick 源替换 Bukkit::getCurrentTick
     manager.budget = new ActionTickBudget(tick::get);
     return manager;

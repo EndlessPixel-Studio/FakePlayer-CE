@@ -3,8 +3,11 @@ package io.github.hello09x.fakeplayer.core.api;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import io.github.hello09x.fakeplayer.api.FakeplayerApi;
+import io.github.hello09x.fakeplayer.api.action.ActionRegistry;
+import io.github.hello09x.fakeplayer.api.spi.ActionSetting;
 import io.github.hello09x.fakeplayer.core.entity.Fakeplayer;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerList;
+import io.github.hello09x.fakeplayer.core.manager.action.ActionManager;
 import io.github.hello09x.fakeplayer.core.platform.Platforms;
 import java.util.List;
 import java.util.UUID;
@@ -22,10 +25,15 @@ import org.jetbrains.annotations.Unmodifiable;
 public final class FakeplayerApiImpl implements FakeplayerApi {
 
   private final FakeplayerList playerList;
+  private final ActionManager actionManager;
+  private final ActionRegistry actionRegistry;
 
   @Inject
-  public FakeplayerApiImpl(FakeplayerList playerList) {
+  public FakeplayerApiImpl(
+      FakeplayerList playerList, ActionManager actionManager, ActionRegistry actionRegistry) {
     this.playerList = playerList;
+    this.actionManager = actionManager;
+    this.actionRegistry = actionRegistry;
   }
 
   @Override
@@ -95,6 +103,17 @@ public final class FakeplayerApiImpl implements FakeplayerApi {
   public @Nullable CommandSender getCreator(@NotNull Player fake) {
     var fp = playerList.getByUUID(fake.getUniqueId());
     return fp == null ? null : fp.getCreator();
+  }
+
+  @Override
+  public @NotNull ActionRegistry getActionRegistry() {
+    return this.actionRegistry;
+  }
+
+  @Override
+  public void executeAction(
+      @NotNull Player fake, @NotNull String actionName, @NotNull ActionSetting setting) {
+    this.actionManager.executeOnce(fake, actionName, setting);
   }
 
   @Override

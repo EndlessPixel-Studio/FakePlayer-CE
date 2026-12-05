@@ -12,6 +12,7 @@ import dev.jorel.commandapi.arguments.CustomArgument;
 import dev.jorel.commandapi.arguments.StringArgument;
 import dev.jorel.commandapi.arguments.TextArgument;
 import io.github.hello09x.devtools.core.utils.ComponentUtils;
+import io.github.hello09x.fakeplayer.api.action.ActionRegistry;
 import io.github.hello09x.fakeplayer.api.spi.ActionSetting;
 import io.github.hello09x.fakeplayer.api.spi.ActionType;
 import io.github.hello09x.fakeplayer.core.Main;
@@ -255,6 +256,20 @@ public abstract class CommandSupports {
                                         translatable(feature.translationKey()),
                                         LangUtils.getLocale(info.sender()))))
                         .toArray(StringTooltip[]::new)));
+  }
+
+  /** 动作名称，动态补全内置与第三方注册的动作 */
+  public static @NotNull Argument<String> actionName(@NotNull String nodeName) {
+    return new StringArgument(nodeName)
+        .replaceSuggestions(
+            ArgumentSuggestions.strings(
+                info -> {
+                  var keyword = info.currentArg().toLowerCase(java.util.Locale.ROOT);
+                  return Main.getInjector().getInstance(ActionRegistry.class).names().stream()
+                      .filter(name -> name.toLowerCase(java.util.Locale.ROOT).contains(keyword))
+                      .sorted()
+                      .toArray(String[]::new);
+                }));
   }
 
   /** 语言代码, 补全可用语言 + {@code reset} */

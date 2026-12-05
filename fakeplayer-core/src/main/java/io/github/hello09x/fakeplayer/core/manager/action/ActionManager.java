@@ -3,6 +3,7 @@ package io.github.hello09x.fakeplayer.core.manager.action;
 import com.google.common.base.Throwables;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import io.github.hello09x.fakeplayer.api.action.ActionRegistry;
 import io.github.hello09x.fakeplayer.api.spi.ActionSetting;
 import io.github.hello09x.fakeplayer.api.spi.ActionTicker;
 import io.github.hello09x.fakeplayer.api.spi.ActionType;
@@ -25,7 +26,12 @@ public class ActionManager {
 
   private final Map<UUID, Map<ActionType, ActionTicker>> managers = new ConcurrentHashMap<>();
 
+  /** 第三方通过 {@link ActionRegistry} 注册的动作，与内置动作分开存放，避免改动 PAPI/HTTP 的旧契约。 */
+  private final Map<UUID, Map<String, ActionTicker>> customManagers = new ConcurrentHashMap<>();
+
   private final NMSBridge bridge;
+
+  private final ActionRegistry registry;
 
   private final FakeplayerConfig config;
 
@@ -33,9 +39,16 @@ public class ActionManager {
   ActionTickBudget budget = new ActionTickBudget(Bukkit::getCurrentTick);
 
   @Inject
-  public ActionManager(NMSBridge bridge, FakeplayerConfig config) {
+  public ActionManager(NMSBridge bridge, ActionRegistry registry, FakeplayerConfig config) {
     this.bridge = bridge;
+    this.registry = registry;
     this.config = config;
+    for (var type : ActionType.values()) {
+      registry.register(
+          type.name(),
+          type.translationKey(),
+          (fake, setting, nms) -> nms.createAction(fake, type, setting));
+    }
     // tick 由各假人的 FakeplayerTicker 在实体调度器上按玩家驱动 (Folia 兼容), 见 #tick(Player)
   }
 
@@ -98,6 +111,48 @@ public class ActionManager {
     managers.put(action, bridge.createAction(player, action, setting));
   }
 
+  /** 按名称设置动作，内置与第三方注册的动作都可用。 */
+  public void setAction(
+      @NotNull Player player, @NotNull String actionName, @NotNull ActionSetting setting) {
+    var builtIn = this.builtIn(actionName);
+    if (builtIn != null) {
+      this.setAction(player, builtIn, setting);
+      return;
+    }
+    var tickers =
+        this.customManagers.computeIfAbsent(player.getUniqueId(), key -> new ConcurrentHashMap<>());
+    tickers.put(key(actionName), this.createCustom(player, actionName, setting));
+  }
+
+  /**
+   * @return 当前所有活跃动作的名称（内置 + 自定义）
+   */
+  public @NotNull @Unmodifiable Set<String> getActiveActionNames(@NotNull Player player) {
+    var names =
+        new java.util.HashSet<String>(
+            this.getActiveActions(player).stream().map(Enum::name).toList());
+    var custom = this.customManagers.get(player.getUniqueId());
+    if (custom != null) {
+      custom.forEach(
+          (name, ticker) -> {
+            int remains = ticker.getSetting().remains;
+            if (remains > 0 || remains == -1) {
+              names.add(name);
+            }
+          });
+    }
+    return Collections.unmodifiableSet(names);
+  }
+
+  public boolean hasActiveAction(@NotNull Player player, @NotNull String actionName) {
+    var builtIn = this.builtIn(actionName);
+    if (builtIn != null) {
+      return this.hasActiveAction(player, builtIn);
+    }
+    var ticker = this.custom(player, key(actionName));
+    return ticker != null && (ticker.getSetting().remains > 0 || ticker.getSetting().remains == -1);
+  }
+
   /**
    * 立即执行一次动作, 不经过 ticker
    *
@@ -112,16 +167,62 @@ public class ActionManager {
     bridge.createAction(player, action, oneShot).tick();
   }
 
-  public void stop(@NotNull Player player) {
-    var managers = this.managers.get(player.getUniqueId());
-    if (managers == null || managers.isEmpty()) {
+  /** 按名称立即执行一次动作，内置与第三方注册的动作都可用。 */
+  public void executeOnce(
+      @NotNull Player player, @NotNull String actionName, @NotNull ActionSetting setting) {
+    var builtIn = this.builtIn(actionName);
+    if (builtIn != null) {
+      this.executeOnce(player, builtIn, setting);
       return;
     }
+    var oneShot = setting.clone();
+    oneShot.remains = 1;
+    this.createCustom(player, actionName, oneShot).tick();
+  }
 
-    for (var entry : managers.entrySet()) {
-      // 原先把 ticker 直接和 ActionSetting 比 equals，类型不同恒 false，守卫一直没生效
-      if (!entry.getValue().getSetting().equals(ActionSetting.stop())) {
-        entry.setValue(bridge.createAction(player, entry.getKey(), ActionSetting.stop()));
+  private @Nullable ActionType builtIn(@NotNull String name) {
+    try {
+      return ActionType.valueOf(name.trim().toUpperCase(Locale.ROOT).replace('-', '_'));
+    } catch (IllegalArgumentException e) {
+      return null;
+    }
+  }
+
+  private @NotNull ActionTicker createCustom(
+      @NotNull Player player, @NotNull String name, @NotNull ActionSetting setting) {
+    var factory = this.registry.get(name);
+    if (factory == null) {
+      throw new IllegalArgumentException("Unknown action: " + name);
+    }
+    return factory.create(player, setting, this.bridge);
+  }
+
+  private static @NotNull String key(@NotNull String name) {
+    return name.trim().toLowerCase(Locale.ROOT).replace('-', '_');
+  }
+
+  private @Nullable ActionTicker custom(@NotNull Player player, @NotNull String key) {
+    var tickers = this.customManagers.get(player.getUniqueId());
+    return tickers == null ? null : tickers.get(key);
+  }
+
+  public void stop(@NotNull Player player) {
+    var managers = this.managers.get(player.getUniqueId());
+    if (managers != null) {
+      for (var entry : managers.entrySet()) {
+        // 原先把 ticker 直接和 ActionSetting 比 equals，类型不同恒 false，守卫一直没生效
+        if (!entry.getValue().getSetting().equals(ActionSetting.stop())) {
+          entry.setValue(bridge.createAction(player, entry.getKey(), ActionSetting.stop()));
+        }
+      }
+    }
+
+    var custom = this.customManagers.get(player.getUniqueId());
+    if (custom != null) {
+      for (var entry : custom.entrySet()) {
+        if (!entry.getValue().getSetting().equals(ActionSetting.stop())) {
+          entry.setValue(this.createCustom(player, entry.getKey(), ActionSetting.stop()));
+        }
       }
     }
   }
@@ -133,23 +234,52 @@ public class ActionManager {
    * 下不能跨区域线程操作实体)。
    */
   public void tick(@NotNull Player player) {
-    var tickers = this.managers.get(player.getUniqueId());
-    if (tickers == null || tickers.isEmpty()) {
+    var id = player.getUniqueId();
+    var tickers = this.managers.get(id);
+    var custom = this.customManagers.get(id);
+    if ((tickers == null || tickers.isEmpty()) && (custom == null || custom.isEmpty())) {
       return;
     }
 
     if (!player.isValid()) {
       // 假人下线或者死亡
-      this.managers.remove(player.getUniqueId());
-      for (var ticker : tickers.values()) {
-        ticker.stop();
-      }
+      this.stopAll(player, id, tickers, custom);
       return;
     }
 
     // 每 tick 动作执行预算: 大量 interval=1 的动作会占满主线程 (#122),
     // 超出预算的动作顺延到下一 tick; stop 不计预算, 保证动作能及时停下
     budget.setLimit(config.getActionPerTickLimit());
+    if (tickers != null) {
+      this.tickMap(tickers);
+    }
+    if (custom != null) {
+      this.tickMap(custom);
+    }
+    if (tickers != null && tickers.isEmpty()) {
+      this.managers.remove(id, tickers);
+    }
+    if (custom != null && custom.isEmpty()) {
+      this.customManagers.remove(id, custom);
+    }
+  }
+
+  private void stopAll(
+      @NotNull Player player,
+      @NotNull UUID id,
+      @Nullable Map<ActionType, ActionTicker> tickers,
+      @Nullable Map<String, ActionTicker> custom) {
+    this.managers.remove(id);
+    this.customManagers.remove(id);
+    if (tickers != null) {
+      tickers.values().forEach(ActionTicker::stop);
+    }
+    if (custom != null) {
+      custom.values().forEach(ActionTicker::stop);
+    }
+  }
+
+  private void tickMap(@NotNull Map<?, ActionTicker> tickers) {
     var iterator = tickers.entrySet().iterator();
     while (iterator.hasNext()) {
       var ticker = iterator.next().getValue();
@@ -163,9 +293,6 @@ public class ActionManager {
       } catch (Throwable e) {
         log.warning(Throwables.getStackTraceAsString(e));
       }
-    }
-    if (tickers.isEmpty()) {
-      this.managers.remove(player.getUniqueId());
     }
   }
 }
