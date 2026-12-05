@@ -4,6 +4,9 @@ import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Base64;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import org.bukkit.Bukkit;
@@ -28,6 +31,11 @@ import org.jetbrains.annotations.Nullable;
  * </ul>
  */
 public final class SpigotSkinCompat implements SkinCompat {
+
+  private static final long NAME_CACHE_TTL_MS = 30_000L;
+
+  private volatile Map<String, OfflinePlayer> nameCache = Map.of();
+  private volatile long lastScan;
 
   private final com.google.common.cache.Cache<UUID, PlayerProfile> profileCache =
       com.google.common.cache.CacheBuilder.newBuilder()
@@ -91,12 +99,23 @@ public final class SpigotSkinCompat implements SkinCompat {
   @Override
   public @Nullable OfflinePlayer findCached(@NotNull String name) {
     // Spigot 没有 getOfflinePlayerIfCached; getOfflinePlayers() 只读 usercache, 不写占位记录 (#169)
+    // 全量扫描建索引, 30 秒内复用; 命中/未命中都缓存, 避免批量生成时反复遍历 usercache
+    var key = name.toLowerCase(Locale.ROOT);
+    var now = System.currentTimeMillis();
+    if (now - this.lastScan < NAME_CACHE_TTL_MS) {
+      return this.nameCache.get(key);
+    }
+
+    var index = new HashMap<String, OfflinePlayer>();
     for (var offline : Bukkit.getOfflinePlayers()) {
-      if (name.equalsIgnoreCase(offline.getName())) {
-        return offline;
+      var offlineName = offline.getName();
+      if (offlineName != null) {
+        index.putIfAbsent(offlineName.toLowerCase(Locale.ROOT), offline);
       }
     }
-    return null;
+    this.nameCache = Map.copyOf(index);
+    this.lastScan = now;
+    return this.nameCache.get(key);
   }
 
   /** 反射调用 getPlayerProfile(), 编译期不绑定 Paper/Spigot 任一返回类型描述符。 */

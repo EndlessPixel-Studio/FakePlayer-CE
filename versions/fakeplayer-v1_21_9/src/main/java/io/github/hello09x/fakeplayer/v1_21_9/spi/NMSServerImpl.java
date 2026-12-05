@@ -34,7 +34,7 @@ public class NMSServerImpl implements NMSServer {
 
   @Override
   public @NotNull NMSServerPlayer newPlayer(
-      @NotNull UUID uuid, @NotNull String name, @Nullable Object tag) {
+      @NotNull UUID uuid, @NotNull String name, @Nullable String snbt) {
     var server = new NMSServerImpl(Bukkit.getServer()).getHandle();
     var handle =
         new ServerPlayer(
@@ -43,11 +43,11 @@ public class NMSServerImpl implements NMSServer {
             new GameProfile(uuid, name),
             ClientInformation.createDefault());
     var saved = server.getPlayerList().playerIo.load(handle.nameAndId()).orElse(null);
-    var merged = NbtApply.merge(saved, tag);
-    if (merged != null) {
+    var tag = NbtApply.merge(saved, snbt);
+    if (tag != null) {
       handle.load(
           TagValueInput.create(
-              ProblemReporter.DISCARDING, server.registryAccess(), (CompoundTag) merged));
+              ProblemReporter.DISCARDING, server.registryAccess(), (CompoundTag) tag));
     }
     // 假人不会发 ServerboundPlayerLoadedPacket, 显式标记已加载, 否则 ServerPlayer#isInvulnerableTo
     // 会一直把它当成无敌的, 无法被攻击

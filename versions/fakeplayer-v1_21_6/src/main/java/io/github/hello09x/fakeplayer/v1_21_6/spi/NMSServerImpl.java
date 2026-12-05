@@ -34,7 +34,7 @@ public class NMSServerImpl implements NMSServer {
 
   @Override
   public @NotNull NMSServerPlayer newPlayer(
-      @NotNull UUID uuid, @NotNull String name, @Nullable Object tag) {
+      @NotNull UUID uuid, @NotNull String name, @Nullable String snbt) {
     var server = new NMSServerImpl(Bukkit.getServer()).getHandle();
     var handle =
         new ServerPlayer(
@@ -44,11 +44,11 @@ public class NMSServerImpl implements NMSServer {
             ClientInformation.createDefault());
     var saved =
         server.getPlayerList().playerIo.load(handle, ProblemReporter.DISCARDING).orElse(null);
-    var merged = NbtApply.merge(saved, tag);
-    if (merged != null) {
+    var tag = NbtApply.merge(saved, snbt);
+    if (tag != null) {
       handle.load(
           TagValueInput.create(
-              ProblemReporter.DISCARDING, server.registryAccess(), (CompoundTag) merged));
+              ProblemReporter.DISCARDING, server.registryAccess(), (CompoundTag) tag));
     }
     return new NMSServerPlayerImpl(handle.getBukkitEntity());
   }

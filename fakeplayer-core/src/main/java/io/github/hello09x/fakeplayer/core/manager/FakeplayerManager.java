@@ -128,7 +128,7 @@ public class FakeplayerManager {
       @NotNull Location spawnAt,
       long lifespan,
       @Nullable UUID uuid,
-      @Nullable Object tag) {
+      @Nullable String snbt) {
     if (stopping) {
       return CompletableFuture.failedFuture(new IllegalStateException("Plugin is disabled"));
     }
@@ -142,7 +142,7 @@ public class FakeplayerManager {
                 : nameManager.getSpecifiedName(creator, name);
     log.info("UUID of fake player %s is %s".formatted(sn.name(), sn.uuid()));
 
-    var fp = new Fakeplayer(creator, AddressUtils.getAddress(creator), sn, lifespan, tag);
+    var fp = new Fakeplayer(creator, AddressUtils.getAddress(creator), sn, lifespan, snbt);
 
     var target = fp.getPlayer(); // 即使出现异常也不需要处理这个玩家, 最终会被 GC 掉
     if (!this.playerList.add(fp)) {
@@ -465,10 +465,13 @@ public class FakeplayerManager {
   public int removeAll(@Nullable String reason) {
     // 内部列表中的假人
     var targets = new java.util.ArrayList<>(getAll());
+    var known = new HashSet<UUID>();
+    for (var target : targets) {
+      known.add(target.getUniqueId());
+    }
     // 补齐服务器真实在线玩家里、内部列表丢失记录的假人 (幽灵)
     for (var player : Bukkit.getOnlinePlayers()) {
-      if (MetadataKeys.getSpawnedAt(player) != null
-          && targets.stream().noneMatch(p -> p.getUniqueId().equals(player.getUniqueId()))) {
+      if (MetadataKeys.getSpawnedAt(player) != null && known.add(player.getUniqueId())) {
         targets.add(player);
       }
     }
