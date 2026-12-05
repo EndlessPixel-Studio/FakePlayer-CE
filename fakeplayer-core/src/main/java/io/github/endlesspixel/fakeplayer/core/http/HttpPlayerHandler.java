@@ -232,7 +232,7 @@ final class HttpPlayerHandler extends HttpSupport {
     if (!preflight(ex, config.isHttpAdminRespawn())) {
       return;
     }
-    var fake = requireFake(ex, query(ex, "name"));
+    var fake = requireFake(ex);
     if (fake == null) {
       return;
     }

@@ -102,7 +102,7 @@ final class HttpActionHandler extends HttpSupport {
       return;
     }
 
-    var fake = requireFake(ex, query(ex, "name"));
+    var fake = requireFake(ex);
     if (fake == null) {
       return;
     }
@@ -162,7 +162,7 @@ final class HttpActionHandler extends HttpSupport {
     if (!preflight(ex, config.isHttpAdminAichat())) {
       return;
     }
-    var fake = requireFake(ex, query(ex, "name"));
+    var fake = requireFake(ex);
     if (fake == null) {
       return;
     }
@@ -181,7 +181,7 @@ final class HttpActionHandler extends HttpSupport {
     if (!preflight(ex, config.isHttpAdminAction())) {
       return;
     }
-    var fake = requireFake(ex, query(ex, "name"));
+    var fake = requireFake(ex);
     if (fake == null) {
       return;
     }
@@ -255,28 +255,14 @@ final class HttpActionHandler extends HttpSupport {
     if (!preflight(ex, config.isHttpAdminStop())) {
       return;
     }
-    var fake = requireFake(ex, query(ex, "name"));
-    if (fake == null) {
-      return;
-    }
-    try {
-      callOnEntity(
-          fake,
-          () -> {
-            actionManager.stop(fake);
-            return null;
-          });
-      sendJson(ex, 200, "success", null);
-    } catch (Exception e) {
-      sendJson(ex, 500, "failure", rootMsg(e));
-    }
+    withTarget(ex, actionManager::stop);
   }
 
   public void handleTeleport(Exchange ex) throws IOException {
     if (!preflight(ex, config.isHttpAdminTeleport())) {
       return;
     }
-    var fake = requireFake(ex, query(ex, "name"));
+    var fake = requireFake(ex);
     if (fake == null) {
       return;
     }
@@ -334,7 +320,7 @@ final class HttpActionHandler extends HttpSupport {
     if (!preflight(ex, config.isHttpAdminLook())) {
       return;
     }
-    var fake = requireFake(ex, query(ex, "name"));
+    var fake = requireFake(ex);
     if (fake == null) {
       return;
     }
@@ -427,7 +413,7 @@ final class HttpActionHandler extends HttpSupport {
     if (!preflight(ex, config.isHttpAdminHold())) {
       return;
     }
-    var fake = requireFake(ex, query(ex, "name"));
+    var fake = requireFake(ex);
     if (fake == null) {
       return;
     }
@@ -464,28 +450,18 @@ final class HttpActionHandler extends HttpSupport {
     if (!preflight(ex, config.isHttpAdminSwap())) {
       return;
     }
-    var fake = requireFake(ex, query(ex, "name"));
-    if (fake == null) {
-      return;
-    }
-    try {
-      callOnEntity(
-          fake,
-          () -> {
-            bridge.fromPlayer(fake).swapItemWithOffhand();
-            return null;
-          });
-      sendJson(ex, 200, "success", null);
-    } catch (Exception e) {
-      sendJson(ex, 500, "failure", rootMsg(e));
-    }
+    withTarget(
+        ex,
+        fake -> {
+          bridge.fromPlayer(fake).swapItemWithOffhand();
+        });
   }
 
   public void handleGoto(Exchange ex) throws IOException {
     if (!preflight(ex, config.isHttpAdminGoto())) {
       return;
     }
-    var fake = requireFake(ex, query(ex, "name"));
+    var fake = requireFake(ex);
     if (fake == null) {
       return;
     }
@@ -564,7 +540,7 @@ final class HttpActionHandler extends HttpSupport {
     if (!preflight(ex, config.isHttpAdminSetPing())) {
       return;
     }
-    var fake = requireFake(ex, query(ex, "name"));
+    var fake = requireFake(ex);
     if (fake == null) {
       return;
     }
@@ -650,7 +626,7 @@ final class HttpActionHandler extends HttpSupport {
     if (!preflight(ex, config.isHttpAdminCmd())) {
       return;
     }
-    var fake = requireFake(ex, query(ex, "name"));
+    var fake = requireFake(ex);
     if (fake == null) {
       return;
     }

@@ -139,6 +139,36 @@ abstract class HttpSupport {
     return fake;
   }
 
+  /** 取 {@code name} 查询参数并定位假人; 失败时已写好错误响应。 */
+  protected @Nullable Player requireFake(Exchange ex) throws IOException {
+    return this.requireFake(ex, query(ex, "name"));
+  }
+
+  @FunctionalInterface
+  protected interface EntityTask {
+    void run(@NotNull Player fake) throws Exception;
+  }
+
+  /** 在假人实体线程执行任务, 并统一写出成功/失败响应。 */
+  protected boolean withTarget(@NotNull Exchange ex, @NotNull EntityTask task) throws IOException {
+    var fake = this.requireFake(ex);
+    if (fake == null) {
+      return false;
+    }
+    try {
+      callOnEntity(
+          fake,
+          () -> {
+            task.run(fake);
+            return null;
+          });
+      sendJson(ex, 200, "success", null);
+    } catch (Exception e) {
+      sendJson(ex, 500, "failure", rootMsg(e));
+    }
+    return true;
+  }
+
   protected static @Nullable Integer intQuery(Exchange ex, String key) {
     var raw = query(ex, key);
     if (raw == null || raw.isBlank()) {

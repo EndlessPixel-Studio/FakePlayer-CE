@@ -32,6 +32,31 @@ public class HttpAdminService extends HttpSupport {
   private static final int MAX_REQUEST_URI_LENGTH = 4096;
 
   private static final int MAX_TRACKED_CLIENTS = 1024;
+  private static final String R_LIST = "/list";
+  private static final String R_STATUS = "/status";
+  private static final String R_INFO = "/info";
+  private static final String R_SPAWN = "/spawn";
+  private static final String R_KICK = "/kick";
+  private static final String R_KILL = "/kill";
+  private static final String R_RESPAWN = "/respawn";
+  private static final String R_SAY = "/say";
+  private static final String R_AICHAT = "/aichat";
+  private static final String R_AICHAT_STOP = "/aichat/stop";
+  private static final String R_ACTION = "/action";
+  private static final String R_STOP = "/stop";
+  private static final String R_TELEPORT = "/teleport";
+  private static final String R_LOOK = "/look";
+  private static final String R_HOLD = "/hold";
+  private static final String R_SWAP = "/swap";
+  private static final String R_GOTO = "/goto";
+  private static final String R_SETPING = "/setping";
+  private static final String R_SNEAK = "/sneak";
+  private static final String R_SPRINT = "/sprint";
+  private static final String R_RELOAD = "/reload";
+  private static final String R_CMD = "/cmd";
+  private static final String R_KICKALL = "/kickall";
+  private static final String R_KILLALL = "/killall";
+  private static final String R_SAYALL = "/sayall";
 
   @FunctionalInterface
   private interface Endpoint {
@@ -103,32 +128,7 @@ public class HttpAdminService extends HttpSupport {
     }
     this.token = token;
 
-    routes.clear();
-    routes.put("/list", playerHandlers::handleList);
-    routes.put("/status", playerHandlers::handleStatus);
-    routes.put("/info", playerHandlers::handleInfo);
-    routes.put("/spawn", playerHandlers::handleSpawn);
-    routes.put("/kick", playerHandlers::handleKick);
-    routes.put("/kill", playerHandlers::handleKill);
-    routes.put("/respawn", playerHandlers::handleRespawn);
-    routes.put("/say", actionHandlers::handleSay);
-    routes.put("/aichat", actionHandlers::handleAiChat);
-    routes.put("/aichat/stop", actionHandlers::handleAiChatStop);
-    routes.put("/action", actionHandlers::handleAction);
-    routes.put("/stop", actionHandlers::handleStop);
-    routes.put("/teleport", actionHandlers::handleTeleport);
-    routes.put("/look", actionHandlers::handleLook);
-    routes.put("/hold", actionHandlers::handleHold);
-    routes.put("/swap", actionHandlers::handleSwap);
-    routes.put("/goto", actionHandlers::handleGoto);
-    routes.put("/setping", actionHandlers::handleSetPing);
-    routes.put("/sneak", actionHandlers::handleSneak);
-    routes.put("/sprint", actionHandlers::handleSprint);
-    routes.put("/reload", playerHandlers::handleReload);
-    routes.put("/cmd", actionHandlers::handleCmd);
-    routes.put("/kickall", playerHandlers::handleKickAll);
-    routes.put("/killall", playerHandlers::handleKillAll);
-    routes.put("/sayall", playerHandlers::handleSayAll);
+    this.registerRoutes();
 
     try {
       UndertowSupport.start(
@@ -150,6 +150,35 @@ public class HttpAdminService extends HttpSupport {
             + config.getHttpAdminHost()
             + ":"
             + config.getHttpAdminPort());
+  }
+
+  private void registerRoutes() {
+    routes.clear();
+    routes.put(R_LIST, playerHandlers::handleList);
+    routes.put(R_STATUS, playerHandlers::handleStatus);
+    routes.put(R_INFO, playerHandlers::handleInfo);
+    routes.put(R_SPAWN, playerHandlers::handleSpawn);
+    routes.put(R_KICK, playerHandlers::handleKick);
+    routes.put(R_KILL, playerHandlers::handleKill);
+    routes.put(R_RESPAWN, playerHandlers::handleRespawn);
+    routes.put(R_SAY, actionHandlers::handleSay);
+    routes.put(R_AICHAT, actionHandlers::handleAiChat);
+    routes.put(R_AICHAT_STOP, actionHandlers::handleAiChatStop);
+    routes.put(R_ACTION, actionHandlers::handleAction);
+    routes.put(R_STOP, actionHandlers::handleStop);
+    routes.put(R_TELEPORT, actionHandlers::handleTeleport);
+    routes.put(R_LOOK, actionHandlers::handleLook);
+    routes.put(R_HOLD, actionHandlers::handleHold);
+    routes.put(R_SWAP, actionHandlers::handleSwap);
+    routes.put(R_GOTO, actionHandlers::handleGoto);
+    routes.put(R_SETPING, actionHandlers::handleSetPing);
+    routes.put(R_SNEAK, actionHandlers::handleSneak);
+    routes.put(R_SPRINT, actionHandlers::handleSprint);
+    routes.put(R_RELOAD, playerHandlers::handleReload);
+    routes.put(R_CMD, actionHandlers::handleCmd);
+    routes.put(R_KICKALL, playerHandlers::handleKickAll);
+    routes.put(R_KILLALL, playerHandlers::handleKillAll);
+    routes.put(R_SAYALL, playerHandlers::handleSayAll);
   }
 
   public void stop() {
