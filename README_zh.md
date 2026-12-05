@@ -213,6 +213,8 @@ if (FakeplayerAPI.isAvailable() && FakeplayerAPI.get().isFake(player)) {
 
 `FakeplayerAPI.get()` 返回 `FakeplayerApi` 接口，还提供 `isFake(UUID)`、`get(name)`、`get(UUID)`、`getAll()`、`getCreator(Player)`、`getCreatorName(Player)` 、`getTextures(name)`（异步）。使用前务必先判断 `isAvailable()`；返回 `false` 时 `get()` 为 `null`。
 
+还可以监听 `io.github.hello09x.fakeplayer.api.event` 包下的 `FakeplayerPreparingEvent`、`FakeplayerConnectedEvent`、`FakeplayerSpawnedEvent`、`FakeplayerQuitEvent`、`FakeplayerQuitedEvent` 和 `FakeplayerInteractedEvent`。其中 `FakeplayerPreparingEvent` 可取消，取消后本次生成会被放弃。
+
 ## 自定义本地化翻译
 
 内置 `en` / `zh` / `zh_tw` / `zh_hk` / `ja`。改 `config.yml` 的 `i18n.locale` 后 `/fp reload`；玩家可用 `/fp lang <代码>` 单独覆盖。

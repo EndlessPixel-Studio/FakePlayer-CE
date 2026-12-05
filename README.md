@@ -213,6 +213,8 @@ if (FakeplayerAPI.isAvailable() && FakeplayerAPI.get().isFake(player)) {
 
 `FakeplayerAPI.get()` returns the `FakeplayerApi` interface, which also offers `isFake(UUID)`, `get(name)`, `get(UUID)`, `getAll()`, `getCreator(Player)`, `getCreatorName(Player)`  and `getTextures(name)` (async). Always check `isAvailable()` first; when it returns `false`, `get()` returns `null`.
 
+You can also listen to `FakeplayerPreparingEvent`, `FakeplayerConnectedEvent`, `FakeplayerSpawnedEvent`, `FakeplayerQuitEvent`, `FakeplayerQuitedEvent` and `FakeplayerInteractedEvent` in `io.github.hello09x.fakeplayer.api.event`. `FakeplayerPreparingEvent` is cancellable; cancelling it aborts that spawn.
+
 ## Custom Translation
 
 Built-in locales: `en`, `zh`, `zh_tw`, `zh_hk`, `ja`. Switch with `i18n.locale` in `config.yml` and `/fp reload`, or per player with `/fp lang <code>`.

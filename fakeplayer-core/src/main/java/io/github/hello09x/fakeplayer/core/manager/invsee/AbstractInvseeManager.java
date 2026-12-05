@@ -4,6 +4,7 @@ import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.Component.translatable;
 
 import io.github.hello09x.devtools.core.utils.ComponentUtils;
+import io.github.hello09x.fakeplayer.api.event.FakeplayerInteractedEvent;
 import io.github.hello09x.fakeplayer.core.command.Permission;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerList;
@@ -106,6 +107,10 @@ public abstract class AbstractInvseeManager implements InvseeManager {
   public void rightClickToInvsee(@NotNull PlayerInteractAtEntityEvent event) {
     if (!((event.getRightClicked()) instanceof Player whom)) {
       return;
+    }
+    if (this.manager.isFake(whom)) {
+      Bukkit.getPluginManager()
+          .callEvent(new FakeplayerInteractedEvent(whom, event.getPlayer(), event.getHand()));
     }
 
     // 潜行右键打开末影箱, 直接右键打开背包

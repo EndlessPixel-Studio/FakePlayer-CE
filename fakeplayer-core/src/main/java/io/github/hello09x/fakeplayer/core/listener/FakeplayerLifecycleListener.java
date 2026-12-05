@@ -5,6 +5,8 @@ import static net.kyori.adventure.text.Component.translatable;
 
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import io.github.hello09x.fakeplayer.api.event.FakeplayerQuitEvent;
+import io.github.hello09x.fakeplayer.api.event.FakeplayerQuitedEvent;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.compat.login.LoginCompatManager;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
@@ -17,6 +19,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -92,6 +95,7 @@ public class FakeplayerLifecycleListener implements Listener {
       // Not a fake player
       return;
     }
+    Bukkit.getPluginManager().callEvent(new FakeplayerQuitEvent(player, event.getQuitMessage()));
     // 无论创建者是否存在都要登记: 保证 onAfterQuit 一定会执行 cleanup,
     // 否则 loginCompatManager.exempt() 的豁免标记会残留
     var creatorName = this.manager.getCreatorName(player);
@@ -123,6 +127,7 @@ public class FakeplayerLifecycleListener implements Listener {
             }
           } finally {
             loginCompatManager.cleanup(player);
+            Bukkit.getPluginManager().callEvent(new FakeplayerQuitedEvent(player));
           }
         });
   }

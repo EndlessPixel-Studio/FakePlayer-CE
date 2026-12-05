@@ -6,6 +6,8 @@ import static net.kyori.adventure.text.format.NamedTextColor.*;
 
 import io.github.hello09x.devtools.command.exception.CommandException;
 import io.github.hello09x.devtools.core.utils.WorldUtils;
+import io.github.hello09x.fakeplayer.api.event.FakeplayerConnectedEvent;
+import io.github.hello09x.fakeplayer.api.event.FakeplayerSpawnedEvent;
 import io.github.hello09x.fakeplayer.api.spi.*;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.compat.login.LoginCompatManager;
@@ -263,6 +265,8 @@ public class Fakeplayer {
 
                       this.network = bridge.createNetwork(address);
                       this.network.placeNewPlayer(Bukkit.getServer(), this.player);
+                      Bukkit.getPluginManager()
+                          .callEvent(new FakeplayerConnectedEvent(this.player));
                       this.applyConfiguredPing();
                       this.player.setHealth(
                           Optional.ofNullable(this.player.getAttribute(Attributes.maxHealth()))
@@ -278,6 +282,7 @@ public class Fakeplayer {
                         this.player.setSimulationDistance(option.simulationDistance());
                       }
                       this.ticker.run();
+                      Bukkit.getPluginManager().callEvent(new FakeplayerSpawnedEvent(this.player));
                     }))
         .whenComplete(
             (ignored, throwable) -> {

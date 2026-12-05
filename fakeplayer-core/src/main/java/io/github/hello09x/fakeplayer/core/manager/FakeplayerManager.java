@@ -13,6 +13,7 @@ import io.github.endlesspixel.fakeplayer.core.util.PlayerDataMigration;
 import io.github.hello09x.devtools.command.exception.CommandException;
 import io.github.hello09x.devtools.core.utils.Exceptions;
 import io.github.hello09x.devtools.core.utils.MetadataUtils;
+import io.github.hello09x.fakeplayer.api.event.FakeplayerPreparingEvent;
 import io.github.hello09x.fakeplayer.api.spi.ActionSetting;
 import io.github.hello09x.fakeplayer.api.spi.ActionType;
 import io.github.hello09x.fakeplayer.api.spi.NMSBridge;
@@ -145,6 +146,14 @@ public class FakeplayerManager {
     var fp = new Fakeplayer(creator, AddressUtils.getAddress(creator), sn, lifespan, snbt);
 
     var target = fp.getPlayer(); // 即使出现异常也不需要处理这个玩家, 最终会被 GC 掉
+    var preparing = new FakeplayerPreparingEvent(target);
+    Bukkit.getPluginManager().callEvent(preparing);
+    if (preparing.isCancelled()) {
+      this.nameManager.unregister(fp.getSequenceName());
+      return CompletableFuture.failedFuture(
+          new CommandException(
+              translatable("fakeplayer.command.spawn.error.cancelled").color(RED)));
+    }
     if (!this.playerList.add(fp)) {
       this.nameManager.unregister(fp.getSequenceName());
       return CompletableFuture.failedFuture(
