@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.hello09x.fakeplayer.api.action.ActionRegistry;
+import io.github.hello09x.fakeplayer.api.spi.ActionSetting;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -129,6 +131,14 @@ class FakeplayerAPITest {
     public CommandSender getCreator(Player fake) {
       return null;
     }
+
+    @Override
+    public ActionRegistry getActionRegistry() {
+      return null;
+    }
+
+    @Override
+    public void executeAction(Player fake, String actionName, ActionSetting setting) {}
 
     @Override
     public int size() {
