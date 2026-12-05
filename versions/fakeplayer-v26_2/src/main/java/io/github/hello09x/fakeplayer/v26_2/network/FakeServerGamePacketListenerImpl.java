@@ -39,7 +39,13 @@ public class FakeServerGamePacketListenerImpl extends ServerGamePacketListenerIm
             Main.getInstance(), StandardMessenger.validateAndCorrectChannel(BUNGEE_CORD_CHANNEL));
   }
 
-  /** 假人没有客户端, 永远不会发 ServerboundPlayerLoadedPacket, 而原版把「客户端未加载」的玩家 视为无敌 —— 结果就是无法攻击假人。这里直接报告已加载。 */
+  /**
+   * 假人没有客户端, 永远不会发 ServerboundPlayerLoadedPacket, 而原版把「客户端未加载」的玩家 视为无敌 —— 结果就是无法攻击假人。这里直接报告已加载。
+   *
+   * <p>Fake players have no client and never send ServerboundPlayerLoadedPacket; the vanilla server
+   * treats players with an "unloaded client" as invincible, making fake players unattackable.
+   * Always report the client as loaded here.
+   */
   @Override
   public boolean hasClientLoaded() {
     return true;
@@ -53,6 +59,9 @@ public class FakeServerGamePacketListenerImpl extends ServerGamePacketListenerIm
       throw fatal;
     } catch (Throwable e) {
       // 假人发不出包不能抛给调用方: 别的插件在自己的任务里往假人发消息, 异常会让它们的操作回滚
+      // The fake player's packet sending must not throw to the caller: other plugins may send
+      // messages to fake players inside their own tasks, and a thrown exception would roll back
+      // those operations.
       PacketSendGuard.onFailure(e);
     }
   }
@@ -67,7 +76,12 @@ public class FakeServerGamePacketListenerImpl extends ServerGamePacketListenerIm
     }
   }
 
-  /** 待应用的击退速度: 发包后服务端会立刻还原 deltaMovement, 只能在假人下一次 tick 之前应用 */
+  /**
+   * 待应用的击退速度: 发包后服务端会立刻还原 deltaMovement, 只能在假人下一次 tick 之前应用
+   *
+   * <p>Pending knockback velocity: the server resets {@code deltaMovement} right after the packet is
+   * sent, so it can only be applied before the fake player's next tick.
+   */
   private volatile ClientboundSetEntityMotionPacket pendingMotion;
 
   public void handleClientboundSetEntityMotionPacket(
@@ -113,7 +127,11 @@ public class FakeServerGamePacketListenerImpl extends ServerGamePacketListenerIm
     recipient.sendPluginMessage(Main.getInstance(), BUNGEE_CORD_CHANNEL, data);
   }
 
-  /** 自定义延迟 (ping), 负数表示使用服务端计算出的真实值 */
+  /**
+   * 自定义延迟 (ping), 负数表示使用服务端计算出的真实值
+   *
+   * <p>Custom latency (ping); a negative value falls back to the real value computed by the server.
+   */
   private int fakePing = -1;
 
   @Override
@@ -126,6 +144,8 @@ public class FakeServerGamePacketListenerImpl extends ServerGamePacketListenerIm
     this.fakePing = ping;
     if (broadcast) {
       // 原版每 30 秒才广播一次延迟, 这里主动广播让 Tab 列表立刻刷新
+      // Vanilla only broadcasts latency once every 30 seconds; broadcast eagerly here so the
+      // Tab list refreshes immediately.
       this.server
           .getPlayerList()
           .broadcastAll(
