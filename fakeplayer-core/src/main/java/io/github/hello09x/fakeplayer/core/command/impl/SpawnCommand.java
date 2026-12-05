@@ -50,15 +50,16 @@ public class SpawnCommand extends AbstractCommand {
       throw new CommandException(translatable("fakeplayer.command.spawn.error.no-permission-name"));
     }
     var snbt = (String) args.get("nbt");
+    Object tag = null;
     if (snbt != null && !snbt.isBlank()) {
       try {
-        NbtApply.merge(null, snbt);
+        tag = NbtApply.parse(snbt);
       } catch (IllegalArgumentException e) {
         throw new CommandException(
             translatable("fakeplayer.command.spawn.error.nbt", text(e.getMessage(), GOLD)));
       }
     }
-    this.spawn(sender, name, this.resolveSpawnpoint(sender, args), null, snbt);
+    this.spawn(sender, name, this.resolveSpawnpoint(sender, args), null, tag);
   }
 
   /** 用指定 UUID 创建假人 */
@@ -114,8 +115,8 @@ public class SpawnCommand extends AbstractCommand {
       @Nullable String name,
       @NotNull Location spawnpoint,
       @Nullable UUID uuid,
-      @Nullable String snbt) {
-    this.spawnWithOptions(sender, name, spawnpoint, uuid, null, snbt);
+      @Nullable Object tag) {
+    this.spawnWithOptions(sender, name, spawnpoint, uuid, null, tag);
   }
 
   public void spawnWithOptions(
@@ -133,7 +134,7 @@ public class SpawnCommand extends AbstractCommand {
       @NotNull Location spawnpoint,
       @Nullable UUID uuid,
       @Nullable Long lifespanMillis,
-      @Nullable String snbt) {
+      @Nullable Object tag) {
     var effectiveLifespan =
         lifespanMillis != null
             ? lifespanMillis
@@ -145,7 +146,7 @@ public class SpawnCommand extends AbstractCommand {
             ? null
             : LocalDateTime.now().plus(effectiveLifespan, ChronoUnit.MILLIS);
     manager
-        .spawnAsync(sender, name, spawnpoint, effectiveLifespan, uuid, snbt)
+        .spawnAsync(sender, name, spawnpoint, effectiveLifespan, uuid, tag)
         .thenAcceptAsync(
             player -> {
               if (player == null) {

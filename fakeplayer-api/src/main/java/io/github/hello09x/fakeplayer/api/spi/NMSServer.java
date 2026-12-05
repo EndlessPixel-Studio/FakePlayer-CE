@@ -18,7 +18,7 @@ public interface NMSServer {
 
   /** 未实现 NBT 支持的版本会忽略额外档案数据。 */
   default @NotNull NMSServerPlayer newPlayer(
-      @NotNull UUID uuid, @NotNull String name, @Nullable String snbt) {
+      @NotNull UUID uuid, @NotNull String name, @Nullable Object tag) {
     return this.newPlayer(uuid, name);
   }
 }

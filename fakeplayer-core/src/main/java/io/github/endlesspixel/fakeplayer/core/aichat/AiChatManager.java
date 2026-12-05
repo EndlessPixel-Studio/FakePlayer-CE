@@ -110,7 +110,7 @@ public class AiChatManager {
   }
 
   private boolean isFake(@NotNull Player player) {
-    return this.fakeplayerList.getAll().stream().anyMatch(fake -> fake.getPlayer().equals(player));
+    return this.fakeplayerList.getByUUID(player.getUniqueId()) != null;
   }
 
   /** 过滤掉「1」「?」「哈哈哈哈」这类不值得接话的消息 */

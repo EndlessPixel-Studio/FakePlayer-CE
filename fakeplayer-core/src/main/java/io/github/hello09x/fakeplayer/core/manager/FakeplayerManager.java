@@ -128,7 +128,7 @@ public class FakeplayerManager {
       @NotNull Location spawnAt,
       long lifespan,
       @Nullable UUID uuid,
-      @Nullable String snbt) {
+      @Nullable Object tag) {
     if (stopping) {
       return CompletableFuture.failedFuture(new IllegalStateException("Plugin is disabled"));
     }
@@ -142,7 +142,7 @@ public class FakeplayerManager {
                 : nameManager.getSpecifiedName(creator, name);
     log.info("UUID of fake player %s is %s".formatted(sn.name(), sn.uuid()));
 
-    var fp = new Fakeplayer(creator, AddressUtils.getAddress(creator), sn, lifespan, snbt);
+    var fp = new Fakeplayer(creator, AddressUtils.getAddress(creator), sn, lifespan, tag);
 
     var target = fp.getPlayer(); // 即使出现异常也不需要处理这个玩家, 最终会被 GC 掉
     if (!this.playerList.add(fp)) {

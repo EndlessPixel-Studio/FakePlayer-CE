@@ -32,7 +32,7 @@ public class NMSServerImpl implements NMSServer {
 
   @Override
   public @NotNull NMSServerPlayer newPlayer(
-      @NotNull UUID uuid, @NotNull String name, @Nullable String snbt) {
+      @NotNull UUID uuid, @NotNull String name, @Nullable Object tag) {
     var server = new NMSServerImpl(Bukkit.getServer()).getHandle();
     var handle =
         new ServerPlayer(
@@ -41,7 +41,7 @@ public class NMSServerImpl implements NMSServer {
             new GameProfile(uuid, name),
             ClientInformation.createDefault());
     var saved = server.getPlayerList().playerIo.load(handle);
-    var tag = NbtApply.merge(saved, snbt);
+    var tag = NbtApply.merge(saved, tag);
     if (tag != null) {
       handle.load((CompoundTag) tag);
     }
