@@ -43,11 +43,11 @@ public class NMSServerImpl implements NMSServer {
             new GameProfile(uuid, name),
             ClientInformation.createDefault());
     var saved = server.getPlayerList().playerIo.load(handle.nameAndId()).orElse(null);
-    var tag = NbtApply.merge(saved, tag);
-    if (tag != null) {
+    var merged = NbtApply.merge(saved, tag);
+    if (merged != null) {
       handle.load(
           TagValueInput.create(
-              ProblemReporter.DISCARDING, server.registryAccess(), (CompoundTag) tag));
+              ProblemReporter.DISCARDING, server.registryAccess(), (CompoundTag) merged));
     }
     // 假人不会发 ServerboundPlayerLoadedPacket, 显式标记已加载, 否则 ServerPlayer#isInvulnerableTo
     // 会一直把它当成无敌的, 无法被攻击

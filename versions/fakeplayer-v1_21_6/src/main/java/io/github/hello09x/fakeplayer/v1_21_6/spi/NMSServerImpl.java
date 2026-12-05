@@ -44,11 +44,11 @@ public class NMSServerImpl implements NMSServer {
             ClientInformation.createDefault());
     var saved =
         server.getPlayerList().playerIo.load(handle, ProblemReporter.DISCARDING).orElse(null);
-    var tag = NbtApply.merge(saved, tag);
-    if (tag != null) {
+    var merged = NbtApply.merge(saved, tag);
+    if (merged != null) {
       handle.load(
           TagValueInput.create(
-              ProblemReporter.DISCARDING, server.registryAccess(), (CompoundTag) tag));
+              ProblemReporter.DISCARDING, server.registryAccess(), (CompoundTag) merged));
     }
     return new NMSServerPlayerImpl(handle.getBukkitEntity());
   }

@@ -41,9 +41,9 @@ public class NMSServerImpl implements NMSServer {
             new GameProfile(uuid, name),
             ClientInformation.createDefault());
     var saved = server.getPlayerList().playerIo.load(handle);
-    var tag = NbtApply.merge(saved, tag);
-    if (tag != null) {
-      handle.load((CompoundTag) tag);
+    var merged = NbtApply.merge(saved, tag);
+    if (merged != null) {
+      handle.load((CompoundTag) merged);
     }
     return new NMSServerPlayerImpl(handle.getBukkitEntity());
   }
