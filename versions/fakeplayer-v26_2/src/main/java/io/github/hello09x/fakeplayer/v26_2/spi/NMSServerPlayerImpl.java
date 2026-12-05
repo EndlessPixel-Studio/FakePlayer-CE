@@ -4,6 +4,8 @@ import io.github.hello09x.fakeplayer.api.spi.NMSServerGamePacketListener;
 import io.github.hello09x.fakeplayer.api.spi.NMSServerPlayer;
 import io.github.hello09x.fakeplayer.api.util.ConstantPool;
 import io.github.hello09x.fakeplayer.api.util.Reflections;
+import io.github.hello09x.fakeplayer.core.platform.Platforms;
+import io.github.hello09x.fakeplayer.core.util.FakeplayerChatBroadcaster;
 import io.github.hello09x.fakeplayer.v26_2.network.FakePlayerAdvancements;
 import java.lang.reflect.Field;
 import java.util.stream.Stream;
@@ -265,10 +267,11 @@ public class NMSServerPlayerImpl implements NMSServerPlayer {
 
   @Override
   public void chat(@NotNull String message) {
-    // 新版聊天走签名校验链, 直接调 connection.chat 会被静默丢弃。与 Paper 的 CraftPlayer#chat(String)
-    // 保持一致: 构造一条未签名的聊天消息交给 ChatProcessor, 完整触发
-    // AsyncPlayerChatEvent / AsyncChatEvent, 让聊天格式化插件(EssentialsX Chat / Vane 等)
-    // 能介入修改格式/消息; 事件未取消时按事件结果广播。
+    // 快速连续发言时 NMS 聊天签名链会静默丢弃部分消息, Paper 下直接构造事件并自行广播;
+    // Spigot 及构造失败时回退到原来的 NMS 路径。
+    if (Platforms.current().isPaper() && FakeplayerChatBroadcaster.broadcast(player, message)) {
+      return;
+    }
     handle.connection.chat(
         message,
         PlayerChatMessage.system(message).withUnsignedContent(Component.literal(message)),
