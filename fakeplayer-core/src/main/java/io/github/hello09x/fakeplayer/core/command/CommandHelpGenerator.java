@@ -1,334 +1,43 @@
 package io.github.hello09x.fakeplayer.core.command;
 
-import static net.kyori.adventure.text.Component.*;
-import static net.kyori.adventure.text.event.ClickEvent.runCommand;
-import static net.kyori.adventure.text.event.ClickEvent.suggestCommand;
-import static net.kyori.adventure.text.format.NamedTextColor.*;
-
 import dev.jorel.commandapi.CommandAPICommand;
-import dev.jorel.commandapi.CommandPermission;
-import dev.jorel.commandapi.arguments.ArgumentSuggestions;
-import dev.jorel.commandapi.arguments.GreedyStringArgument;
-import io.github.hello09x.devtools.command.Page;
-import io.github.hello09x.fakeplayer.core.i18n.LangUtils;
-import java.util.ArrayList;
-import java.util.List;
 import net.kyori.adventure.text.Component;
-import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
+/** 遍历命令树, 为每个有子命令的节点生成 help 子命令。 */
 final class CommandHelpGenerator {
-
-  private static final int DEFAULT_PAGE = 1;
-  private static final int DEFAULT_SIZE = 10;
 
   private CommandHelpGenerator() {}
 
-  static void generate(CommandAPICommand root, CommandHelpLocalizer localizer) {
-    var aliases = root.getAliases();
-    var base =
-        aliases != null && aliases.length > 0 && !aliases[0].isBlank()
-            ? aliases[0]
-            : root.getName();
-    generate(root, base, localizer);
+  static void generate(@NotNull CommandAPICommand root, @NotNull CommandHelpLocalizer localizer) {
+    generate(root, HelpCommandPaths.base(root), localizer);
   }
 
   private static void generate(
-      CommandAPICommand command, String path, CommandHelpLocalizer localizer) {
+      @NotNull CommandAPICommand command,
+      @NotNull String path,
+      @NotNull CommandHelpLocalizer localizer) {
     var subcommands = command.getSubcommands();
     if (subcommands.isEmpty()) {
       return;
     }
 
     // config 已有手写 help, 不重复生成
-    if (subcommands.stream().anyMatch(CommandHelpGenerator::isHelpSubcommand)) {
+    if (subcommands.stream().anyMatch(HelpCommandPaths::isHelpSubcommand)) {
       for (var sub : subcommands) {
-        if (!isHelpSubcommand(sub)) {
-          generate(sub, path + " " + sub.getName(), localizer);
+        if (!HelpCommandPaths.isHelpSubcommand(sub)) {
+          generate(sub, HelpCommandPaths.child(path, sub.getName()), localizer);
         }
       }
       return;
     }
 
-    command.withSubcommand(buildHelp(command, path, subcommands, localizer));
+    command.withSubcommand(HelpCommandBuilder.build(command, path, subcommands, localizer));
 
     for (var sub : subcommands) {
-      generate(sub, path + " " + sub.getName(), localizer);
+      generate(sub, HelpCommandPaths.child(path, sub.getName()), localizer);
     }
   }
 
-  private static CommandAPICommand buildHelp(
-      CommandAPICommand command,
-      String path,
-      List<CommandAPICommand> subcommands,
-      CommandHelpLocalizer localizer) {
-    var usages = new ArrayList<Usage>(subcommands.size());
-    for (var sub : subcommands) {
-      var name = text(sub.getName(), GOLD);
-      var description = sub.getShortDescription();
-      usages.add(
-          new Usage(
-              sub,
-              description == null || description.isEmpty()
-                  ? name
-                  : textOfChildren(name, text(" -", GRAY), describe(description, localizer))));
-    }
-
-    var headline = headline(path);
-
-    return new CommandAPICommand("help")
-        .withAliases("?")
-        .withShortDescription(localizer.translate("fakeplayer.command.help.description"))
-        .withOptionalArguments(
-            new GreedyStringArgument("query")
-                .replaceSuggestions(
-                    ArgumentSuggestions.<CommandSender>strings(
-                        info ->
-                            usages.stream()
-                                .filter(usage -> canUse(info.sender(), usage.command()))
-                                .map(usage -> usage.command().getName())
-                                .toArray(String[]::new))))
-        .executes(
-            (sender, args) -> {
-              var query = (String) args.getOptional("query").orElse(null);
-              if (query == null || query.isBlank()) {
-                showList(sender, usages, headline, path, DEFAULT_PAGE, DEFAULT_SIZE);
-                return;
-              }
-
-              var parts = query.trim().split("\\s+");
-              if (parts[0].chars().allMatch(Character::isDigit)) {
-                showList(
-                    sender,
-                    usages,
-                    headline,
-                    path,
-                    parseIntOr(parts[0], DEFAULT_PAGE),
-                    parts.length > 1 ? parseIntOr(parts[1], DEFAULT_SIZE) : DEFAULT_SIZE);
-                return;
-              }
-
-              showDetail(sender, command, path, parts, localizer);
-            });
-  }
-
-  private static void showList(
-      CommandSender sender,
-      List<Usage> usages,
-      Component headline,
-      String path,
-      int page,
-      int size) {
-    var safePage = Math.max(1, page);
-    var safeSize = Math.max(1, size);
-    var allowed = usages.stream().filter(usage -> canUse(sender, usage.command())).toList();
-    LangUtils.send(
-        sender,
-        Page.of(allowed, safePage, safeSize)
-            .asComponent(
-                headline,
-                usage -> {
-                  var row = textOfChildren(text("- "), usage.component());
-                  var fullName = path + " " + usage.command().getName();
-                  var hasChildren =
-                      usage.command().getSubcommands().stream()
-                          .anyMatch(sub -> !isHelpSubcommand(sub));
-                  if (hasChildren) {
-                    // 有子命令的命令必然存在 help, 可直接跳转
-                    var more = "/" + fullName + " help";
-                    return row.append(text(" " + more, DARK_GRAY).clickEvent(runCommand(more)));
-                  }
-                  return row.append(
-                      text(" /" + fullName, DARK_GRAY).clickEvent(suggestCommand("/" + fullName)));
-                },
-                i -> "/" + path + " help " + i + " " + safeSize));
-  }
-
-  private static void showDetail(
-      CommandSender sender,
-      CommandAPICommand command,
-      String path,
-      String[] parts,
-      CommandHelpLocalizer localizer) {
-    var current = command;
-    var fullPath = new StringBuilder(path);
-    for (var part : parts) {
-      var next =
-          current.getSubcommands().stream()
-              .filter(sub -> matches(sub, part))
-              .findFirst()
-              .orElse(null);
-      if (next == null || !canUse(sender, next)) {
-        LangUtils.send(
-            sender,
-            textOfChildren(
-                translatable("fakeplayer.command.help.unknown", RED), space(), text(part, WHITE)));
-        return;
-      }
-      current = next;
-      fullPath.append(' ').append(current.getName());
-    }
-    LangUtils.send(sender, renderDetail(current, fullPath.toString(), sender, localizer));
-  }
-
-  private static Component renderDetail(
-      CommandAPICommand command,
-      String fullPath,
-      CommandSender sender,
-      CommandHelpLocalizer localizer) {
-    var lines = new ArrayList<Component>();
-    lines.add(headline(fullPath));
-
-    var description = command.getShortDescription();
-    if (description != null && !description.isEmpty()) {
-      lines.add(describe(description, localizer));
-    }
-    var fullDescription = command.getFullDescription();
-    if (fullDescription != null
-        && !fullDescription.isEmpty()
-        && !fullDescription.equals(description)) {
-      lines.add(describe(fullDescription, localizer).color(GRAY));
-    }
-
-    var usage = usageOf(command, fullPath, localizer);
-    if (usage != null) {
-      lines.add(usage);
-    }
-
-    var aliases = command.getAliases();
-    if (aliases != null && aliases.length > 0) {
-      lines.add(
-          textOfChildren(
-              translatable("fakeplayer.command.help.aliases", GRAY),
-              space(),
-              text(String.join(", ", aliases), WHITE)));
-    }
-
-    var visible =
-        command.getSubcommands().stream()
-            .filter(sub -> !isHelpSubcommand(sub))
-            .filter(sub -> canUse(sender, sub))
-            .toList();
-    if (!visible.isEmpty()) {
-      var line = textOfChildren(translatable("fakeplayer.command.help.subcommands", GRAY), space());
-      for (var i = 0; i < visible.size(); i++) {
-        if (i > 0) {
-          line = line.append(text(", ", GRAY));
-        }
-        var sub = visible.get(i);
-        line =
-            line.append(
-                text(sub.getName(), GOLD)
-                    .clickEvent(suggestCommand("/" + fullPath + " " + sub.getName())));
-      }
-      lines.add(line);
-    }
-
-    return joinLines(lines);
-  }
-
-  // 优先复用手写 help 的文案 (如 fakeplayer.command.say.help), 其次显式 usage, 最后按参数拼装
-  private static @Nullable Component usageOf(
-      CommandAPICommand command, String fullPath, CommandHelpLocalizer localizer) {
-    var handWritten =
-        command.getSubcommands().stream()
-            .filter(CommandHelpGenerator::isHelpSubcommand)
-            .map(CommandAPICommand::getShortDescription)
-            .filter(desc -> desc != null && !desc.isEmpty())
-            .findFirst()
-            .orElse(null);
-    if (handWritten != null) {
-      return describe(handWritten, localizer);
-    }
-
-    var explicit = command.getUsage();
-    if (explicit != null && explicit.length > 0 && !explicit[0].isBlank()) {
-      return text("/" + fullPath + " " + String.join(" ", explicit), WHITE);
-    }
-
-    var arguments = command.getArguments();
-    if (arguments != null && !arguments.isEmpty()) {
-      var sb = new StringBuilder("/").append(fullPath);
-      for (var argument : arguments) {
-        sb.append(" <").append(argument.getNodeName()).append('>');
-      }
-      return text(sb.toString(), WHITE);
-    }
-
-    if (!command.getSubcommands().isEmpty()) {
-      return text("/" + fullPath + " <subcommand>", WHITE);
-    }
-    return text("/" + fullPath, WHITE);
-  }
-
-  /** 帮助文案在消息文件里是键, 保留成可翻译组件才能按玩家语言渲染; 已经写死的文案原样输出 */
-  private static @NotNull Component describe(
-      @NotNull String raw, @NotNull CommandHelpLocalizer localizer) {
-    return localizer.isKey(raw) ? translatable(raw) : text(raw, WHITE);
-  }
-
-  private static Component joinLines(List<Component> lines) {
-    var result = lines.get(0);
-    for (var i = 1; i < lines.size(); i++) {
-      result = result.append(newline()).append(lines.get(i));
-    }
-    return result;
-  }
-
-  private static Component headline(String path) {
-    return textOfChildren(
-        text("---------- ", YELLOW), text(path, WHITE), text(" ----------", YELLOW));
-  }
-
-  private static boolean canUse(CommandSender sender, CommandAPICommand command) {
-    var permission = command.getPermission();
-    if (permission == null || permission == CommandPermission.NONE) {
-      return true;
-    }
-    if (permission == CommandPermission.OP) {
-      return sender.isOp();
-    }
-    return permission.getPermission().map(sender::hasPermission).orElse(true);
-  }
-
-  private static boolean matches(CommandAPICommand command, String input) {
-    if (command.getName().equalsIgnoreCase(input)) {
-      return true;
-    }
-    var aliases = command.getAliases();
-    if (aliases != null) {
-      for (var alias : aliases) {
-        if (alias.equalsIgnoreCase(input)) {
-          return true;
-        }
-      }
-    }
-    return false;
-  }
-
-  private static boolean isHelpSubcommand(CommandAPICommand command) {
-    if ("help".equalsIgnoreCase(command.getName())) {
-      return true;
-    }
-    var aliases = command.getAliases();
-    if (aliases != null) {
-      for (var alias : aliases) {
-        if ("?".equals(alias)) {
-          return true;
-        }
-      }
-    }
-    return false;
-  }
-
-  private static int parseIntOr(String value, int fallback) {
-    try {
-      return Integer.parseInt(value);
-    } catch (NumberFormatException e) {
-      return fallback;
-    }
-  }
-
-  private record Usage(CommandAPICommand command, Component component) {}
+  record Usage(@NotNull CommandAPICommand command, @NotNull Component component) {}
 }
