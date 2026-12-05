@@ -17,7 +17,9 @@ public final class FakeplayerQuitEvent extends FakeplayerEvent {
     this.reason = reason;
   }
 
-  /** @return Bukkit 退出事件携带的退出消息，可能为 {@code null} */
+  /**
+   * @return Bukkit 退出事件携带的退出消息，可能为 {@code null}
+   */
   public @Nullable Component getReason() {
     return this.reason;
   }

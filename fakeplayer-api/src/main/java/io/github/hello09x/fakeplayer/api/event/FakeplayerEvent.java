@@ -13,7 +13,9 @@ public abstract class FakeplayerEvent extends Event {
     this.player = Objects.requireNonNull(player, "player");
   }
 
-  /** @return 事件涉及的假人（Bukkit 玩家实体） */
+  /**
+   * @return 事件涉及的假人（Bukkit 玩家实体）
+   */
   public Player getPlayer() {
     return this.player;
   }

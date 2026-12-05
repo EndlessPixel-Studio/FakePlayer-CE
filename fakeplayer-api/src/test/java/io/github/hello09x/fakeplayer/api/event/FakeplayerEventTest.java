@@ -33,8 +33,7 @@ class FakeplayerEventTest {
         FakeplayerConnectedEvent.getHandlerList(),
         new FakeplayerConnectedEvent(player).getHandlers());
     assertSame(
-        FakeplayerSpawnedEvent.getHandlerList(),
-        new FakeplayerSpawnedEvent(player).getHandlers());
+        FakeplayerSpawnedEvent.getHandlerList(), new FakeplayerSpawnedEvent(player).getHandlers());
     assertSame(
         FakeplayerQuitedEvent.getHandlerList(), new FakeplayerQuitedEvent(player).getHandlers());
   }

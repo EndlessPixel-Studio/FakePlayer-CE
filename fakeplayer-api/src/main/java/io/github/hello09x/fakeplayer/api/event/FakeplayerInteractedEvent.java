@@ -18,12 +18,16 @@ public final class FakeplayerInteractedEvent extends FakeplayerEvent {
     this.hand = hand;
   }
 
-  /** @return 发起交互的玩家 */
+  /**
+   * @return 发起交互的玩家
+   */
   public Player getSource() {
     return this.source;
   }
 
-  /** @return 交互使用的手 */
+  /**
+   * @return 交互使用的手
+   */
   public EquipmentSlot getHand() {
     return this.hand;
   }
