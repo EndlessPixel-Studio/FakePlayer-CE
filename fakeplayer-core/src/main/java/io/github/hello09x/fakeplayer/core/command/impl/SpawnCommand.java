@@ -52,7 +52,7 @@ public class SpawnCommand extends AbstractCommand {
     var snbt = (String) args.get("nbt");
     if (snbt != null && !snbt.isBlank()) {
       try {
-        NbtApply.merge(null, snbt);
+        NbtApply.validate(snbt);
       } catch (IllegalArgumentException e) {
         throw new CommandException(
             translatable("fakeplayer.command.spawn.error.nbt", text(e.getMessage(), GOLD)));

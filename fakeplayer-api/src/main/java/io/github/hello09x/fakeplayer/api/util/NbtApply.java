@@ -1,7 +1,10 @@
 package io.github.hello09x.fakeplayer.api.util;
 
+import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -11,8 +14,41 @@ public final class NbtApply {
   private static final String TAG_PARSER = "net.minecraft.nbt.TagParser";
   private static final String COMPOUND_TAG = "net.minecraft.nbt.CompoundTag";
   private static final String[] PARSE_METHODS = {"parseCompoundFully", "parseTag", "parse"};
+  private static final int MAX_CACHED_TAGS = 16;
+
+  private static final Map<String, Object> parsedCache =
+      new LinkedHashMap<>(MAX_CACHED_TAGS, 0.75F, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, Object> eldest) {
+          return this.size() > MAX_CACHED_TAGS;
+        }
+      };
+
+  private static volatile Class<?> compoundClass;
+  private static volatile Constructor<?> compoundConstructor;
+  private static volatile Method mergeMethod;
+  private static volatile Method parseMethod;
 
   private NbtApply() {}
+
+  /**
+   * 检查 SNBT 是否可解析, 结果会进入解析缓存供后续生成复用。
+   *
+   * @param snbt 要检查的 SNBT
+   */
+  public static void validate(@NotNull String snbt) {
+    if (snbt.isBlank()) {
+      return;
+    }
+    try {
+      parseCached(snbt);
+    } catch (InvocationTargetException e) {
+      var cause = e.getCause();
+      throw new IllegalArgumentException("无法解析 NBT: " + cause.getMessage(), cause);
+    } catch (ReflectiveOperationException e) {
+      throw new IllegalArgumentException("无法应用 NBT: " + e.getMessage(), e);
+    }
+  }
 
   /**
    * 把 SNBT 合并到已有玩家档案中, 同名字段由 SNBT 覆盖。
@@ -27,17 +63,14 @@ public final class NbtApply {
     }
 
     try {
-      var loader = NbtApply.class.getClassLoader();
-      var parser = Class.forName(TAG_PARSER, true, loader);
-      var compound = Class.forName(COMPOUND_TAG, true, loader);
-
-      Object parsed = parse(parser, snbt);
-      if (!compound.isInstance(parsed)) {
+      init();
+      var parsed = parseCached(snbt);
+      if (!compoundClass.isInstance(parsed)) {
         throw new IllegalArgumentException("SNBT 必须是一个 compound");
       }
 
-      var result = saved == null ? compound.getConstructor().newInstance() : saved;
-      compound.getMethod("merge", compound).invoke(result, parsed);
+      var result = saved == null ? compoundConstructor.newInstance() : saved;
+      mergeMethod.invoke(result, parsed);
       return result;
     } catch (InvocationTargetException e) {
       var cause = e.getCause();
@@ -47,17 +80,54 @@ public final class NbtApply {
     }
   }
 
-  private static @NotNull Object parse(@NotNull Class<?> parser, @NotNull String snbt)
+  private static @NotNull Object parseCached(@NotNull String snbt)
       throws ReflectiveOperationException {
-    for (var name : PARSE_METHODS) {
-      Method method;
-      try {
-        method = parser.getMethod(name, String.class);
-      } catch (NoSuchMethodException ignored) {
-        continue;
+    synchronized (parsedCache) {
+      var cached = parsedCache.get(snbt);
+      if (cached != null) {
+        return cached;
       }
-      return method.invoke(null, snbt);
     }
-    throw new NoSuchMethodException("net.minecraft.nbt.TagParser 没有可用的 SNBT 解析方法");
+
+    init();
+    var parsed = parseMethod.invoke(null, snbt);
+    synchronized (parsedCache) {
+      parsedCache.put(snbt, parsed);
+    }
+    return parsed;
+  }
+
+  private static void init() throws ReflectiveOperationException {
+    if (parseMethod != null) {
+      return;
+    }
+    synchronized (NbtApply.class) {
+      if (parseMethod != null) {
+        return;
+      }
+
+      var loader = NbtApply.class.getClassLoader();
+      var parser = Class.forName(TAG_PARSER, true, loader);
+      Method parserMethod = null;
+      for (var name : PARSE_METHODS) {
+        try {
+          parserMethod = parser.getMethod(name, String.class);
+          break;
+        } catch (NoSuchMethodException ignored) {
+          // 版本间方法名不同, 逐个尝试
+        }
+      }
+      if (parserMethod == null) {
+        throw new NoSuchMethodException("net.minecraft.nbt.TagParser 没有可用的 SNBT 解析方法");
+      }
+
+      var tagClass = Class.forName(COMPOUND_TAG, true, loader);
+      var constructor = tagClass.getConstructor();
+      var merge = tagClass.getMethod("merge", tagClass);
+      compoundClass = tagClass;
+      compoundConstructor = constructor;
+      mergeMethod = merge;
+      parseMethod = parserMethod;
+    }
   }
 }
