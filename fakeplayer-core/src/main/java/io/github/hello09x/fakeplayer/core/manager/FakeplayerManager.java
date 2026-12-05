@@ -465,10 +465,13 @@ public class FakeplayerManager {
   public int removeAll(@Nullable String reason) {
     // 内部列表中的假人
     var targets = new java.util.ArrayList<>(getAll());
+    var known = new HashSet<UUID>();
+    for (var target : targets) {
+      known.add(target.getUniqueId());
+    }
     // 补齐服务器真实在线玩家里、内部列表丢失记录的假人 (幽灵)
     for (var player : Bukkit.getOnlinePlayers()) {
-      if (MetadataKeys.getSpawnedAt(player) != null
-          && targets.stream().noneMatch(p -> p.getUniqueId().equals(player.getUniqueId()))) {
+      if (MetadataKeys.getSpawnedAt(player) != null && known.add(player.getUniqueId())) {
         targets.add(player);
       }
     }
