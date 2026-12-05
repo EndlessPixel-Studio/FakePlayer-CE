@@ -12,10 +12,13 @@ import org.jetbrains.annotations.NotNull;
 
 public class FakeplayerTicker {
 
-  private static final ActionManager actionManager =
-      Main.getInjector().getInstance(ActionManager.class);
-
   public static final long NON_REMOVE_AT = -1;
+
+  @NotNull private final ActionManager actionManager;
+
+  @NotNull private final FakeplayerManager manager;
+
+  @NotNull private final FakeplayerReplenishManager replenishManager;
 
   @NotNull private final Fakeplayer player;
 
@@ -36,6 +39,11 @@ public class FakeplayerTicker {
     this.player = player;
     this.removeAt = lifespan > 0 ? System.currentTimeMillis() + lifespan : NON_REMOVE_AT;
     this.firstTick = true;
+    // 热路径一次性注入, 避免每个 tick 都走 Guice 容器查找
+    var injector = Main.getInjector();
+    this.actionManager = injector.getInstance(ActionManager.class);
+    this.manager = injector.getInstance(FakeplayerManager.class);
+    this.replenishManager = injector.getInstance(FakeplayerReplenishManager.class);
   }
 
   /**
@@ -69,9 +77,7 @@ public class FakeplayerTicker {
     if (this.removeAt != NON_REMOVE_AT
         && this.player.getTickCount() % 20 == 0
         && System.currentTimeMillis() > removeAt) {
-      Main.getInjector()
-          .getInstance(FakeplayerManager.class)
-          .remove(player.getName(), "lifespan ends");
+      this.manager.remove(player.getName(), "lifespan ends");
       this.cancel();
       return;
     }
@@ -84,7 +90,6 @@ public class FakeplayerTicker {
 
     // 周期性处理磨损工具，作为耐久事件之外的兜底检查。
     if (this.player.getTickCount() % 20 == 0) {
-      var replenishManager = Main.getInjector().getInstance(FakeplayerReplenishManager.class);
       if (replenishManager.isReplaceTools(bukkitPlayer)) {
         replenishManager.replaceWornTool(bukkitPlayer);
       }

@@ -12,15 +12,11 @@ import org.jetbrains.annotations.Unmodifiable;
 public class FakeplayerList {
 
   // EasyBot 等第三方插件反射读这个字段，并用原始大小写的玩家名 containsKey。
-  // 本插件统一按小写键存取，改成大小写不敏感的 Map 后两边都能命中（issue #132）。
+  // 本插件直接用原始大小写存 key, TreeMap 的大小写不敏感比较器保证两边都能命中（issue #132）。
   private final Map<String, Fakeplayer> playersByName =
       new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
   private final Map<UUID, Fakeplayer> playersByUUID = new HashMap<>();
   private final Map<String, List<Fakeplayer>> playersByCreator = new HashMap<>();
-
-  private static @NotNull String nameKey(@NotNull String name) {
-    return name.toLowerCase(Locale.ROOT);
-  }
 
   /**
    * 添加一个假人到假人清单
@@ -28,7 +24,7 @@ public class FakeplayerList {
    * @param player 假人
    */
   public boolean add(@NotNull Fakeplayer player) {
-    var name = nameKey(player.getName());
+    var name = player.getName();
     if (this.playersByName.containsKey(name) || this.playersByUUID.containsKey(player.getUUID())) {
       return false;
     }
@@ -47,7 +43,7 @@ public class FakeplayerList {
    * @return 假人
    */
   public @Nullable Fakeplayer getByName(@NotNull String name) {
-    return this.playersByName.get(nameKey(name));
+    return this.playersByName.get(name);
   }
 
   /**
@@ -78,7 +74,7 @@ public class FakeplayerList {
    * @param player 假人
    */
   public boolean remove(@NotNull Fakeplayer player) {
-    var name = nameKey(player.getName());
+    var name = player.getName();
     if (this.playersByName.get(name) != player
         || this.playersByUUID.get(player.getUUID()) != player) {
       return false;
