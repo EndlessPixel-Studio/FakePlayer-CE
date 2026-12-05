@@ -214,7 +214,7 @@ if (FakeplayerAPI.isAvailable() && FakeplayerAPI.get().isFake(player)) {
 `FakeplayerAPI.get()` は `FakeplayerApi` インターフェースを返し、`isFake(UUID)`、`get(name)`、`get(UUID)`、`getAll()`、`getCreator(Player)`、`getCreatorName(Player)`、`getTextures(name)`（非同期）も提供します。使用前に必ず `isAvailable()` を確認してください。`false` の場合 `get()` は `null` を返します。
 
 `io.github.hello09x.fakeplayer.api.event` パッケージの `FakeplayerPreparingEvent`、`FakeplayerConnectedEvent`、`FakeplayerSpawnedEvent`、`FakeplayerQuitEvent`、`FakeplayerQuitedEvent`、`FakeplayerInteractedEvent` も監視できます。`FakeplayerPreparingEvent` はキャンセル可能で、キャンセルするとその生成を中止します。
-カスタムアクションは `FakeplayerAPI.get().getActionRegistry().register(name, translationKey, factory)` で登録します。ファクトリは假人、`ActionSetting`、NMS ブリッジを受け取り `ActionTicker` を返します（通常の `Action` は `SimpleActionTicker` で包めます）。`/fp action <名前> once|continuous|interval|stop <假人>` または `FakeplayerApi#executeAction(fake, name, setting)` で実行できます。
+カスタムアクションは `FakeplayerAPI.get().getActionRegistry().register(name, translationKey, factory)` で登録します。ファクトリは假人、`ActionSetting`、NMS ブリッジを受け取り `ActionTicker` を返します（通常の `Action` は `SimpleActionTicker` で包めます）。`/fp action once|continuous|interval|stop <名前> <假人>` または `FakeplayerApi#executeAction(fake, name, setting)` で実行できます。
 
 
 ## 翻訳のカスタマイズ

@@ -214,7 +214,7 @@ if (FakeplayerAPI.isAvailable() && FakeplayerAPI.get().isFake(player)) {
 `FakeplayerAPI.get()` 返回 `FakeplayerApi` 接口，还提供 `isFake(UUID)`、`get(name)`、`get(UUID)`、`getAll()`、`getCreator(Player)`、`getCreatorName(Player)` 、`getTextures(name)`（异步）。使用前务必先判断 `isAvailable()`；返回 `false` 时 `get()` 为 `null`。
 
 还可以监听 `io.github.hello09x.fakeplayer.api.event` 包下的 `FakeplayerPreparingEvent`、`FakeplayerConnectedEvent`、`FakeplayerSpawnedEvent`、`FakeplayerQuitEvent`、`FakeplayerQuitedEvent` 和 `FakeplayerInteractedEvent`。其中 `FakeplayerPreparingEvent` 可取消，取消后本次生成会被放弃。
-自定义动作用 `FakeplayerAPI.get().getActionRegistry().register(name, translationKey, factory)` 注册；工厂接收假人、`ActionSetting` 和 NMS 桥接，返回 `ActionTicker`（普通 `Action` 可用 `SimpleActionTicker` 包装）。通过 `/fp action <名称> once|continuous|interval|stop <假人>` 或 `FakeplayerApi#executeAction(fake, name, setting)` 执行。
+自定义动作用 `FakeplayerAPI.get().getActionRegistry().register(name, translationKey, factory)` 注册；工厂接收假人、`ActionSetting` 和 NMS 桥接，返回 `ActionTicker`（普通 `Action` 可用 `SimpleActionTicker` 包装）。通过 `/fp action once|continuous|interval|stop <名称> <假人>` 或 `FakeplayerApi#executeAction(fake, name, setting)` 执行。
 
 
 ## 自定义本地化翻译

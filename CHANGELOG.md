@@ -17,7 +17,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **MySQL unique-index creation no longer hides real errors.** Only "index already exists" (error 1061) is ignored; missing tables, bad columns and connection failures now surface.
 - **Fixed rapid `/fp say once` messages being dropped on 26.x Paper forks.** Fake chat now fires `AsyncChatEvent` and broadcasts the rendered result directly instead of pushing every message through the NMS signed-chat chain; chat formatting plugins still apply.
 - **Added fake player lifecycle events for other plugins (#200).** `FakeplayerPreparingEvent` / `Connected` / `Spawned` / `Quit` / `Quited` / `Interacted` live in `io.github.hello09x.fakeplayer.api.event`; the preparing event is cancellable.
-- **Added an extensible action registry (#201).** Third-party plugins can register custom actions through `FakeplayerAPI.get().getActionRegistry()` and run them via `/fp action <name> once|continuous|interval|stop <fake>`, or through `FakeplayerApi#executeAction`. Built-in actions are registered into the same registry.
+- **Added an extensible action registry (#201).** Third-party plugins can register custom actions through `FakeplayerAPI.get().getActionRegistry()` and run them via `/fp action once|continuous|interval|stop <name> <fake>`, or through `FakeplayerApi#executeAction`. Built-in actions are registered into the same registry.
 
 ### 中文
 - **帮助文本现在按配置语言显示。** 消息包原先最后才加载英文基础包，覆盖了所有翻译；现在按基础包、语言包、地区包的顺序加载。
