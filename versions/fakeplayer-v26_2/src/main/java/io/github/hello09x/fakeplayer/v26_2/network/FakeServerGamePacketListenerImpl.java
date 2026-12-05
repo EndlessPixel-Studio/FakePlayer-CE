@@ -79,8 +79,8 @@ public class FakeServerGamePacketListenerImpl extends ServerGamePacketListenerIm
   /**
    * 待应用的击退速度: 发包后服务端会立刻还原 deltaMovement, 只能在假人下一次 tick 之前应用
    *
-   * <p>Pending knockback velocity: the server resets {@code deltaMovement} right after the packet is
-   * sent, so it can only be applied before the fake player's next tick.
+   * <p>Pending knockback velocity: the server resets {@code deltaMovement} right after the packet
+   * is sent, so it can only be applied before the fake player's next tick.
    */
   private volatile ClientboundSetEntityMotionPacket pendingMotion;
 
