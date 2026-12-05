@@ -95,7 +95,9 @@ public class FakeplayerLifecycleListener implements Listener {
       // Not a fake player
       return;
     }
-    Bukkit.getPluginManager().callEvent(new FakeplayerQuitEvent(player, event.getQuitMessage()));
+    var quitMessage = event.getQuitMessage();
+    Bukkit.getPluginManager()
+        .callEvent(new FakeplayerQuitEvent(player, quitMessage == null ? null : text(quitMessage)));
     // 无论创建者是否存在都要登记: 保证 onAfterQuit 一定会执行 cleanup,
     // 否则 loginCompatManager.exempt() 的豁免标记会残留
     var creatorName = this.manager.getCreatorName(player);

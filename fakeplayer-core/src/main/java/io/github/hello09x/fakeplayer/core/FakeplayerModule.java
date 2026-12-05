@@ -85,11 +85,13 @@ public class FakeplayerModule extends AbstractModule {
   private @Nullable FakeplayerPlaceholderExpansion fakeplayerPlaceholderExpansion(
       FakeplayerManager fakeplayerManager,
       ActionManager actionManager,
+      ActionRegistry actionRegistry,
       PluginTranslator translator) {
     if (!Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")
         || !ClassUtils.isClassExists("me.clip.placeholderapi.expansion.PlaceholderExpansion")) {
       return null;
     }
-    return new FakeplayerPlaceholderExpansionImpl(fakeplayerManager, actionManager, translator);
+    return new FakeplayerPlaceholderExpansionImpl(
+        fakeplayerManager, actionManager, actionRegistry, translator);
   }
 }
