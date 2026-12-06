@@ -11,6 +11,7 @@ import io.github.hello09x.fakeplayer.core.manager.FakeplayerList;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerPingSetter;
 import io.github.hello09x.fakeplayer.core.manager.action.ActionManager;
+import io.github.hello09x.fakeplayer.core.platform.Platforms;
 import io.github.hello09x.fakeplayer.core.util.LookUtils;
 import io.github.hello09x.fakeplayer.core.util.WalkUtils;
 import java.io.IOException;
@@ -18,6 +19,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -295,21 +297,43 @@ final class HttpActionHandler extends HttpSupport {
     final World targetWorld = world;
 
     try {
-      callOnEntity(
-          fake,
-          () -> {
-            var current = fake.getLocation();
-            var target =
-                new Location(
-                    targetWorld == null ? current.getWorld() : targetWorld,
-                    x == null ? current.getX() : x,
-                    y == null ? current.getY() : y,
-                    z == null ? current.getZ() : z,
-                    yaw == null ? current.getYaw() : yaw.floatValue(),
-                    pitch == null ? current.getPitch() : pitch.floatValue());
-            fake.teleport(target);
-            return null;
-          });
+      if (Platforms.current().isPaper()) {
+        var future =
+            callOnEntity(
+                fake,
+                () -> {
+                  var current = fake.getLocation();
+                  var target =
+                      new Location(
+                          targetWorld == null ? current.getWorld() : targetWorld,
+                          x == null ? current.getX() : x,
+                          y == null ? current.getY() : y,
+                          z == null ? current.getZ() : z,
+                          yaw == null ? current.getYaw() : yaw.floatValue(),
+                          pitch == null ? current.getPitch() : pitch.floatValue());
+                  return fake.teleportAsync(target);
+                });
+        if (!Boolean.TRUE.equals(future.get(5, TimeUnit.SECONDS))) {
+          sendJson(ex, 500, "failure", "Teleport failed or was cancelled");
+          return;
+        }
+      } else {
+        callOnEntity(
+            fake,
+            () -> {
+              var current = fake.getLocation();
+              var target =
+                  new Location(
+                      targetWorld == null ? current.getWorld() : targetWorld,
+                      x == null ? current.getX() : x,
+                      y == null ? current.getY() : y,
+                      z == null ? current.getZ() : z,
+                      yaw == null ? current.getYaw() : yaw.floatValue(),
+                      pitch == null ? current.getPitch() : pitch.floatValue());
+              fake.teleport(target);
+              return null;
+            });
+      }
       sendJson(ex, 200, "success", null);
     } catch (Exception e) {
       sendJson(ex, 500, "failure", rootMsg(e));
