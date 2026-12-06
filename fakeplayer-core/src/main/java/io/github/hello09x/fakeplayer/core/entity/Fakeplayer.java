@@ -21,14 +21,18 @@ import io.github.hello09x.fakeplayer.core.manager.FakeplayerSkinManager;
 import io.github.hello09x.fakeplayer.core.manager.action.ActionManager;
 import io.github.hello09x.fakeplayer.core.manager.naming.NameManager;
 import io.github.hello09x.fakeplayer.core.manager.naming.SequenceName;
+import io.github.hello09x.fakeplayer.core.platform.Platforms;
 import io.github.hello09x.fakeplayer.core.util.Attributes;
 import io.github.hello09x.fakeplayer.core.util.InternalAddressGenerator;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import java.net.InetAddress;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import lombok.Getter;
 import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
@@ -73,7 +77,11 @@ public class Fakeplayer {
 
   @NotNull private final UUID uuid;
 
-  @Getter @UnknownNullability private NMSNetwork network;
+  @Getter @UnknownNullability private volatile NMSNetwork network;
+
+  private final AtomicBoolean spawnStarted = new AtomicBoolean();
+  private final CompletableFuture<Void> spawnCancellation = new CompletableFuture<>();
+  private boolean spawnPending = true;
 
   @Getter private volatile boolean ticking = true;
 
@@ -188,15 +196,30 @@ public class Fakeplayer {
 
   /** 让假人诞生 */
   public CompletableFuture<Void> spawnAsync(@NotNull SpawnOption option) {
+    if (!spawnStarted.compareAndSet(false, true)) {
+      return CompletableFuture.failedFuture(new IllegalStateException("Spawn already started"));
+    }
+    var destination = option.spawnAt().clone();
     var address = ipGen.next();
-    return Schedulers.callAsync(
+    var plugin = Main.getInstance();
+    var guard = Main.getInjector().getInstance(SpawnTeleportGuard.class);
+    var result = new CompletableFuture<Void>();
+    result.whenComplete(
+        (ignored, error) -> {
+          if (result.isCancelled()) {
+            cancelSpawn();
+          }
+        });
+    Schedulers.callAsync(
             Main.getInstance(),
             () -> {
+              checkSpawnActive();
               if (!loginCompatManager.prepare(player, address)) {
                 throw new CommandException(
                     text("Could not prepare login compatibility for fake player " + name));
               }
 
+              checkSpawnActive();
               var event = this.callPreLoginEvent(address);
               if (event.getLoginResult() != AsyncPlayerPreLoginEvent.Result.ALLOWED) {
                 throw new CommandException(
@@ -206,96 +229,163 @@ public class Fakeplayer {
                             event.kickMessage())
                         .color(RED));
               }
+              checkSpawnActive();
               if (!loginCompatManager.afterPreLogin(player)) {
                 throw new CommandException(
                     text("Could not complete login compatibility for fake player " + name));
               }
             })
-        .thenComposeAsync(
-            nul ->
-                Schedulers.callAt(
-                    Main.getInstance(),
-                    option.spawnAt(),
+        .thenCompose(
+            ignored -> {
+              checkSpawnActive();
+              var placement = this.player.getLocation().clone();
+              return Schedulers.callAtLoaded(
+                  plugin,
+                  placement,
+                  spawnCancellation,
+                  () -> placeAndTeleport(option, placement, destination, address, guard));
+            })
+        .thenCompose(teleport -> teleport)
+        .thenCompose(
+            ignored ->
+                Schedulers.callEntity(
+                    plugin,
+                    player,
                     () -> {
-                      this.player.setMetadata(
-                          MetadataKeys.SPAWNED_AT,
-                          new FixedMetadataValue(Main.getInstance(), Bukkit.getCurrentTick()));
-                      {
-                        var event = this.callLoginEvent(address);
-                        if (event.getResult() != PlayerLoginEvent.Result.ALLOWED
-                            && config.getPreventKicking().ordinal()
-                                < PreventKicking.ON_SPAWNING.ordinal()) {
-                          throw new CommandException(
-                              translatable(
-                                  "fakeplayer.command.spawn.error.disallowed",
-                                  RED,
-                                  text(player.getName(), WHITE),
-                                  event.kickMessage()));
-                        }
-                      }
-
-                      if (config.isDropInventoryOnQuiting()
-                          && !nameManager.isRealPlayerUUID(this.uuid)) {
-                        // 跨服背包同步插件可能导致假人既丢弃了一份到地上，在重新生成的时候又回来了
-                        // 因此在生成的时候清空一次背包
-                        // 但无法解决登陆后延迟同步背包的情况
-                        // 如果该假人使用了真实玩家的 UUID(已玩过), 则保留其原有数据, 不清空背包
-                        this.player.getInventory().clear();
-                      }
-
-                      this.player.setInvulnerable(option.invulnerable());
-                      this.player.setCollidable(option.collidable());
-                      this.player.setCanPickupItems(option.pickupItems());
-                      if (option.lookAtEntity()) {
-                        actionManager.setAction(
-                            player, ActionType.LOOK_AT_NEAREST_ENTITY, ActionSetting.continuous());
-                      }
-                      if (option.skin()) {
-                        skinManager.useDefaultSkin(creator, player);
-                      }
-                      if (option.replenish()) {
-                        replenishManager.setReplenish(player, true);
-                      }
-                      if (option.replaceTools()) {
-                        replenishManager.setReplaceTools(player, true);
-                      }
-                      if (option.autofish()) {
-                        autofishManager.setAutofish(player, true);
-                      }
-
-                      this.network = bridge.createNetwork(address);
-                      this.network.placeNewPlayer(Bukkit.getServer(), this.player);
-                      Bukkit.getPluginManager()
-                          .callEvent(new FakeplayerConnectedEvent(this.player));
-                      this.applyConfiguredPing();
-                      this.player.setHealth(
-                          Optional.ofNullable(this.player.getAttribute(Attributes.maxHealth()))
-                              .map(AttributeInstance::getValue)
-                              .orElse(20D)); // 恢复生命值
-                      this.player.setFoodLevel(20);
-                      this.setupName();
-                      this.handle.setupClientOptions(); // 处理皮肤设置问题
-
-                      this.teleportToSpawnpoint(option.spawnAt().clone());
+                      checkSpawnActive();
+                      this.handle.markClientLoaded();
                       if (option.simulationDistance() >= 0) {
-                        // 玩家进入世界后再设置, 否则区块追踪还没有建立
                         this.player.setSimulationDistance(option.simulationDistance());
                       }
+                      var arrivedAt = player.getLocation();
+                      arrivedAt
+                          .getWorld()
+                          .playSound(arrivedAt, Sound.ENTITY_ENDERMAN_TELEPORT, 1.0F, 1.0F);
+                      applySpawnFeatures(option);
                       this.ticker.run();
                       Bukkit.getPluginManager().callEvent(new FakeplayerSpawnedEvent(this.player));
                     }))
         .whenComplete(
-            (ignored, throwable) -> {
-              if (throwable != null) {
-                Schedulers.global(
-                    Main.getInstance(),
-                    () -> {
-                      if (!player.isOnline()) {
-                        loginCompatManager.cleanup(player);
-                      }
-                    });
+            (ignored, error) -> {
+              guard.end(player);
+              if (error == null) {
+                result.complete(null);
+                return;
               }
+              if (!player.isOnline()) {
+                try {
+                  player.removeMetadata(MetadataKeys.SPAWNED_AT, plugin);
+                  loginCompatManager.cleanup(player);
+                } catch (RuntimeException cleanupError) {
+                  error.addSuppressed(cleanupError);
+                }
+              }
+              result.completeExceptionally(error);
             });
+    return result;
+  }
+
+  private CompletableFuture<Void> placeAndTeleport(
+      SpawnOption option,
+      Location placement,
+      Location destination,
+      InetAddress address,
+      SpawnTeleportGuard guard) {
+    checkSpawnActive();
+    this.player.setMetadata(
+        MetadataKeys.SPAWNED_AT,
+        new FixedMetadataValue(Main.getInstance(), Bukkit.getCurrentTick()));
+    var event = this.callLoginEvent(address);
+    if (event.getResult() != PlayerLoginEvent.Result.ALLOWED
+        && config.getPreventKicking().ordinal() < PreventKicking.ON_SPAWNING.ordinal()) {
+      throw new CommandException(
+          translatable(
+              "fakeplayer.command.spawn.error.disallowed",
+              RED,
+              text(player.getName(), WHITE),
+              event.kickMessage()));
+    }
+
+    if (config.isDropInventoryOnQuiting() && !nameManager.isRealPlayerUUID(this.uuid)) {
+      // 跨服背包同步插件可能导致假人既丢弃了一份到地上，在重新生成的时候又回来了
+      // 因此在生成的时候清空一次背包
+      // 但无法解决登陆后延迟同步背包的情况
+      // 如果该假人使用了真实玩家的 UUID(已玩过), 则保留其原有数据, 不清空背包
+      this.player.getInventory().clear();
+    }
+
+    this.player.setInvulnerable(option.invulnerable());
+    this.player.setCollidable(option.collidable());
+    this.player.setCanPickupItems(option.pickupItems());
+    checkSpawnActive();
+    var current = this.player.getLocation();
+    if (Platforms.current().isPaper()
+        && (!sameChunk(placement, current) || !Bukkit.isOwnedByCurrentRegion(current))) {
+      throw new IllegalStateException(
+          "Fake player placement must run in the region owning its location");
+    }
+    var intermediate = spawnTeleportBridge(current, destination);
+    guard.begin(player, intermediate, destination);
+    var network = bridge.createNetwork(address);
+    checkSpawnActive();
+    this.network = network;
+    network.placeNewPlayer(Bukkit.getServer(), player, handle);
+    Bukkit.getPluginManager().callEvent(new FakeplayerConnectedEvent(this.player));
+    this.applyConfiguredPing();
+    this.player.setHealth(
+        Optional.ofNullable(this.player.getAttribute(Attributes.maxHealth()))
+            .map(AttributeInstance::getValue)
+            .orElse(20D)); // 恢复生命值
+    this.player.setFoodLevel(20);
+    this.setupName();
+    this.handle.setupClientOptions(); // 处理皮肤设置问题
+
+    checkSpawnActive();
+    return this.teleportToSpawnpoint(intermediate, destination);
+  }
+
+  private void applySpawnFeatures(SpawnOption option) {
+    if (option.lookAtEntity()) {
+      actionManager.setAction(
+          player, ActionType.LOOK_AT_NEAREST_ENTITY, ActionSetting.continuous());
+    }
+    if (option.skin()) {
+      skinManager.useDefaultSkin(creator, player);
+    }
+    if (option.replenish()) {
+      replenishManager.setReplenish(player, true);
+    }
+    if (option.replaceTools()) {
+      replenishManager.setReplaceTools(player, true);
+    }
+    if (option.autofish()) {
+      autofishManager.setAutofish(player, true);
+    }
+  }
+
+  public synchronized boolean cancelSpawn() {
+    if (!spawnPending) {
+      return false;
+    }
+    this.spawnCancellation.complete(null);
+    return true;
+  }
+
+  public synchronized boolean finishSpawn() {
+    this.spawnPending = false;
+    return !spawnCancellation.isDone();
+  }
+
+  private void checkSpawnActive() {
+    if (spawnCancellation.isDone()) {
+      throw new CancellationException("Fake player spawn cancelled");
+    }
+  }
+
+  private static boolean sameChunk(Location first, Location second) {
+    return first.getWorld().equals(second.getWorld())
+        && (first.getBlockX() >> 4) == (second.getBlockX() >> 4)
+        && (first.getBlockZ() >> 4) == (second.getBlockZ() >> 4);
   }
 
   /**
@@ -303,50 +393,51 @@ public class Fakeplayer {
    *
    * @param to 目标位置
    */
-  private void teleportToSpawnpoint(@NotNull Location to) {
-    var from = this.player.getLocation();
-    var chain = CompletableFuture.completedFuture(true);
-    Location bridge = null;
-
-    if (from.getWorld().equals(to.getWorld())) {
-      // 如果生成世界等于目的世界, 则需要穿越一次维度才能获取刷怪能力
-      var otherWorld = WorldUtils.getOtherWorld(from.getWorld());
-      if (otherWorld == null) {
-        this.creator.sendMessage(
-            translatable(
-                    "fakeplayer.command.spawn.error.no-mob-spawning-ability",
-                    text(player.getName(), WHITE))
-                .color(GRAY));
-      } else {
-        bridge = otherWorld.getSpawnLocation();
-      }
+  private @Nullable Location spawnTeleportBridge(Location from, Location to) {
+    if (!from.getWorld().equals(to.getWorld())) {
+      return null;
     }
-
-    // 出生窗口内只允许传送到这两个点, 防止其它插件把假人搬走 (见 SpawnTeleportGuard)
-    var guard = Main.getInjector().getInstance(SpawnTeleportGuard.class);
-    guard.begin(this.player, bridge, to);
-    if (bridge != null) {
-      // Folia: 区域线程内禁止同步 teleport, 必须使用 teleportAsync
-      chain = this.player.teleportAsync(bridge);
+    var otherWorld = WorldUtils.getOtherWorld(from.getWorld());
+    if (otherWorld != null) {
+      return otherWorld.getSpawnLocation();
     }
+    this.creator.sendMessage(
+        translatable(
+                "fakeplayer.command.spawn.error.no-mob-spawning-ability",
+                text(player.getName(), WHITE))
+            .color(GRAY));
+    return null;
+  }
 
-    chain
-        .thenCompose(ignored -> this.player.teleportAsync(to))
-        .thenAccept(
-            success -> {
-              if (success) {
-                to.getWorld().playSound(to, Sound.ENTITY_ENDERMAN_TELEPORT, 1.0F, 1.0F);
-              } else {
-                this.creator.sendMessage(
-                    translatable(
-                            "fakeplayer.command.spawn.error.teleport-failed",
-                            text(player.getName(), WHITE))
-                        .color(GRAY));
-              }
-              // 传送会重新拉起「等待客户端加载世界」的倒计时, 假人没法自己回应, 只能在这里替它标记
-              this.handle.markClientLoaded();
-            })
-        .whenComplete((ignored, error) -> guard.end(this.player));
+  private CompletableFuture<Void> teleportToSpawnpoint(
+      @Nullable Location intermediate, Location to) {
+    var arrival =
+        intermediate == null
+            ? teleport(to)
+            : teleport(intermediate)
+                .thenCompose(
+                    success -> {
+                      if (!success) {
+                        return CompletableFuture.completedFuture(false);
+                      }
+                      return Schedulers.callEntity(Main.getInstance(), player, () -> teleport(to))
+                          .thenCompose(next -> next);
+                    });
+    return arrival.thenAccept(
+        success -> {
+          if (!success) {
+            throw new CommandException(
+                translatable(
+                    "fakeplayer.command.spawn.error.teleport-failed",
+                    text(player.getName(), WHITE)));
+          }
+        });
+  }
+
+  private CompletableFuture<Boolean> teleport(Location location) {
+    checkSpawnActive();
+    // Time out our stage without completing or cancelling the server's own future.
+    return this.player.teleportAsync(location).copy().orTimeout(30, TimeUnit.SECONDS);
   }
 
   public boolean isOnline() {

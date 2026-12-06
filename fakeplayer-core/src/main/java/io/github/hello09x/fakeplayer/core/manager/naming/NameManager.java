@@ -15,10 +15,10 @@ import io.github.hello09x.fakeplayer.core.repository.FakeplayerProfileRepository
 import io.github.hello09x.fakeplayer.core.repository.UsedIdRepository;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.RandomStringUtils;
@@ -38,7 +38,7 @@ public class NameManager {
   private final UsedIdRepository legacyUsedIdRepository;
   private final FakeplayerProfileRepository profileRepository;
   private final FakeplayerConfig config;
-  private final Map<String, NameSource> nameSources = new HashMap<>();
+  private final Map<String, NameSource> nameSources = new ConcurrentHashMap<>();
 
   private final String serverId;
 

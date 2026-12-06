@@ -2,7 +2,9 @@ package io.github.hello09x.fakeplayer.v1_20_1.spi;
 
 import io.github.hello09x.fakeplayer.api.spi.NMSNetwork;
 import io.github.hello09x.fakeplayer.api.spi.NMSServerGamePacketListener;
+import io.github.hello09x.fakeplayer.api.spi.NMSServerPlayer;
 import io.github.hello09x.fakeplayer.api.util.Reflections;
+import io.github.hello09x.fakeplayer.core.platform.FoliaPlayerPlacement;
 import io.github.hello09x.fakeplayer.v1_20_1.network.FakeConnection;
 import io.github.hello09x.fakeplayer.v1_20_1.network.FakeServerGamePacketListenerImpl;
 import java.net.InetAddress;
@@ -11,6 +13,7 @@ import net.minecraft.server.level.ServerPlayer;
 import org.bukkit.Server;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class NMSNetworkImpl implements NMSNetwork {
 
@@ -25,9 +28,30 @@ public class NMSNetworkImpl implements NMSNetwork {
   @Override
   public @NotNull NMSServerGamePacketListener placeNewPlayer(
       @NotNull Server server, @NotNull Player player) {
+    return this.place(server, player, null);
+  }
+
+  @Override
+  public @NotNull NMSServerGamePacketListener placeNewPlayer(
+      @NotNull Server server, @NotNull Player player, @NotNull NMSServerPlayer preparedPlayer) {
+    return this.place(server, player, preparedPlayer.takeSpawnData());
+  }
+
+  private NMSServerGamePacketListener place(
+      Server server, Player player, @Nullable Object spawnData) {
     var handle = (ServerPlayer) Reflections.getHandle(player);
     var mcServer = (MinecraftServer) Reflections.getServer(server);
-    mcServer.getPlayerList().placeNewPlayer(this.connection, handle);
+    if (!FoliaPlayerPlacement.place(
+        mcServer.getPlayerList(),
+        this.connection,
+        handle,
+        null,
+        spawnData,
+        null,
+        player.getName(),
+        player.getLocation())) {
+      mcServer.getPlayerList().placeNewPlayer(this.connection, handle);
+    }
     var listener = new FakeServerGamePacketListenerImpl(mcServer, this.connection, handle);
     this.serverGamePacketListener = listener;
     handle.connection = listener;

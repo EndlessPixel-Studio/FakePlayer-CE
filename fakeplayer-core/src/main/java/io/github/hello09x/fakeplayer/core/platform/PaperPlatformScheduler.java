@@ -6,6 +6,7 @@ import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
 import java.util.concurrent.TimeUnit;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
@@ -43,7 +44,15 @@ public final class PaperPlatformScheduler implements PlatformScheduler {
   @Override
   public @Nullable TaskHandle runEntity(
       @NotNull Plugin plugin, @NotNull Entity entity, @NotNull Runnable task) {
-    var scheduled = entity.getScheduler().run(plugin, $ -> task.run(), null);
+    return runEntity(plugin, entity, task, null);
+  }
+
+  public static @Nullable TaskHandle runEntity(
+      @NotNull Plugin plugin,
+      @NotNull Entity entity,
+      @NotNull Runnable task,
+      @Nullable Runnable retired) {
+    var scheduled = entity.getScheduler().run(plugin, $ -> task.run(), retired);
     return scheduled == null ? null : wrap(scheduled);
   }
 
@@ -78,6 +87,10 @@ public final class PaperPlatformScheduler implements PlatformScheduler {
   public @NotNull TaskHandle runAt(
       @NotNull Plugin plugin, @NotNull Location location, @NotNull Runnable task) {
     return wrap(Bukkit.getRegionScheduler().run(plugin, location, $ -> task.run()));
+  }
+
+  public static void runAtNextTick(Plugin plugin, World world, int x, int z, Runnable task) {
+    Bukkit.getRegionScheduler().runDelayed(plugin, world, x, z, ignored -> task.run(), 1);
   }
 
   @Override

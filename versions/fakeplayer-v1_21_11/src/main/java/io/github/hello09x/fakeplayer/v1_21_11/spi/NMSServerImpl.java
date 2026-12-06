@@ -45,9 +45,51 @@ public class NMSServerImpl implements NMSServer {
     var saved = server.getPlayerList().playerIo.load(handle.nameAndId()).orElse(null);
     var tag = NbtApply.merge(saved, snbt);
     if (tag != null) {
-      handle.load(
+      var input =
           TagValueInput.create(
-              ProblemReporter.DISCARDING, server.registryAccess(), (CompoundTag) tag));
+              ProblemReporter.DISCARDING, server.registryAccess(), (CompoundTag) tag);
+      // Direct placement bypasses PrepareSpawnTask, which normally resolves the saved world
+      // and applies the saved position after loading the rest of the player data.
+      var position =
+          input.read(ServerPlayer.SavedPosition.MAP_CODEC).orElse(ServerPlayer.SavedPosition.EMPTY);
+      var most = input.getLong("WorldUUIDMost");
+      var least = input.getLong("WorldUUIDLeast");
+      var worldName = input.getString("world");
+      var level = handle.level();
+      boolean missingWorld = false;
+      if (most.isPresent() && least.isPresent() || worldName.isPresent()) {
+        var world =
+            most.isPresent() && least.isPresent()
+                ? Bukkit.getWorld(new UUID(most.get(), least.get()))
+                : Bukkit.getWorld(worldName.orElseThrow());
+        missingWorld = world == null;
+        if (world != null) {
+          level = new NMSServerLevelImpl(world).getHandle();
+        }
+      } else if (position.dimension().isPresent()) {
+        var savedLevel = server.getLevel(position.dimension().get());
+        missingWorld = savedLevel == null;
+        if (savedLevel != null) {
+          level = savedLevel;
+        }
+      }
+      var fallback = level.getWorld().getSpawnLocation();
+      handle.setServerLevel(level);
+      handle.load(input);
+      if (missingWorld || position.position().isEmpty()) {
+        handle.snapTo(
+            fallback.getX(),
+            fallback.getY(),
+            fallback.getZ(),
+            fallback.getYaw(),
+            fallback.getPitch());
+      } else {
+        var rotation = position.rotation().orElse(null);
+        handle.snapTo(
+            position.position().get(),
+            rotation == null ? fallback.getYaw() : rotation.x,
+            rotation == null ? fallback.getPitch() : rotation.y);
+      }
     }
     return new NMSServerPlayerImpl(handle.getBukkitEntity());
   }

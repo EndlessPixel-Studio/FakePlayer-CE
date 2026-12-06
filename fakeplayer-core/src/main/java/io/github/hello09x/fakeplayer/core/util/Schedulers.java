@@ -1,18 +1,25 @@
 package io.github.hello09x.fakeplayer.core.util;
 
 import io.github.hello09x.fakeplayer.api.platform.TaskHandle;
+import io.github.hello09x.fakeplayer.core.platform.PaperPlatformScheduler;
 import io.github.hello09x.fakeplayer.core.platform.Platforms;
+import java.util.Map;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.CompletionException;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.concurrent.locks.LockSupport;
+import java.util.function.BiFunction;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
+import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.Location;
+import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
@@ -22,7 +29,7 @@ import org.jetbrains.annotations.Nullable;
  * 跨平台的调度门面。
  *
  * <p>真正的调度由 {@link io.github.hello09x.fakeplayer.core.platform.Platforms#scheduler()} 提供的平台实现完成:
- * Paper 及其上游分支 (含 Folia) 使用 PaperAPI 的全局/区域/实体/异步调度器, Spigot 使用 Bukkit 调度器。本类只保留平台中立的阻塞帮助方法。
+ * Paper 及其上游分支 (含 Folia) 使用 PaperAPI 的全局/区域/实体/异步调度器, Spigot 使用 Bukkit 调度器。本类提供异步任务结果。
  *
  * <p>线程上下文选择：
  *
@@ -120,35 +127,128 @@ public final class Schedulers {
             });
   }
 
-  /** 在指定坐标所属的区域线程执行并阻塞等待结果（区块级实体操作必须在此进行）。 */
+  /** 在指定坐标所属的区域线程执行并返回结果（区块级实体操作必须在此进行）。 */
   public static <T> @NotNull CompletableFuture<T> callAt(
       @NotNull Plugin plugin, @NotNull Location location, @NotNull Callable<T> task) {
-    return CompletableFuture.supplyAsync(
-        () -> {
-          var blocker = Thread.currentThread();
-          var done = new AtomicBoolean();
-          var exception = new AtomicReference<Throwable>();
-          var value = new AtomicReference<T>();
-          Platforms.scheduler()
-              .runAt(
-                  plugin,
-                  location,
-                  () -> {
-                    try {
-                      value.set(task.call());
-                    } catch (Throwable e) {
-                      exception.set(e);
-                    } finally {
-                      done.set(true);
-                      LockSupport.unpark(blocker);
+    return submit(callback -> at(plugin, location, callback), task);
+  }
+
+  /** Wait for the insertion chunk before running on its owning thread. */
+  public static <T> @NotNull CompletableFuture<T> callAtLoaded(
+      @NotNull Plugin plugin,
+      @NotNull Location location,
+      @NotNull CompletableFuture<Void> cancellation,
+      @NotNull Callable<T> task) {
+    var world = location.getWorld();
+    if (world == null) {
+      return CompletableFuture.failedFuture(
+          new IllegalArgumentException("Missing insertion world"));
+    }
+    int x = location.getBlockX() >> 4;
+    int z = location.getBlockZ() >> 4;
+    var result = new CompletableFuture<T>();
+    return submit(
+        (callback, fail) -> {
+          cancellation.thenRun(() -> fail.accept(new CancellationException("Spawn cancelled")));
+          if (result.isDone()) {
+            return null;
+          }
+          if (Platforms.current().isSpigot()) {
+            return at(plugin, location, callback);
+          }
+          world
+              .getChunkAtAsync(x, z, true)
+              .whenComplete(
+                  (chunk, error) -> {
+                    if (error != null) {
+                      fail.accept(error);
+                    } else if (chunk == null) {
+                      fail.accept(new IllegalStateException("Insertion chunk unavailable"));
+                    } else if (!result.isDone()) {
+                      Runnable ready =
+                          () ->
+                              new InsertionChunk(plugin, world, x, z)
+                                  .await(chunk, result, callback, fail);
+                      try {
+                        if (Bukkit.isOwnedByCurrentRegion(location)) {
+                          ready.run();
+                        } else {
+                          at(plugin, location, ready);
+                        }
+                      } catch (RuntimeException schedulingError) {
+                        fail.accept(schedulingError);
+                      }
                     }
                   });
-          awaitCompletion(done);
-          if (exception.get() != null) {
-            throw new CompletionException(exception.get());
+          return null;
+        },
+        task,
+        AWAIT_TIMEOUT_MILLIS,
+        result);
+  }
+
+  private record InsertionChunk(Plugin plugin, World world, int x, int z) {
+    // Each chunk's ticket is acquired, shared and released on that chunk's owning thread.
+    private static final Map<InsertionChunk, Ticket> TICKETS = new ConcurrentHashMap<>();
+
+    private void await(
+        Chunk chunk, CompletableFuture<?> result, Runnable callback, Consumer<Throwable> fail) {
+      if (result.isDone()) {
+        return;
+      }
+      try {
+        if (world.isChunkLoaded(x, z) && chunk.getLoadLevel() == Chunk.LoadLevel.ENTITY_TICKING) {
+          callback.run();
+          return;
+        }
+        // Hold the chunk at entity-ticking level while the server promotes its load status.
+        var ticket =
+            TICKETS.computeIfAbsent(
+                this, key -> new Ticket(world.addPluginChunkTicket(x, z, plugin)));
+        ticket.users++;
+        poll(chunk, result, callback, fail, ticket);
+      } catch (RuntimeException error) {
+        fail.accept(error);
+      }
+    }
+
+    private void poll(
+        Chunk chunk,
+        CompletableFuture<?> result,
+        Runnable callback,
+        Consumer<Throwable> fail,
+        Ticket ticket) {
+      boolean waiting = false;
+      try {
+        if (!result.isDone()) {
+          if (world.isChunkLoaded(x, z) && chunk.getLoadLevel() == Chunk.LoadLevel.ENTITY_TICKING) {
+            callback.run();
+          } else {
+            PaperPlatformScheduler.runAtNextTick(
+                plugin, world, x, z, () -> poll(chunk, result, callback, fail, ticket));
+            waiting = true;
           }
-          return value.get();
-        });
+        }
+      } catch (RuntimeException error) {
+        fail.accept(error);
+      } finally {
+        if (!waiting && --ticket.users == 0) {
+          TICKETS.remove(this);
+          if (ticket.added) {
+            world.removePluginChunkTicket(x, z, plugin);
+          }
+        }
+      }
+    }
+
+    private static final class Ticket {
+      private final boolean added;
+      private int users;
+
+      private Ticket(boolean added) {
+        this.added = added;
+      }
+    }
   }
 
   // ---------------------------------------------------------------------- async
@@ -162,9 +262,7 @@ public final class Schedulers {
     return Platforms.scheduler().runAsyncTimer(plugin, initialDelayTicks, periodTicks, task);
   }
 
-  // ------------------------------------------------------- blocking call helpers
-  // 语义等价于 devtools 的 SchedulerUtils: 在目标线程执行并阻塞等待结果, 返回 CompletableFuture。
-  // blocker 由闭包捕获调用线程, 由被调度的任务在 finally 中 unpark。
+  // ------------------------------------------------------- scheduled results
 
   public static @NotNull CompletableFuture<Void> callGlobal(
       @NotNull Plugin plugin, @NotNull Runnable task) {
@@ -184,32 +282,7 @@ public final class Schedulers {
 
   public static <T> @NotNull CompletableFuture<T> callGlobal(
       @NotNull Plugin plugin, @NotNull Callable<T> task, @NotNull Executor executor) {
-    return CompletableFuture.supplyAsync(
-        () -> {
-          var blocker = Thread.currentThread();
-          var done = new AtomicBoolean();
-          var exception = new AtomicReference<Throwable>();
-          var value = new AtomicReference<T>();
-          Platforms.scheduler()
-              .runGlobal(
-                  plugin,
-                  () -> {
-                    try {
-                      value.set(task.call());
-                    } catch (Throwable e) {
-                      exception.set(e);
-                    } finally {
-                      done.set(true);
-                      LockSupport.unpark(blocker);
-                    }
-                  });
-          awaitCompletion(done);
-          if (exception.get() != null) {
-            throw new CompletionException(exception.get());
-          }
-          return value.get();
-        },
-        executor);
+    return dispatch(executor, callback -> global(plugin, callback), task);
   }
 
   public static @NotNull CompletableFuture<Void> callEntity(
@@ -226,35 +299,28 @@ public final class Schedulers {
 
   public static <T> @NotNull CompletableFuture<T> callEntity(
       @NotNull Plugin plugin, @NotNull Entity entity, @NotNull Callable<T> task) {
-    return CompletableFuture.supplyAsync(
-        () -> {
-          var blocker = Thread.currentThread();
-          var done = new AtomicBoolean();
-          var exception = new AtomicReference<Throwable>();
-          var value = new AtomicReference<T>();
+    return submit(
+        (callback, fail) -> {
           var scheduled =
-              Platforms.scheduler()
-                  .runEntity(
+              Platforms.current().isPaper()
+                  ? PaperPlatformScheduler.runEntity(
                       plugin,
                       entity,
-                      () -> {
-                        try {
-                          value.set(task.call());
-                        } catch (Throwable e) {
-                          exception.set(e);
-                        } finally {
-                          done.set(true);
-                          LockSupport.unpark(blocker);
-                        }
-                      });
-          if (scheduled != null) {
-            awaitCompletion(done);
+                      callback,
+                      () ->
+                          ForkJoinPool.commonPool()
+                              .execute(
+                                  () ->
+                                      fail.accept(
+                                          new IllegalStateException("Entity scheduler retired"))))
+                  : entity(plugin, entity, callback);
+          if (scheduled == null) {
+            fail.accept(new IllegalStateException("Entity scheduler retired"));
           }
-          if (exception.get() != null) {
-            throw new CompletionException(exception.get());
-          }
-          return value.get();
-        });
+          return scheduled;
+        },
+        task,
+        AWAIT_TIMEOUT_MILLIS);
   }
 
   public static @NotNull CompletableFuture<Void> callAsync(
@@ -274,50 +340,89 @@ public final class Schedulers {
 
   public static <T> @NotNull CompletableFuture<T> callAsync(
       @NotNull Plugin plugin, @NotNull Supplier<T> task, @NotNull Executor executor) {
-    return CompletableFuture.supplyAsync(
-        () -> {
-          var blocker = Thread.currentThread();
-          var done = new AtomicBoolean();
-          var exception = new AtomicReference<Throwable>();
-          var value = new AtomicReference<T>();
-          Platforms.scheduler()
-              .runAsync(
-                  plugin,
-                  () -> {
-                    try {
-                      value.set(task.get());
-                    } catch (Throwable e) {
-                      exception.set(e);
-                    } finally {
-                      done.set(true);
-                      LockSupport.unpark(blocker);
-                    }
-                  });
-          awaitCompletion(done);
-          if (exception.get() != null) {
-            throw new CompletionException(exception.get());
-          }
-          return value.get();
-        },
-        executor);
+    return dispatch(executor, callback -> async(plugin, callback), task::get);
   }
 
-  /**
-   * 等待被调度的任务执行完毕, 超时后抛异常而不是永久挂起。
-   *
-   * <p>{@code park()} 会被虚假唤醒, 也会在任务永远不执行时一直等下去, 所以这里用带超时的循环 + 完成标记。
-   *
-   * @param done 任务执行完成标记
-   */
-  private static void awaitCompletion(@NotNull AtomicBoolean done) {
-    var deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(AWAIT_TIMEOUT_MILLIS);
-    while (!done.get()) {
-      var remaining = deadline - System.nanoTime();
-      if (remaining <= 0) {
-        throw new IllegalStateException(
-            "Timed out after " + AWAIT_TIMEOUT_MILLIS + "ms waiting for the scheduled task");
+  private static <T> CompletableFuture<T> dispatch(
+      Executor executor, Function<Runnable, TaskHandle> schedule, Callable<T> task) {
+    return submit(
+        (callback, fail) -> {
+          executor.execute(
+              () -> {
+                try {
+                  schedule.apply(callback);
+                } catch (RuntimeException error) {
+                  fail.accept(error);
+                }
+              });
+          return null;
+        },
+        task,
+        AWAIT_TIMEOUT_MILLIS);
+  }
+
+  private static <T> CompletableFuture<T> submit(
+      Function<Runnable, TaskHandle> schedule, Callable<T> task) {
+    return submit((callback, fail) -> schedule.apply(callback), task, AWAIT_TIMEOUT_MILLIS);
+  }
+
+  // The deadline applies to queued work. Once the callback owns the task, its actual
+  // outcome wins so callers cannot start rollback while a mutation is still running.
+  static <T> CompletableFuture<T> submit(
+      BiFunction<Runnable, Consumer<Throwable>, TaskHandle> schedule,
+      Callable<T> task,
+      long timeoutMillis) {
+    return submit(schedule, task, timeoutMillis, new CompletableFuture<>());
+  }
+
+  private static <T> CompletableFuture<T> submit(
+      BiFunction<Runnable, Consumer<Throwable>, TaskHandle> schedule,
+      Callable<T> task,
+      long timeoutMillis,
+      CompletableFuture<T> result) {
+    var claimed = new AtomicBoolean();
+    var deadline = new CompletableFuture<Void>();
+    Consumer<Throwable> fail =
+        error -> {
+          if (claimed.compareAndSet(false, true)) {
+            result.completeExceptionally(error);
+          }
+        };
+    deadline
+        .orTimeout(timeoutMillis, TimeUnit.MILLISECONDS)
+        .exceptionally(
+            error -> {
+              fail.accept(error);
+              return null;
+            });
+    result.whenComplete((value, error) -> deadline.complete(null));
+    try {
+      var scheduled =
+          schedule.apply(
+              () -> {
+                if (!claimed.compareAndSet(false, true) || result.isDone()) {
+                  return;
+                }
+                deadline.complete(null);
+                try {
+                  var value = task.call();
+                  ForkJoinPool.commonPool().execute(() -> result.complete(value));
+                } catch (Throwable error) {
+                  ForkJoinPool.commonPool().execute(() -> result.completeExceptionally(error));
+                }
+              },
+              fail);
+      if (scheduled != null) {
+        result.whenComplete(
+            (value, error) -> {
+              if (error != null) {
+                scheduled.cancel();
+              }
+            });
       }
-      LockSupport.parkNanos(remaining);
+    } catch (RuntimeException error) {
+      fail.accept(error);
     }
+    return result;
   }
 }

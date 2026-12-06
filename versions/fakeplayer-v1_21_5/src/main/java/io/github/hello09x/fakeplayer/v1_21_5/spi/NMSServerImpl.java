@@ -6,6 +6,7 @@ import io.github.hello09x.fakeplayer.api.spi.NMSServer;
 import io.github.hello09x.fakeplayer.api.spi.NMSServerPlayer;
 import io.github.hello09x.fakeplayer.api.util.NbtApply;
 import io.github.hello09x.fakeplayer.api.util.Reflections;
+import io.github.hello09x.fakeplayer.core.platform.FoliaPlayerPlacement;
 import java.util.UUID;
 import lombok.Getter;
 import net.minecraft.nbt.CompoundTag;
@@ -41,10 +42,38 @@ public class NMSServerImpl implements NMSServer {
             new GameProfile(uuid, name),
             ClientInformation.createDefault());
     var saved = server.getPlayerList().playerIo.load(handle).orElse(null);
-    var tag = NbtApply.merge(saved, snbt);
+    var tag = (CompoundTag) NbtApply.merge(saved, snbt);
+    var folia = FoliaPlayerPlacement.isFolia();
+    Object spawnData = null;
     if (tag != null) {
-      handle.load((CompoundTag) tag);
+      handle.load(tag);
+      if (folia) {
+        var mainWorld = WorldUtils.getMainWorld();
+        var most = tag.getLong("WorldUUIDMost");
+        var least = tag.getLong("WorldUUIDLeast");
+        var worldId =
+            most.isPresent() && least.isPresent() ? new UUID(most.get(), least.get()) : null;
+        var world =
+            NbtApply.savedWorld(
+                worldId,
+                tag.getString("world").orElse(""),
+                tag.getString("Dimension").orElse(""),
+                mainWorld);
+        spawnData = tag;
+        handle.setServerLevel(
+            new NMSServerLevelImpl(world == null ? mainWorld : world).getHandle());
+        if (world == null) {
+          var fallback = mainWorld.getSpawnLocation();
+          new NMSServerPlayerImpl(handle.getBukkitEntity())
+              .absMoveTo(
+                  fallback.getX(),
+                  fallback.getY(),
+                  fallback.getZ(),
+                  fallback.getYaw(),
+                  fallback.getPitch());
+        }
+      }
     }
-    return new NMSServerPlayerImpl(handle.getBukkitEntity());
+    return new NMSServerPlayerImpl(handle.getBukkitEntity(), spawnData);
   }
 }

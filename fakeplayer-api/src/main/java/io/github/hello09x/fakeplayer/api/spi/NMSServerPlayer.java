@@ -5,6 +5,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public interface NMSServerPlayer {
 
@@ -13,6 +14,11 @@ public interface NMSServerPlayer {
    */
   @NotNull
   Player getPlayer();
+
+  /** Transfers version-specific saved login data to the placement adapter once. */
+  default @Nullable Object takeSpawnData() {
+    return null;
+  }
 
   /**
    * @return X 坐标
