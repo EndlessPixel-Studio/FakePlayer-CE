@@ -114,6 +114,20 @@ public class UpdateChecker {
   }
 
   /**
+   * 统计一次发布中所有附件的下载次数总和。
+   *
+   * @param release 发布信息
+   * @return 下载次数总和, 没有附件时为 {@code 0}
+   */
+  public static long totalDownloads(@NotNull Release release) {
+    var assets = release.getAssets();
+    if (assets == null) {
+      return 0;
+    }
+    return assets.stream().mapToLong(Release.Asset::getDownloadCount).sum();
+  }
+
+  /**
    * 去掉 tag 上可能存在的 {@code v} 前缀
    *
    * @param tag tag, 例如 {@code v1.2.3} 或 {@code fp.build16}
