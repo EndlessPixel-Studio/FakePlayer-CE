@@ -2,13 +2,18 @@ package io.github.hello09x.fakeplayer.core.platform;
 
 import java.lang.reflect.InvocationTargetException;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 import org.bukkit.Location;
 import org.jetbrains.annotations.Nullable;
 
 /** Calls the split login entry point used by older Folia releases. */
 public final class FoliaPlayerPlacement {
 
+  private static final Logger LOGGER = Logger.getLogger(FoliaPlayerPlacement.class.getName());
+  private static final Set<String> PLACEMENT_METHOD_NAMES = Set.of("placeNewPlayer");
   private static final boolean FOLIA = detectFolia();
 
   private FoliaPlayerPlacement() {}
@@ -54,6 +59,9 @@ public final class FoliaPlayerPlacement {
       Location location) {
     int prefix = cookie == null ? 2 : 3;
     for (var method : playerList.getClass().getMethods()) {
+      if (!PLACEMENT_METHOD_NAMES.contains(method.getName())) {
+        continue;
+      }
       var types = method.getParameterTypes();
       int length = types.length;
       if ((length != prefix + 3 && length != prefix + 4)
@@ -92,6 +100,7 @@ public final class FoliaPlayerPlacement {
         method.invoke(playerList, args);
         return true;
       } catch (InvocationTargetException error) {
+        LOGGER.log(Level.WARNING, "Folia player placement failed", error.getCause());
         if (error.getCause() instanceof RuntimeException runtime) {
           throw runtime;
         }
@@ -100,9 +109,14 @@ public final class FoliaPlayerPlacement {
         }
         throw new IllegalStateException("Folia player placement failed", error.getCause());
       } catch (ReflectiveOperationException error) {
+        LOGGER.log(Level.WARNING, "Could not call Folia player placement", error);
         throw new IllegalStateException("Could not call Folia player placement", error);
       }
     }
+    LOGGER.log(
+        Level.WARNING,
+        "No matching Folia player placement method found on {0}",
+        playerList.getClass().getName());
     return false;
   }
 }

@@ -4,6 +4,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -22,7 +23,9 @@ import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.ResourceLock;
 
+@ResourceLock("bukkit-static")
 class TeleportCommandTest {
 
   @Test
@@ -81,12 +84,12 @@ class TeleportCommandTest {
       verify(world).playSound(senderLoc, Sound.ENTITY_ENDERMAN_TELEPORT, 1F, 1F);
 
       command.tp(sender, args);
-      verify(sender).teleportAsync(fakeLoc);
+      verify(sender, timeout(1000)).teleportAsync(fakeLoc);
       verify(sender, never()).teleport(any(Location.class));
 
       command.tps(sender, args);
-      verify(fake, org.mockito.Mockito.times(2)).teleportAsync(senderLoc);
-      verify(sender, org.mockito.Mockito.times(2)).teleportAsync(fakeLoc);
+      verify(fake, timeout(1000).times(2)).teleportAsync(senderLoc);
+      verify(sender, timeout(1000).times(2)).teleportAsync(fakeLoc);
     } finally {
       pluginField.set(null, prevPlugin);
       serverField.set(null, prevServer);

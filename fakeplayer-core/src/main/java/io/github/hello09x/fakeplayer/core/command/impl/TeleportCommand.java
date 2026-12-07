@@ -39,7 +39,12 @@ public class TeleportCommand extends AbstractCommand {
     this.teleport(sender, fake, sender.getLocation());
   }
 
-  /** 与假人交换位置 */
+  /**
+   * 与假人交换位置。
+   *
+   * <p>Note: On Paper/Folia, the two {@code teleportAsync} calls complete independently, so a
+   * transient intermediate state may exist between the two entity teleports.
+   */
   public void tps(@NotNull Player sender, @NotNull CommandArguments args)
       throws WrapperCommandSyntaxException {
     var fake = getFakeplayer(sender, args);

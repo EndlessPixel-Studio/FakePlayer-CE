@@ -132,33 +132,45 @@ public class FakeplayerManager {
       @Nullable UUID uuid,
       @Nullable String snbt) {
     var destination = spawnAt.clone();
-    Fakeplayer fp;
+    final SequenceName sn;
     synchronized (playerList) {
       if (stopping) {
         return CompletableFuture.failedFuture(new IllegalStateException("Plugin is disabled"));
       }
       this.checkLimit(creator);
 
-      var sn =
+      sn =
           uuid != null && name != null
               ? nameManager.getSpecifiedName(creator, name, uuid)
               : name == null
                   ? nameManager.getRegularName(creator)
                   : nameManager.getSpecifiedName(creator, name);
-      log.info("UUID of fake player %s is %s".formatted(sn.name(), sn.uuid()));
-      try {
-        fp = new Fakeplayer(creator, AddressUtils.getAddress(creator), sn, lifespan, snbt);
-      } catch (RuntimeException error) {
-        nameManager.unregister(sn);
-        throw error;
-      }
-      var preparing = new FakeplayerPreparingEvent(fp.getPlayer());
+    }
+    log.info("UUID of fake player %s is %s".formatted(sn.name(), sn.uuid()));
+    Fakeplayer fp;
+    try {
+      fp = new Fakeplayer(creator, AddressUtils.getAddress(creator), sn, lifespan, snbt);
+    } catch (RuntimeException | Error error) {
+      nameManager.unregister(sn);
+      throw error;
+    }
+    var preparing = new FakeplayerPreparingEvent(fp.getPlayer());
+    try {
       Bukkit.getPluginManager().callEvent(preparing);
-      if (preparing.isCancelled()) {
+    } catch (RuntimeException | Error error) {
+      this.nameManager.unregister(sn);
+      throw error;
+    }
+    if (preparing.isCancelled()) {
+      this.nameManager.unregister(sn);
+      return CompletableFuture.failedFuture(
+          new CommandException(
+              translatable("fakeplayer.command.spawn.error.cancelled").color(RED)));
+    }
+    synchronized (playerList) {
+      if (stopping) {
         this.nameManager.unregister(sn);
-        return CompletableFuture.failedFuture(
-            new CommandException(
-                translatable("fakeplayer.command.spawn.error.cancelled").color(RED)));
+        return CompletableFuture.failedFuture(new IllegalStateException("Plugin is disabled"));
       }
       if (!this.playerList.add(fp)) {
         this.nameManager.unregister(sn);
@@ -235,10 +247,7 @@ public class FakeplayerManager {
               error != null ? error : new CancellationException("Fake player spawn cancelled");
           var cleanup =
               target.isOnline()
-                  ? Schedulers.callEntity(
-                      Main.getInstance(),
-                      target,
-                      () -> removeOnline(target, text("Failed to spawn")))
+                  ? removeOnOwner(target, text("Failed to spawn"))
                   : CompletableFuture.<Void>completedFuture(null);
           cleanup.whenComplete(
               (ignored, cleanupError) -> {
@@ -456,19 +465,28 @@ public class FakeplayerManager {
   }
 
   private CompletableFuture<Void> removeOnOwner(Player target, @Nullable Component reason) {
-    if (Platforms.current().isSpigot()
-        ? Bukkit.isPrimaryThread()
-        : Bukkit.isOwnedByCurrentRegion(target)) {
+    if (stopping
+        || !Main.getInstance().isEnabled()
+        || (Platforms.current().isSpigot()
+            ? Bukkit.isPrimaryThread()
+            : Bukkit.isOwnedByCurrentRegion(target))) {
       removeOnline(target, reason);
       return CompletableFuture.completedFuture(null);
     }
-    return Schedulers.callEntity(Main.getInstance(), target, () -> removeOnline(target, reason))
-        .whenComplete(
-            (ignored, error) -> {
-              if (error != null) {
-                log.warning("Failed to schedule removal of " + target.getName() + ": " + error);
-              }
-            });
+    try {
+      return Schedulers.callEntity(Main.getInstance(), target, () -> removeOnline(target, reason))
+          .whenComplete(
+              (ignored, error) -> {
+                if (error != null) {
+                  log.warning("Failed to schedule removal of " + target.getName() + ": " + error);
+                  removeOnline(target, reason);
+                }
+              });
+    } catch (RuntimeException error) {
+      log.warning("Failed to schedule removal of " + target.getName() + ": " + error);
+      removeOnline(target, reason);
+      return CompletableFuture.completedFuture(null);
+    }
   }
 
   private void removeOnline(Player target, @Nullable Component reason) {
@@ -525,7 +543,7 @@ public class FakeplayerManager {
 
     for (var target : targets) {
       var fakeplayer = playerList.getByUUID(target.getUniqueId());
-      if (fakeplayer == null || !fakeplayer.cancelSpawn()) {
+      if (fakeplayer == null || !fakeplayer.cancelSpawn() || (stopping && target.isOnline())) {
         removeOnOwner(target, reason == null ? null : text(reason));
       }
     }

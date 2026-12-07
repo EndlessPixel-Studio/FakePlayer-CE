@@ -47,7 +47,7 @@ public final class Schedulers {
    *
    * <p>插件停用、服务端关服或任务被取消时, 目标线程可能永远不会执行这个任务, 无上限的 {@code park()} 会把调用线程永久挂起; 超过这个时间就让它失败。
    */
-  private static final long AWAIT_TIMEOUT_MILLIS = 30_000L;
+  public static final long AWAIT_TIMEOUT_MILLIS = 30_000L;
 
   private Schedulers() {}
 
@@ -168,7 +168,7 @@ public final class Schedulers {
                       Runnable ready =
                           () ->
                               new InsertionChunk(plugin, world, x, z)
-                                  .await(chunk, result, callback, fail);
+                                  .await(location, chunk, result, callback, fail);
                       try {
                         if (Bukkit.isOwnedByCurrentRegion(location)) {
                           ready.run();
@@ -191,13 +191,26 @@ public final class Schedulers {
     // Each chunk's ticket is acquired, shared and released on that chunk's owning thread.
     private static final Map<InsertionChunk, Ticket> TICKETS = new ConcurrentHashMap<>();
 
+    private boolean isReady(Location location, Chunk chunk) {
+      var level = chunk.getLoadLevel();
+      return Bukkit.isOwnedByCurrentRegion(location)
+          && world.isChunkLoaded(x, z)
+          && (level == Chunk.LoadLevel.BORDER
+              || level == Chunk.LoadLevel.TICKING
+              || level == Chunk.LoadLevel.ENTITY_TICKING);
+    }
+
     private void await(
-        Chunk chunk, CompletableFuture<?> result, Runnable callback, Consumer<Throwable> fail) {
+        Location location,
+        Chunk chunk,
+        CompletableFuture<?> result,
+        Runnable callback,
+        Consumer<Throwable> fail) {
       if (result.isDone()) {
         return;
       }
       try {
-        if (world.isChunkLoaded(x, z) && chunk.getLoadLevel() == Chunk.LoadLevel.ENTITY_TICKING) {
+        if (isReady(location, chunk)) {
           callback.run();
           return;
         }
@@ -206,13 +219,14 @@ public final class Schedulers {
             TICKETS.computeIfAbsent(
                 this, key -> new Ticket(world.addPluginChunkTicket(x, z, plugin)));
         ticket.users++;
-        poll(chunk, result, callback, fail, ticket);
+        poll(location, chunk, result, callback, fail, ticket);
       } catch (RuntimeException error) {
         fail.accept(error);
       }
     }
 
     private void poll(
+        Location location,
         Chunk chunk,
         CompletableFuture<?> result,
         Runnable callback,
@@ -221,11 +235,11 @@ public final class Schedulers {
       boolean waiting = false;
       try {
         if (!result.isDone()) {
-          if (world.isChunkLoaded(x, z) && chunk.getLoadLevel() == Chunk.LoadLevel.ENTITY_TICKING) {
+          if (isReady(location, chunk)) {
             callback.run();
           } else {
             PaperPlatformScheduler.runAtNextTick(
-                plugin, world, x, z, () -> poll(chunk, result, callback, fail, ticket));
+                plugin, world, x, z, () -> poll(location, chunk, result, callback, fail, ticket));
             waiting = true;
           }
         }
