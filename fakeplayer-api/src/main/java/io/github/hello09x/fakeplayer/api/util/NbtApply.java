@@ -41,12 +41,24 @@ public final class NbtApply {
       return;
     }
     try {
-      parseCached(snbt);
+      // 与 merge 用同一套校验: 不仅要能解析, 还必须是 compound。
+      // 只检查能否解析会让 [1,2,3] / 123 这类非 compound 通过命令校验,
+      // 直到真正生成时在 merge 里抛错, 脱离命令的异常处理路径。
+      init();
+      var parsed = parseCached(snbt);
+      requireCompound(parsed);
     } catch (InvocationTargetException e) {
       var cause = e.getCause();
       throw new IllegalArgumentException("无法解析 NBT: " + cause.getMessage(), cause);
     } catch (ReflectiveOperationException e) {
       throw new IllegalArgumentException("无法应用 NBT: " + e.getMessage(), e);
+    }
+  }
+
+  /** 校验解析结果是 compound, 否则抛出与 merge 一致的异常 */
+  private static void requireCompound(@NotNull Object parsed) {
+    if (!compoundClass.isInstance(parsed)) {
+      throw new IllegalArgumentException("SNBT 必须是一个 compound");
     }
   }
 
@@ -65,9 +77,7 @@ public final class NbtApply {
     try {
       init();
       var parsed = parseCached(snbt);
-      if (!compoundClass.isInstance(parsed)) {
-        throw new IllegalArgumentException("SNBT 必须是一个 compound");
-      }
+      requireCompound(parsed);
 
       var result = saved == null ? compoundConstructor.newInstance() : saved;
       mergeMethod.invoke(result, parsed);
