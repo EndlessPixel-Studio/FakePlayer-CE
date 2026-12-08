@@ -495,6 +495,7 @@ public class FakeplayerManager {
                             + target.getName()
                             + " (skipping off-thread cleanup): "
                             + error);
+                    releaseIfOffline(target);
                   }
                 }
               });
@@ -508,8 +509,18 @@ public class FakeplayerManager {
                 + target.getName()
                 + " (skipping off-thread cleanup): "
                 + error);
+        releaseIfOffline(target);
       }
       return CompletableFuture.completedFuture(null);
+    }
+  }
+
+  private void releaseIfOffline(Player target) {
+    if (!target.isOnline()) {
+      var fakeplayer = playerList.getByUUID(target.getUniqueId());
+      if (fakeplayer != null && fakeplayer.getPlayer() == target) {
+        release(fakeplayer);
+      }
     }
   }
 
