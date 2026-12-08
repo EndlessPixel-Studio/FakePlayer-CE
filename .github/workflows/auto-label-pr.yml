@@ -11,18 +11,10 @@ jobs:
   label:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions-ecosystem/action-remove-labels@v1
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          labels: |
-            documentation
-            core
-            api
-            nms
-            dist
-            dependency
-            ci
-            issue-template
+      # labeler v7 自带 diff：只有标签集合真正变化时才写 API。
+      # 不要在前置步骤无条件删除标签，否则每次 synchronize 都会「先删后加」刷屏 timeline。
       - uses: actions/labeler@v7
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
+          # 仅同步 labeler.yml 声明的标签：不再匹配时自动移除，人工标签不受影响。
+          sync-labels: true
