@@ -192,6 +192,8 @@ public final class Schedulers {
     private static final Map<InsertionChunk, Ticket> TICKETS = new ConcurrentHashMap<>();
 
     private boolean isReady(Location location, Chunk chunk) {
+      // BORDER loads the chunk sufficiently for player insertion/placement even without entity
+      // ticking, and isOwnedByCurrentRegion guarantees the current thread owns the target region.
       var level = chunk.getLoadLevel();
       return Bukkit.isOwnedByCurrentRegion(location)
           && world.isChunkLoaded(x, z)

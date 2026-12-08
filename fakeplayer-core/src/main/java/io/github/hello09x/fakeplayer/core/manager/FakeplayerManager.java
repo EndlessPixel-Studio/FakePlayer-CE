@@ -150,14 +150,14 @@ public class FakeplayerManager {
     Fakeplayer fp;
     try {
       fp = new Fakeplayer(creator, AddressUtils.getAddress(creator), sn, lifespan, snbt);
-    } catch (RuntimeException | Error error) {
+    } catch (RuntimeException error) {
       nameManager.unregister(sn);
       throw error;
     }
     var preparing = new FakeplayerPreparingEvent(fp.getPlayer());
     try {
       Bukkit.getPluginManager().callEvent(preparing);
-    } catch (RuntimeException | Error error) {
+    } catch (RuntimeException error) {
       this.nameManager.unregister(sn);
       throw error;
     }
@@ -171,6 +171,12 @@ public class FakeplayerManager {
       if (stopping) {
         this.nameManager.unregister(sn);
         return CompletableFuture.failedFuture(new IllegalStateException("Plugin is disabled"));
+      }
+      try {
+        this.checkLimit(creator);
+      } catch (RuntimeException error) {
+        this.nameManager.unregister(sn);
+        return CompletableFuture.failedFuture(error);
       }
       if (!this.playerList.add(fp)) {
         this.nameManager.unregister(sn);
@@ -464,12 +470,14 @@ public class FakeplayerManager {
     return true;
   }
 
+  private boolean isOwningThread(Player target) {
+    return Platforms.current().isSpigot()
+        ? Bukkit.isPrimaryThread()
+        : Bukkit.isOwnedByCurrentRegion(target);
+  }
+
   private CompletableFuture<Void> removeOnOwner(Player target, @Nullable Component reason) {
-    if (stopping
-        || !Main.getInstance().isEnabled()
-        || (Platforms.current().isSpigot()
-            ? Bukkit.isPrimaryThread()
-            : Bukkit.isOwnedByCurrentRegion(target))) {
+    if (stopping || !Main.getInstance().isEnabled() || isOwningThread(target)) {
       removeOnline(target, reason);
       return CompletableFuture.completedFuture(null);
     }
@@ -478,13 +486,29 @@ public class FakeplayerManager {
           .whenComplete(
               (ignored, error) -> {
                 if (error != null) {
-                  log.warning("Failed to schedule removal of " + target.getName() + ": " + error);
-                  removeOnline(target, reason);
+                  if (stopping || !Main.getInstance().isEnabled() || isOwningThread(target)) {
+                    log.warning("Failed to schedule removal of " + target.getName() + ": " + error);
+                    removeOnline(target, reason);
+                  } else {
+                    log.warning(
+                        "Failed to schedule removal of "
+                            + target.getName()
+                            + " (skipping off-thread cleanup): "
+                            + error);
+                  }
                 }
               });
     } catch (RuntimeException error) {
-      log.warning("Failed to schedule removal of " + target.getName() + ": " + error);
-      removeOnline(target, reason);
+      if (stopping || !Main.getInstance().isEnabled() || isOwningThread(target)) {
+        log.warning("Failed to schedule removal of " + target.getName() + ": " + error);
+        removeOnline(target, reason);
+      } else {
+        log.warning(
+            "Failed to schedule removal of "
+                + target.getName()
+                + " (skipping off-thread cleanup): "
+                + error);
+      }
       return CompletableFuture.completedFuture(null);
     }
   }
@@ -494,16 +518,21 @@ public class FakeplayerManager {
       try {
         target.kick(
             textOfChildren(text(REMOVAL_REASON_PREFIX), reason == null ? text("removed") : reason));
-      } catch (IllegalStateException error) {
+      } catch (IllegalStateException | UnsupportedOperationException error) {
         log.warning("Failed to kick " + target.getName() + ": " + error);
       }
     }
     var fakeplayer = playerList.getByUUID(target.getUniqueId());
-    if (target.isOnline() && Bukkit.getPlayer(target.getUniqueId()) == target) {
-      removeFromServer(target);
-    }
-    if (fakeplayer != null && fakeplayer.getPlayer() == target) {
-      release(fakeplayer);
+    try {
+      if (target.isOnline() && Bukkit.getPlayer(target.getUniqueId()) == target) {
+        removeFromServer(target);
+      }
+    } catch (IllegalStateException | UnsupportedOperationException error) {
+      log.warning("Failed to remove " + target.getName() + " from server: " + error);
+    } finally {
+      if (fakeplayer != null && fakeplayer.getPlayer() == target) {
+        release(fakeplayer);
+      }
     }
   }
 
@@ -542,9 +571,13 @@ public class FakeplayerManager {
     }
 
     for (var target : targets) {
-      var fakeplayer = playerList.getByUUID(target.getUniqueId());
-      if (fakeplayer == null || !fakeplayer.cancelSpawn() || (stopping && target.isOnline())) {
-        removeOnOwner(target, reason == null ? null : text(reason));
+      try {
+        var fakeplayer = playerList.getByUUID(target.getUniqueId());
+        if (fakeplayer == null || !fakeplayer.cancelSpawn() || (stopping && target.isOnline())) {
+          removeOnOwner(target, reason == null ? null : text(reason));
+        }
+      } catch (RuntimeException error) {
+        log.warning("Failed to remove " + target.getName() + ": " + error);
       }
     }
     return targets.size();

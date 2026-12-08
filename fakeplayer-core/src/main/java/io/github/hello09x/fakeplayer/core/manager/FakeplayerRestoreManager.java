@@ -203,6 +203,9 @@ public class FakeplayerRestoreManager implements Listener {
   private @NotNull Location resolveLocation(@NotNull Entry entry) {
     var world = Bukkit.getWorld(entry.world());
     if (world == null) {
+      log.warning(
+          "Skipping restore for fake player %s because saved world %s is not loaded or unavailable"
+              .formatted(entry.name(), entry.world()));
       throw new IllegalStateException("Saved world is unavailable: " + entry.world());
     }
     return new Location(world, entry.x(), entry.y(), entry.z(), entry.yaw(), entry.pitch());
