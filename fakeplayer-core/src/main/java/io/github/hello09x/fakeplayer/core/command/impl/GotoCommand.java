@@ -14,12 +14,16 @@ import dev.jorel.commandapi.executors.CommandArguments;
 import io.github.hello09x.devtools.command.exception.HandleCommandException;
 import io.github.hello09x.fakeplayer.api.spi.ActionSetting;
 import io.github.hello09x.fakeplayer.api.spi.ActionType;
+import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.i18n.LangUtils;
 import io.github.hello09x.fakeplayer.core.manager.action.ActionManager;
+import io.github.hello09x.fakeplayer.core.platform.Platforms;
+import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import io.github.hello09x.fakeplayer.core.util.WalkUtils;
 import java.util.Locale;
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 
 /** 让假人前往指定坐标 */
@@ -58,12 +62,32 @@ public class GotoCommand extends AbstractCommand {
       return;
     }
 
-    var stand = WalkUtils.findStandLocation(fake, target.getBlock());
-    if (stand == null) {
-      LangUtils.send(sender, translatable("fakeplayer.command.goto.error.unreachable", RED));
-      return;
+    if (Platforms.current().isSpigot()) {
+      var stand = WalkUtils.findStandLocation(fake, target.getBlock());
+      if (stand == null) {
+        LangUtils.send(sender, translatable("fakeplayer.command.goto.error.unreachable", RED));
+        return;
+      }
+      startGoTo(sender, fake, stand);
+    } else {
+      Schedulers.callAt(
+              Main.getInstance(),
+              target,
+              () -> WalkUtils.findStandLocation(fake, target.getBlock()))
+          .thenAccept(
+              stand -> {
+                if (stand == null) {
+                  LangUtils.send(
+                      sender, translatable("fakeplayer.command.goto.error.unreachable", RED));
+                  return;
+                }
+                Schedulers.entity(Main.getInstance(), fake, () -> startGoTo(sender, fake, stand));
+              });
     }
+  }
 
+  private void startGoTo(
+      @NotNull CommandSender sender, @NotNull Player fake, @NotNull Location stand) {
     var setting = ActionSetting.continuous();
     setting.targetX = stand.getX();
     setting.targetY = stand.getY();

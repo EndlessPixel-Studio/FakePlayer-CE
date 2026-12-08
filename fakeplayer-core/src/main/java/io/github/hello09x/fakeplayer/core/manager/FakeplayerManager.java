@@ -154,19 +154,6 @@ public class FakeplayerManager {
       nameManager.unregister(sn);
       throw error;
     }
-    var preparing = new FakeplayerPreparingEvent(fp.getPlayer());
-    try {
-      Bukkit.getPluginManager().callEvent(preparing);
-    } catch (RuntimeException error) {
-      this.nameManager.unregister(sn);
-      throw error;
-    }
-    if (preparing.isCancelled()) {
-      this.nameManager.unregister(sn);
-      return CompletableFuture.failedFuture(
-          new CommandException(
-              translatable("fakeplayer.command.spawn.error.cancelled").color(RED)));
-    }
     synchronized (playerList) {
       if (stopping) {
         this.nameManager.unregister(sn);
@@ -188,13 +175,6 @@ public class FakeplayerManager {
     }
     var target = fp.getPlayer();
 
-    try {
-      this.dispatchCommandsEarly(fp, this.config.getPreSpawnCommands());
-    } catch (RuntimeException error) {
-      release(fp);
-      throw error;
-    }
-
     var creatorId = creator instanceof Player player ? player.getUniqueId() : null;
     var future =
         CompletableFuture.supplyAsync(
@@ -212,6 +192,14 @@ public class FakeplayerManager {
                           if (stopping) {
                             throw new IllegalStateException("Plugin is disabled");
                           }
+                          var preparing = new FakeplayerPreparingEvent(target);
+                          Bukkit.getPluginManager().callEvent(preparing);
+                          if (preparing.isCancelled()) {
+                            throw new CommandException(
+                                translatable("fakeplayer.command.spawn.error.cancelled")
+                                    .color(RED));
+                          }
+                          this.dispatchCommandsEarly(fp, this.config.getPreSpawnCommands());
                           var configs = featureManager.getFeatures(creator, userConfigs);
                           var simulationDistance = -1;
                           try {
