@@ -5,6 +5,10 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
+import org.bukkit.Bukkit;
+import org.bukkit.NamespacedKey;
+import org.bukkit.World;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -78,6 +82,25 @@ public final class NbtApply {
     } catch (ReflectiveOperationException | IllegalArgumentException e) {
       throw new IllegalArgumentException("无法应用 NBT: " + e.getMessage(), e);
     }
+  }
+
+  /** Resolve older saved Bukkit world identifiers before handing the player to Folia. */
+  public static @Nullable World savedWorld(
+      @Nullable UUID worldId, String worldName, String dimension, World defaultWorld) {
+    if (worldId != null) {
+      return Bukkit.getWorld(worldId);
+    }
+    if (!worldName.isEmpty()) {
+      return Bukkit.getWorld(worldName);
+    }
+    if (!dimension.isEmpty()) {
+      var key = NamespacedKey.fromString(dimension);
+      if (key != null) {
+        return Bukkit.getWorld(key);
+      }
+      return null;
+    }
+    return defaultWorld;
   }
 
   private static @NotNull Object parseCached(@NotNull String snbt)

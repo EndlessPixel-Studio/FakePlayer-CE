@@ -23,7 +23,7 @@ import org.jetbrains.annotations.Nullable;
 @Singleton
 public class SpawnTeleportGuard implements Listener {
 
-  private final Map<UUID, Set<String>> allowed = new ConcurrentHashMap<>();
+  private final Map<UUID, Attempt> allowed = new ConcurrentHashMap<>();
 
   /**
    * 记录本次出生允许的落点
@@ -38,18 +38,19 @@ public class SpawnTeleportGuard implements Listener {
         keys.add(key(location));
       }
     }
-    this.allowed.put(player.getUniqueId(), keys);
+    this.allowed.put(player.getUniqueId(), new Attempt(player, keys));
   }
 
   /** 出生流程结束（无论成功失败）后解除限制 */
   public void end(@NotNull Player player) {
-    this.allowed.remove(player.getUniqueId());
+    this.allowed.computeIfPresent(
+        player.getUniqueId(), (uuid, attempt) -> attempt.player() == player ? null : attempt);
   }
 
   @EventHandler(priority = EventPriority.HIGHEST)
   public void onTeleport(@NotNull PlayerTeleportEvent event) {
-    var keys = this.allowed.get(event.getPlayer().getUniqueId());
-    if (keys == null || keys.isEmpty()) {
+    var attempt = this.allowed.get(event.getPlayer().getUniqueId());
+    if (attempt == null || attempt.player() != event.getPlayer() || attempt.locations().isEmpty()) {
       return;
     }
 
@@ -58,10 +59,12 @@ public class SpawnTeleportGuard implements Listener {
       return;
     }
 
-    if (!keys.contains(key(to))) {
+    if (!attempt.locations().contains(key(to))) {
       event.setCancelled(true);
     }
   }
+
+  private record Attempt(Player player, Set<String> locations) {}
 
   private static String key(@NotNull Location location) {
     return location.getWorld().getName()

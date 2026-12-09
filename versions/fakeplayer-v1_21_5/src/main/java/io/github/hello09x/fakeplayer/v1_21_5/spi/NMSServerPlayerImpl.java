@@ -27,6 +27,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public class NMSServerPlayerImpl implements NMSServerPlayer {
 
@@ -37,9 +38,23 @@ public class NMSServerPlayerImpl implements NMSServerPlayer {
 
   private final Player player;
 
+  private @Nullable Object spawnData;
+
   public NMSServerPlayerImpl(@NotNull Player player) {
     this.player = player;
     this.handle = (ServerPlayer) Reflections.getHandle(player);
+  }
+
+  NMSServerPlayerImpl(Player player, @Nullable Object spawnData) {
+    this(player);
+    this.spawnData = spawnData;
+  }
+
+  @Override
+  public @Nullable Object takeSpawnData() {
+    var data = this.spawnData;
+    this.spawnData = null;
+    return data;
   }
 
   public ServerPlayer getHandle() {

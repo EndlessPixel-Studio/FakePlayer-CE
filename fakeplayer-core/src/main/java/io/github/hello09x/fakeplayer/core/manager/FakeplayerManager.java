@@ -26,17 +26,19 @@ import io.github.hello09x.fakeplayer.core.entity.SpawnOption;
 import io.github.hello09x.fakeplayer.core.manager.feature.FakeplayerFeatureManager;
 import io.github.hello09x.fakeplayer.core.manager.naming.NameManager;
 import io.github.hello09x.fakeplayer.core.manager.naming.SequenceName;
+import io.github.hello09x.fakeplayer.core.platform.Platforms;
 import io.github.hello09x.fakeplayer.core.repository.FakeplayerSkinRepository;
 import io.github.hello09x.fakeplayer.core.repository.model.Feature;
 import io.github.hello09x.fakeplayer.core.util.AddressUtils;
 import io.github.hello09x.fakeplayer.core.util.Commands;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import java.lang.reflect.Method;
-import java.util.*;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 import java.util.logging.Logger;
@@ -48,7 +50,6 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.metadata.MetadataValue;
-import org.bukkit.plugin.IllegalPluginAccessException;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -130,45 +131,49 @@ public class FakeplayerManager {
       long lifespan,
       @Nullable UUID uuid,
       @Nullable String snbt) {
-    if (stopping) {
-      return CompletableFuture.failedFuture(new IllegalStateException("Plugin is disabled"));
-    }
-    this.checkLimit(creator);
+    var destination = spawnAt.clone();
+    final SequenceName sn;
+    synchronized (playerList) {
+      if (stopping) {
+        return CompletableFuture.failedFuture(new IllegalStateException("Plugin is disabled"));
+      }
+      this.checkLimit(creator);
 
-    var sn =
-        uuid != null && name != null
-            ? nameManager.getSpecifiedName(creator, name, uuid)
-            : name == null
-                ? nameManager.getRegularName(creator)
-                : nameManager.getSpecifiedName(creator, name);
+      sn =
+          uuid != null && name != null
+              ? nameManager.getSpecifiedName(creator, name, uuid)
+              : name == null
+                  ? nameManager.getRegularName(creator)
+                  : nameManager.getSpecifiedName(creator, name);
+    }
     log.info("UUID of fake player %s is %s".formatted(sn.name(), sn.uuid()));
-
-    var fp = new Fakeplayer(creator, AddressUtils.getAddress(creator), sn, lifespan, snbt);
-
-    var target = fp.getPlayer(); // 即使出现异常也不需要处理这个玩家, 最终会被 GC 掉
-    var preparing = new FakeplayerPreparingEvent(target);
-    Bukkit.getPluginManager().callEvent(preparing);
-    if (preparing.isCancelled()) {
-      this.nameManager.unregister(fp.getSequenceName());
-      return CompletableFuture.failedFuture(
-          new CommandException(
-              translatable("fakeplayer.command.spawn.error.cancelled").color(RED)));
-    }
-    if (!this.playerList.add(fp)) {
-      this.nameManager.unregister(fp.getSequenceName());
-      return CompletableFuture.failedFuture(
-          new CommandException(
-              translatable("fakeplayer.spawn.error.name.online", text(fp.getName(), GOLD))
-                  .color(RED)));
-    }
-
+    Fakeplayer fp;
     try {
-      this.dispatchCommandsEarly(fp, this.config.getPreSpawnCommands());
+      fp = new Fakeplayer(creator, AddressUtils.getAddress(creator), sn, lifespan, snbt);
     } catch (RuntimeException error) {
-      this.playerList.remove(fp);
-      this.nameManager.unregister(fp.getSequenceName());
+      nameManager.unregister(sn);
       throw error;
     }
+    synchronized (playerList) {
+      if (stopping) {
+        this.nameManager.unregister(sn);
+        return CompletableFuture.failedFuture(new IllegalStateException("Plugin is disabled"));
+      }
+      try {
+        this.checkLimit(creator);
+      } catch (RuntimeException error) {
+        this.nameManager.unregister(sn);
+        return CompletableFuture.failedFuture(error);
+      }
+      if (!this.playerList.add(fp)) {
+        this.nameManager.unregister(sn);
+        return CompletableFuture.failedFuture(
+            new CommandException(
+                translatable("fakeplayer.spawn.error.name.online", text(fp.getName(), GOLD))
+                    .color(RED)));
+      }
+    }
+    var target = fp.getPlayer();
 
     var creatorId = creator instanceof Player player ? player.getUniqueId() : null;
     var future =
@@ -187,6 +192,14 @@ public class FakeplayerManager {
                           if (stopping) {
                             throw new IllegalStateException("Plugin is disabled");
                           }
+                          var preparing = new FakeplayerPreparingEvent(target);
+                          Bukkit.getPluginManager().callEvent(preparing);
+                          if (preparing.isCancelled()) {
+                            throw new CommandException(
+                                translatable("fakeplayer.command.spawn.error.cancelled")
+                                    .color(RED));
+                          }
+                          this.dispatchCommandsEarly(fp, this.config.getPreSpawnCommands());
                           var configs = featureManager.getFeatures(creator, userConfigs);
                           var simulationDistance = -1;
                           try {
@@ -197,7 +210,7 @@ public class FakeplayerManager {
                             // 配置库里的脏数据按“沿用世界设置”处理
                           }
                           return new SpawnOption(
-                              spawnAt,
+                              destination,
                               configs.get(Feature.invulnerable).asBoolean(),
                               configs.get(Feature.collidable).asBoolean(),
                               configs.get(Feature.look_at_entity).asBoolean(),
@@ -212,33 +225,41 @@ public class FakeplayerManager {
             .thenCompose(fp::spawnAsync)
             .thenApply(ignored -> target);
 
-    return future
-        .<CompletableFuture<Player>>handle(
-            (player, error) -> {
-              if (error == null) {
-                return CompletableFuture.completedFuture(player);
-              }
-              if (stopping) {
-                return CompletableFuture.<Player>failedFuture(error);
-              }
-              try {
-                return Schedulers.callGlobal(
-                        Main.getInstance(),
-                        () -> {
-                          if (target.isOnline()) {
-                            target.kick(text(REMOVAL_REASON_PREFIX + "Failed to spawn"));
-                          }
-                          if (playerList.remove(fp)) {
-                            nameManager.unregister(fp.getSequenceName());
-                          }
-                        })
-                    .thenCompose(ignored -> CompletableFuture.failedFuture(error));
-              } catch (IllegalPluginAccessException ignored) {
-                // onDisable owns cleanup once Bukkit rejects new tasks.
-                return CompletableFuture.<Player>failedFuture(error);
-              }
-            })
-        .thenCompose(result -> result);
+    var result = new CompletableFuture<Player>();
+    result.whenComplete(
+        (player, error) -> {
+          if (result.isCancelled()) {
+            fp.cancelSpawn();
+          }
+        });
+    future.whenComplete(
+        (player, error) -> {
+          if (error == null && fp.finishSpawn() && result.complete(player)) {
+            return;
+          }
+          var failure =
+              error != null ? error : new CancellationException("Fake player spawn cancelled");
+          var cleanup =
+              target.isOnline()
+                  ? removeOnOwner(target, text("Failed to spawn"))
+                  : CompletableFuture.<Void>completedFuture(null);
+          cleanup.whenComplete(
+              (ignored, cleanupError) -> {
+                if (cleanupError != null) {
+                  failure.addSuppressed(cleanupError);
+                  log.warning("Failed to clean up " + fp.getName() + ": " + cleanupError);
+                }
+                release(fp);
+                result.completeExceptionally(failure);
+              });
+        });
+    return result;
+  }
+
+  private void release(Fakeplayer fakeplayer) {
+    if (playerList.remove(fakeplayer)) {
+      nameManager.unregister(fakeplayer.getSequenceName());
+    }
   }
 
   /**
@@ -326,16 +347,14 @@ public class FakeplayerManager {
     var location = target.getPlayer().getLocation().clone();
     var lifespan = target.getRemainingLifespan();
 
-    this.remove(oldKey, "renamed to " + newSequence.name());
-
-    return CompletableFuture.supplyAsync(
+    return removeOnOwner(target.getPlayer(), text("renamed to " + newSequence.name()))
+        .thenRunAsync(
             () -> {
               // 玩家数据都在主世界目录下, 与假人当前所在维度无关
               var world = Bukkit.getWorlds().get(0);
               PlayerDataMigration.migrate(world, oldUuid, newSequence.uuid());
               skinRepository.updatePlayerId(oldUuid, newSequence.uuid());
               nameManager.releaseName(oldKey);
-              return null;
             })
         .thenCompose(
             ignored -> this.spawnAsync(creator, newName, location, lifespan, newSequence.uuid()));
@@ -427,28 +446,93 @@ public class FakeplayerManager {
    * @return 是否移除成功
    */
   public boolean remove(@NotNull String name, @Nullable Component reason) {
-    var target = this.get(name);
-    if (target == null) {
-      // 内部列表中没有, 但可能在服务器真实在线玩家列表中 (幽灵假人)。
-      // 回退到真实在线玩家, 借助 SPAWNED_AT 元数据识别假人实体。
-      target = this.findGhost(name);
+    var fakeplayer = playerList.getByName(name);
+    if (fakeplayer != null && fakeplayer.cancelSpawn()) {
+      return true;
     }
+    var target = fakeplayer == null ? findGhost(name) : fakeplayer.getPlayer();
     if (target == null) {
       return false;
     }
+    removeOnOwner(target, reason);
+    return true;
+  }
 
-    if (target.isConnected()) {
-      // 1.21.x 上幽灵假人的实体调度器可能已经注销, kick 会抛 "Already retired";
-      // 不能让它中断 cleanup, 否则这个假人会永远留在在线列表里
-      try {
-        target.kick(
-            textOfChildren(text("[fakeplayer] "), reason == null ? text("removed") : reason));
-      } catch (IllegalStateException e) {
-        log.warning("Failed to kick " + name + " (" + e.getMessage() + "), forcing cleanup");
+  private boolean isOwningThread(Player target) {
+    return Platforms.current().isSpigot()
+        ? Bukkit.isPrimaryThread()
+        : Bukkit.isOwnedByCurrentRegion(target);
+  }
+
+  private CompletableFuture<Void> removeOnOwner(Player target, @Nullable Component reason) {
+    if (stopping || !Main.getInstance().isEnabled() || isOwningThread(target)) {
+      removeOnline(target, reason);
+      return CompletableFuture.completedFuture(null);
+    }
+    try {
+      return Schedulers.callEntity(Main.getInstance(), target, () -> removeOnline(target, reason))
+          .whenComplete(
+              (ignored, error) -> {
+                if (error != null) {
+                  if (stopping || !Main.getInstance().isEnabled() || isOwningThread(target)) {
+                    log.warning("Failed to schedule removal of " + target.getName() + ": " + error);
+                    removeOnline(target, reason);
+                  } else {
+                    log.warning(
+                        "Failed to schedule removal of "
+                            + target.getName()
+                            + " (skipping off-thread cleanup): "
+                            + error);
+                    releaseIfOffline(target);
+                  }
+                }
+              });
+    } catch (RuntimeException error) {
+      if (stopping || !Main.getInstance().isEnabled() || isOwningThread(target)) {
+        log.warning("Failed to schedule removal of " + target.getName() + ": " + error);
+        removeOnline(target, reason);
+      } else {
+        log.warning(
+            "Failed to schedule removal of "
+                + target.getName()
+                + " (skipping off-thread cleanup): "
+                + error);
+        releaseIfOffline(target);
+      }
+      return CompletableFuture.completedFuture(null);
+    }
+  }
+
+  private void releaseIfOffline(Player target) {
+    if (!target.isOnline()) {
+      var fakeplayer = playerList.getByUUID(target.getUniqueId());
+      if (fakeplayer != null && fakeplayer.getPlayer() == target) {
+        release(fakeplayer);
       }
     }
-    this.cleanup(target);
-    return true;
+  }
+
+  private void removeOnline(Player target, @Nullable Component reason) {
+    if (target.isConnected()) {
+      try {
+        target.kick(
+            textOfChildren(text(REMOVAL_REASON_PREFIX), reason == null ? text("removed") : reason));
+      } catch (IllegalStateException | UnsupportedOperationException error) {
+        log.warning("Failed to kick " + target.getName() + ": " + error);
+      }
+    }
+    var fakeplayer = playerList.getByUUID(target.getUniqueId());
+    try {
+      if (target.isOnline() && Bukkit.getPlayer(target.getUniqueId()) == target) {
+        removeFromServer(target);
+      }
+    } catch (IllegalStateException | UnsupportedOperationException error) {
+      log.warning("Failed to remove " + target.getName() + " from server: " + error);
+    } finally {
+      if (fakeplayer != null && fakeplayer.getPlayer() == target) {
+        release(fakeplayer);
+      }
+    }
   }
 
   /**
@@ -486,16 +570,14 @@ public class FakeplayerManager {
     }
 
     for (var target : targets) {
-      if (target.isConnected()) {
-        try {
-          target.kick(text(REMOVAL_REASON_PREFIX + (reason == null ? "removed" : reason)));
-        } catch (IllegalStateException e) {
-          // 一个幽灵假人 kick 失败不能中断其余假人的移除
-          log.warning(
-              "Failed to kick " + target.getName() + " (" + e.getMessage() + "), forcing cleanup");
+      try {
+        var fakeplayer = playerList.getByUUID(target.getUniqueId());
+        if (fakeplayer == null || !fakeplayer.cancelSpawn() || (stopping && target.isOnline())) {
+          removeOnOwner(target, reason == null ? null : text(reason));
         }
+      } catch (RuntimeException error) {
+        log.warning("Failed to remove " + target.getName() + ": " + error);
       }
-      this.cleanup(target);
     }
     return targets.size();
   }
@@ -525,28 +607,18 @@ public class FakeplayerManager {
    * @param target 假人
    */
   public void cleanup(@NotNull Player target) {
-    var fakeplayer = this.playerList.removeByUUID(target.getUniqueId());
-    if (fakeplayer == null) {
-      // 幽灵假人: 内部列表里已经没有记录, 但实体可能还挂在服务端在线列表里。
-      // 下面的 kick 对假人网络无效, 只有 PlayerList.remove 才能真正注销, 所以这里也要走一次 ——
-      // 否则这类假人既不会被移除, 也不会随下线消失, 一直占着名字。
-      // 只处理确认是假人的实体: cleanup 也可能被误传真实玩家, 绝不能把真人从在线列表里摘掉
-      if (target.isConnected() && MetadataKeys.getSpawnedAt(target) != null) {
-        this.removeFromServer(target);
-      }
+    var fakeplayer = playerList.getByUUID(target.getUniqueId());
+    if (fakeplayer == null || fakeplayer.getPlayer() != target) {
       return;
     }
-    this.nameManager.unregister(fakeplayer.getSequenceName());
+    fakeplayer.cancelSpawn();
     this.aiChatManager.forget(target);
-    if (config.isDropInventoryOnQuiting()) {
-      this.nms
-          .createAction(fakeplayer.getPlayer(), ActionType.DROP_INVENTORY, ActionSetting.once())
-          .tick();
-    }
-    // 1.21.11 上 Player.kick() 已经走完整断线流程 (触发 PlayerQuitEvent 并调用 PlayerList.remove),
-    // 此时再调一次会二次触发退出事件并抛 "Already retired"。只有 kick 没生效、玩家仍在线时才兜底移除。
-    if (fakeplayer.getPlayer().isOnline()) {
-      removeFromServer(fakeplayer.getPlayer());
+    try {
+      if (config.isDropInventoryOnQuiting()) {
+        this.nms.createAction(target, ActionType.DROP_INVENTORY, ActionSetting.once()).tick();
+      }
+    } finally {
+      release(fakeplayer);
     }
   }
 
@@ -934,40 +1006,10 @@ public class FakeplayerManager {
   }
 
   public void onDisable() {
-    this.stopping = true;
+    synchronized (playerList) {
+      this.stopping = true;
+    }
     this.tpsLimiter.shutdown();
     Exceptions.suppress(Main.getInstance(), () -> this.removeAll("Plugin disabled"));
-    Exceptions.suppress(
-        Main.getInstance(),
-        () ->
-            this.playerList
-                .getAll()
-                .forEach(
-                    fakeplayer -> {
-                      if (this.playerList.remove(fakeplayer)) {
-                        this.nameManager.unregister(fakeplayer.getSequenceName());
-                      }
-                    }));
-    Exceptions.suppress(
-        Main.getInstance(),
-        () ->
-            Bukkit.getOnlinePlayers().stream()
-                .filter(
-                    player ->
-                        player.getMetadata(MetadataKeys.SPAWNED_AT).stream()
-                            .anyMatch(value -> value.getOwningPlugin() == Main.getInstance()))
-                .forEach(
-                    player -> {
-                      try {
-                        player.kick(text(REMOVAL_REASON_PREFIX + "Plugin disabled"));
-                      } catch (IllegalStateException e) {
-                        log.warning(
-                            "Failed to kick "
-                                + player.getName()
-                                + " on disable: "
-                                + e.getMessage());
-                      }
-                    }));
-    Exceptions.suppress(Main.getInstance(), this.tpsLimiter::shutdown);
   }
 }

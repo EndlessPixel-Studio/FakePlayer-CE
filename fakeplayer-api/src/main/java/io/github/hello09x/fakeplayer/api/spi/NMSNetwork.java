@@ -15,6 +15,11 @@ public interface NMSNetwork {
   @NotNull
   NMSServerGamePacketListener placeNewPlayer(@NotNull Server server, @NotNull Player player);
 
+  default @NotNull NMSServerGamePacketListener placeNewPlayer(
+      @NotNull Server server, @NotNull Player player, @NotNull NMSServerPlayer preparedPlayer) {
+    return placeNewPlayer(server, player);
+  }
+
   /**
    * 获取服务侧游戏数据包监听器
    *

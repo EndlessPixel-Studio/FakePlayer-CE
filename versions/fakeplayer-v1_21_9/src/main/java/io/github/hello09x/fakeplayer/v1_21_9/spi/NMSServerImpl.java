@@ -6,6 +6,7 @@ import io.github.hello09x.fakeplayer.api.spi.NMSServer;
 import io.github.hello09x.fakeplayer.api.spi.NMSServerPlayer;
 import io.github.hello09x.fakeplayer.api.util.NbtApply;
 import io.github.hello09x.fakeplayer.api.util.Reflections;
+import io.github.hello09x.fakeplayer.core.platform.FoliaPlayerPlacement;
 import java.util.UUID;
 import lombok.Getter;
 import net.minecraft.nbt.CompoundTag;
@@ -43,15 +44,42 @@ public class NMSServerImpl implements NMSServer {
             new GameProfile(uuid, name),
             ClientInformation.createDefault());
     var saved = server.getPlayerList().playerIo.load(handle.nameAndId()).orElse(null);
-    var tag = NbtApply.merge(saved, snbt);
+    var tag = (CompoundTag) NbtApply.merge(saved, snbt);
+    var folia = FoliaPlayerPlacement.isFolia();
+    Object spawnData = null;
     if (tag != null) {
-      handle.load(
-          TagValueInput.create(
-              ProblemReporter.DISCARDING, server.registryAccess(), (CompoundTag) tag));
+      var input = TagValueInput.create(ProblemReporter.DISCARDING, server.registryAccess(), tag);
+      handle.load(input);
+      if (folia) {
+        var mainWorld = WorldUtils.getMainWorld();
+        var most = input.getLong("WorldUUIDMost");
+        var least = input.getLong("WorldUUIDLeast");
+        var worldId =
+            most.isPresent() && least.isPresent() ? new UUID(most.get(), least.get()) : null;
+        var world =
+            NbtApply.savedWorld(
+                worldId,
+                input.getString("world").orElse(""),
+                input.getString("Dimension").orElse(""),
+                mainWorld);
+        spawnData = input;
+        handle.setServerLevel(
+            new NMSServerLevelImpl(world == null ? mainWorld : world).getHandle());
+        if (world == null) {
+          var fallback = mainWorld.getSpawnLocation();
+          new NMSServerPlayerImpl(handle.getBukkitEntity())
+              .absMoveTo(
+                  fallback.getX(),
+                  fallback.getY(),
+                  fallback.getZ(),
+                  fallback.getYaw(),
+                  fallback.getPitch());
+        }
+      }
     }
     // 假人不会发 ServerboundPlayerLoadedPacket, 显式标记已加载, 否则 ServerPlayer#isInvulnerableTo
     // 会一直把它当成无敌的, 无法被攻击
     handle.setClientLoaded(true);
-    return new NMSServerPlayerImpl(handle.getBukkitEntity());
+    return new NMSServerPlayerImpl(handle.getBukkitEntity(), spawnData);
   }
 }

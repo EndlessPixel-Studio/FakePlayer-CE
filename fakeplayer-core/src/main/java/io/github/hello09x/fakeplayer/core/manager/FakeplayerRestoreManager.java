@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.logging.Logger;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
@@ -162,11 +163,16 @@ public class FakeplayerRestoreManager implements Listener {
           for (var entry : entries) {
             try {
               var location = this.resolveLocation(entry);
-              var player =
-                  manager
-                      .spawnAsync(
-                          new OfflineCreator(entry.creator()), entry.name(), location, lifespan)
-                      .get(30, TimeUnit.SECONDS);
+              var restore =
+                  manager.spawnAsync(
+                      new OfflineCreator(entry.creator()), entry.name(), location, lifespan);
+              Player player;
+              try {
+                player = restore.get(30, TimeUnit.SECONDS);
+              } catch (TimeoutException | InterruptedException error) {
+                restore.cancel(false);
+                throw error;
+              }
               if (player != null) {
                 restored++;
                 this.restoreState(player, entry.features(), entry.actions());
@@ -174,6 +180,9 @@ public class FakeplayerRestoreManager implements Listener {
                     "Restored fake player %s (creator: %s)"
                         .formatted(entry.name(), entry.creator()));
               }
+            } catch (InterruptedException error) {
+              Thread.currentThread().interrupt();
+              return;
             } catch (Exception e) {
               log.warning(
                   "Failed to restore fake player %s: %s".formatted(entry.name(), e.getMessage()));
@@ -194,7 +203,10 @@ public class FakeplayerRestoreManager implements Listener {
   private @NotNull Location resolveLocation(@NotNull Entry entry) {
     var world = Bukkit.getWorld(entry.world());
     if (world == null) {
-      world = Bukkit.getWorlds().get(0);
+      log.warning(
+          "Skipping restore for fake player %s because saved world %s is not loaded or unavailable"
+              .formatted(entry.name(), entry.world()));
+      throw new IllegalStateException("Saved world is unavailable: " + entry.world());
     }
     return new Location(world, entry.x(), entry.y(), entry.z(), entry.yaw(), entry.pitch());
   }

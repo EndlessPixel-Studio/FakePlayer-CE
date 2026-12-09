@@ -23,7 +23,7 @@ public class FakeplayerList {
    *
    * @param player 假人
    */
-  public boolean add(@NotNull Fakeplayer player) {
+  public synchronized boolean add(@NotNull Fakeplayer player) {
     var name = player.getName();
     if (this.playersByName.containsKey(name) || this.playersByUUID.containsKey(player.getUUID())) {
       return false;
@@ -42,7 +42,7 @@ public class FakeplayerList {
    * @param name 名称
    * @return 假人
    */
-  public @Nullable Fakeplayer getByName(@NotNull String name) {
+  public synchronized @Nullable Fakeplayer getByName(@NotNull String name) {
     return this.playersByName.get(name);
   }
 
@@ -52,7 +52,7 @@ public class FakeplayerList {
    * @param uuid UUID
    * @return 假人
    */
-  public @Nullable Fakeplayer getByUUID(@NotNull UUID uuid) {
+  public synchronized @Nullable Fakeplayer getByUUID(@NotNull UUID uuid) {
     return this.playersByUUID.get(uuid);
   }
 
@@ -62,9 +62,10 @@ public class FakeplayerList {
    * @param creator 创建者
    * @return 假人
    */
-  public @NotNull @Unmodifiable List<Fakeplayer> getByCreator(@NotNull String creator) {
+  public synchronized @NotNull @Unmodifiable List<Fakeplayer> getByCreator(
+      @NotNull String creator) {
     return Optional.ofNullable(this.playersByCreator.get(creator))
-        .map(Collections::unmodifiableList)
+        .map(List::copyOf)
         .orElse(Collections.emptyList());
   }
 
@@ -73,7 +74,7 @@ public class FakeplayerList {
    *
    * @param player 假人
    */
-  public boolean remove(@NotNull Fakeplayer player) {
+  public synchronized boolean remove(@NotNull Fakeplayer player) {
     var name = player.getName();
     if (this.playersByName.get(name) != player
         || this.playersByUUID.get(player.getUUID()) != player) {
@@ -92,22 +93,13 @@ public class FakeplayerList {
    * @param uuid UUID
    * @return 被移除的假人
    */
-  public @Nullable Fakeplayer removeByUUID(@NotNull UUID uuid) {
-    var player = getByUUID(uuid);
-    if (player == null) {
-      return null;
-    }
-    this.remove(player);
-    return player;
-  }
-
   /**
    * 获取创建的数量
    *
    * @param creator 玩家
    * @return 数量
    */
-  public int countByCreator(@NotNull String creator) {
+  public synchronized int countByCreator(@NotNull String creator) {
     return Optional.ofNullable(this.playersByCreator.get(creator)).map(List::size).orElse(0);
   }
 
@@ -116,15 +108,15 @@ public class FakeplayerList {
    *
    * @return 假人
    */
-  public @NotNull @Unmodifiable List<Fakeplayer> getAll() {
+  public synchronized @NotNull @Unmodifiable List<Fakeplayer> getAll() {
     return List.copyOf(this.playersByUUID.values());
   }
 
-  public @NotNull Stream<Fakeplayer> stream() {
-    return this.playersByUUID.values().stream();
+  public synchronized @NotNull Stream<Fakeplayer> stream() {
+    return getAll().stream();
   }
 
-  public int getSize() {
+  public synchronized int getSize() {
     return this.playersByUUID.size();
   }
 }

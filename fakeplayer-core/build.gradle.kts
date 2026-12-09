@@ -65,6 +65,7 @@ dependencies {
     // 而测试引用了 fakeplayer-api 的 spi 类与 Bukkit API, 这里显式补进测试编译/运行 classpath
     testImplementation(project(":fakeplayer-api"))
     testImplementation("io.papermc.paper:paper-api:1.21-R0.1-SNAPSHOT")
+    testImplementation("dev.jorel:commandapi-paper-core:12.1.0")
     testImplementation(platform("org.junit:junit-bom:6.1.3"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testImplementation("org.mockito:mockito-core:5.25.0")
