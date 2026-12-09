@@ -30,6 +30,21 @@ public final class LangOverrides {
   /** 内置语言, 与 message 目录下的 properties 对应 */
   private static final List<String> BUILT_IN = List.of("en", "zh", "zh_cn", "zh_tw", "zh_hk", "ja");
 
+  /**
+   * 语言代码到实际 properties 资源名的映射。
+   *
+   * <p>资源文件大小写敏感, 而 {@link #BUILT_IN} 用小写代码, 直接用小写拼路径会找不到 {@code message_zh_TW} / {@code
+   * message_zh_HK}。另外 {@code zh_cn} 是简体中文 {@code zh} 的别名, 没有独立文件。
+   */
+  private static final Map<String, String> RESOURCE_NAMES =
+      Map.of(
+          "en", "message/message.properties",
+          "zh", "message/message_zh.properties",
+          "zh_cn", "message/message_zh.properties",
+          "zh_tw", "message/message_zh_TW.properties",
+          "zh_hk", "message/message_zh_HK.properties",
+          "ja", "message/message_ja.properties");
+
   private final File file;
   private final Map<UUID, Locale> overrides = new ConcurrentHashMap<>();
 
@@ -124,11 +139,16 @@ public final class LangOverrides {
     return Locale.forLanguageTag(code.replace('_', '-'));
   }
 
+  /** 把语言代码映射到实际的 properties 资源路径, 未知代码返回 {@code null} */
+  static @Nullable String resourceName(@NotNull String code) {
+    return RESOURCE_NAMES.get(code.toLowerCase(Locale.ROOT));
+  }
+
   private boolean exists(@NotNull String code) {
-    var name =
-        code.equals("en")
-            ? "message/message.properties"
-            : "message/message_" + code + ".properties";
+    var name = resourceName(code);
+    if (name == null) {
+      return false;
+    }
     return Main.getInstance().getClass().getClassLoader().getResource(name) != null;
   }
 
