@@ -144,7 +144,7 @@ final class HelpPageRenderer {
         command.getSubcommands().stream()
             .filter(HelpCommandPaths::isHelpSubcommand)
             .map(CommandAPICommand::getShortDescription)
-            .filter(desc -> desc != null && !desc.isEmpty())
+            .filter(desc -> isUsageKey(desc, localizer))
             .findFirst()
             .orElse(null);
     if (handWritten != null) {
@@ -169,6 +169,17 @@ final class HelpPageRenderer {
       return text("/" + fullPath + " <subcommand>", WHITE);
     }
     return text("/" + fullPath, WHITE);
+  }
+
+  /**
+   * 判断一个 help 子命令的短描述是否是「手写用法文案」。
+   *
+   * <p>手写 help 的短描述是消息文件里的键 (如 {@code fakeplayer.command.say.help}); 自动生成的 help 子命令短描述是 {@code
+   * translate("fakeplayer.command.help.description")} 的结果, 即已翻译好的普通文本 ("Show command help")。
+   * 只有前者才能当用法显示, 否则详情帮助会把 "显示命令帮助" 当成命令用法。
+   */
+  static boolean isUsageKey(@Nullable String desc, @NotNull CommandHelpLocalizer localizer) {
+    return desc != null && localizer.isKey(desc);
   }
 
   /** 帮助文案在消息文件里是键, 保留成可翻译组件才能按玩家语言渲染; 已经写死的文案原样输出 */
