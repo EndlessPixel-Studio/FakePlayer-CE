@@ -34,7 +34,9 @@ public final class LookUtils {
     var dy = target.getY() - eye.getY();
     var dz = target.getZ() - eye.getZ();
 
-    var yaw = (float) Math.toDegrees(Math.atan2(dx, -dz));
+    // Minecraft yaw: 南=0°, 西=90°, 北=180°, 东=-90°, 与 GotoAction 的 atan2(-dx, dz) 一致。
+    // 原实现 atan2(dx, -dz) 正好差 180°, 会让假人背对目标。
+    var yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
     var pitch = (float) Math.toDegrees(-Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
 
     player.setYRot(yaw % 360);
