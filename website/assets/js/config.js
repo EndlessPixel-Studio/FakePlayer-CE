@@ -106,6 +106,7 @@
         ['reload', '重载配置与语言'], ['batch', '批量接口：/kickall、/killall、/sayall']
       ].forEach(function (e) { add('HTTP 管理 / HTTP admin', 'http-admin.interface.' + e[0], true, 'bool', e[1], '关闭后对应接口不可访问。'); });
 
+      addAi('基础', 'version', 1, 'int', 'AI 聊天配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；旧配置缺少该字段时会自动补齐并生成 .bak 备份。');
       addAi('AI 聊天 / AI chat', 'enabled', false, 'bool', 'AI 聊天总开关。', '填写接口和密钥后设为 true，再执行 /fp reload。');
       addAi('AI 聊天 / AI chat', 'api', 'https://api.openai.com/v1', 'string', 'OpenAI 兼容接口地址，不包含 /chat/completions。', '可填本地 Ollama：http://127.0.0.1:11434/v1。');
       addAi('AI 聊天 / AI chat', 'api-key', '', 'password', 'API 密钥。', '若 api-key-env 指定的环境变量存在，则优先使用环境变量。');

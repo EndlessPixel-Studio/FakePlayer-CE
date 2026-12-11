@@ -45,6 +45,15 @@ a {
   padding: 0 1.25rem;
 }
 
+#site-nav {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
 .nav {
   display: flex;
   align-items: center;

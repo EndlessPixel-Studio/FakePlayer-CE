@@ -1,7 +1,8 @@
     body {
       line-height: 1.5;
       display: flex;
-      justify-content: center;
+      flex-direction: column;
+      align-items: center;
       padding: 2rem 1rem;
       position: relative;
     }
