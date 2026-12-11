@@ -101,7 +101,7 @@ body::before {
       box-shadow: 0 24px 44px -16px #000, 0 0 0 1px rgba(120, 170, 255, 0.18);
     }
 
-    @keyframes stepIn 
+    @keyframes stepIn {
       to {
         opacity: 1;
         transform: translateY(0);
@@ -583,7 +583,7 @@ body::before {
       flex-shrink: 0;
     }
 
-    @keyframes shimmer 
+    @keyframes shimmer {
       to {
         background-position: -200% 0;
       }
@@ -650,7 +650,7 @@ body::before {
       animation: panelIn 0.2s ease;
     }
 
-    @keyframes panelIn 
+    @keyframes panelIn {
       from {
         opacity: 0;
         transform: translateY(-6px);
@@ -1112,7 +1112,7 @@ body::before {
       animation: fadeLine 0.18s ease;
     }
 
-    @keyframes fadeLine 
+    @keyframes fadeLine {
       from {
         opacity: 0;
       }
@@ -1167,7 +1167,7 @@ body::before {
       vertical-align: middle;
     }
 
-    @keyframes blink 
+    @keyframes blink {
 
       0%,
       100% {
@@ -1250,7 +1250,7 @@ body::before {
       margin: 0.3rem 0;
     }
 
-    @media (hover: none) and (pointer: coarse) 
+    @media (hover: none) and (pointer: coarse) {
       .touch-guide {
         display: block;
       }
@@ -1263,7 +1263,7 @@ body::before {
       }
     }
 
-    @media (max-width: 820px) 
+    @media (max-width: 820px) {
       .header h1 {
         font-size: 2rem;
       }

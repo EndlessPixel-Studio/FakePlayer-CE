@@ -155,7 +155,7 @@ body::before {
       color: #fff;
     }
 
-    @media (max-width: 720px) 
+    @media (max-width: 720px) {
 
       .answer {
         padding-left: 1.2rem;

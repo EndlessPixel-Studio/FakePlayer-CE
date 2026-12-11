@@ -322,7 +322,7 @@ body::before {
       white-space: nowrap;
     }
 
-    @media (max-width: 860px) 
+    @media (max-width: 860px) {
       .hero,
       .start {
         grid-template-columns: minmax(0, 1fr);

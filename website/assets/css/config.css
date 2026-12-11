@@ -74,12 +74,12 @@ body::before {
     .detail p { color: #bdbdbd; line-height: 1.7; }
     .detail .note { margin-top: 14px; padding: 10px 12px; border-left: 3px solid var(--vs-accent); background: #1e1e1e; color: #a8b6cc; border-radius: 0 6px 6px 0; }
 
-    @media (max-width: 1100px) 
+    @media (max-width: 1100px) {
       .workbench { flex-direction: column; }
       .detail { width: 100%; max-height: none; border-left: 0; border-top: 1px solid #1b1b1b; }
       .code { max-height: 420px; }
     }
-    @media (max-width: 720px) 
+    @media (max-width: 720px) {
       .intro h1 { font-size: 1.6rem; }
     }
   
