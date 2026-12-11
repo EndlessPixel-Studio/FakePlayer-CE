@@ -39,5 +39,9 @@ public class Release {
 
     /** 字节数 */
     private long size;
+
+    /** GitHub 记录的下载次数 */
+    @SerializedName("download_count")
+    private long downloadCount;
   }
 }

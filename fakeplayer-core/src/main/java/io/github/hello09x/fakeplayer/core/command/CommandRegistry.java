@@ -635,6 +635,12 @@ public class CommandRegistry {
                         command("check")
                             .withShortDescription("fakeplayer.command.update.check.description")
                             .executes(updateCommand::check),
+                        command("downloads")
+                            .withShortDescription("fakeplayer.command.update.downloads.description")
+                            .executes(updateCommand::downloads),
+                        command("changelog")
+                            .withShortDescription("fakeplayer.command.update.changelog.description")
+                            .executes(updateCommand::changelog),
                         command("config")
                             .withShortDescription("fakeplayer.command.update.config.description")
                             .executes(updateCommand::config)),

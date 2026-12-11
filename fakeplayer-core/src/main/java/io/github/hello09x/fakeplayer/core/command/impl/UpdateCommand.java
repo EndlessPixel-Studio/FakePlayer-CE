@@ -1,5 +1,6 @@
 package io.github.hello09x.fakeplayer.core.command.impl;
 
+import static net.kyori.adventure.text.Component.empty;
 import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.Component.translatable;
 import static net.kyori.adventure.text.format.NamedTextColor.GRAY;
@@ -7,6 +8,7 @@ import static net.kyori.adventure.text.format.NamedTextColor.RED;
 
 import com.google.inject.Singleton;
 import dev.jorel.commandapi.executors.CommandArguments;
+import io.github.endlesspixel.fakeplayer.core.aichat.MarkdownRenderer;
 import io.github.endlesspixel.fakeplayer.core.config.ConfigUpdater;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.i18n.LangUtils;
@@ -59,11 +61,116 @@ public class UpdateCommand extends AbstractCommand {
                   translatable(
                       "fakeplayer.command.update.check.download", GRAY, text(result.url())));
             }
-          } catch (Throwable e) {
+          } catch (Exception e) {
             LangUtils.send(
                 sender,
                 translatable(
                     "fakeplayer.command.update.check.failed",
+                    RED,
+                    text(String.valueOf(e.getMessage()))));
+          }
+        });
+  }
+
+  /** 一次最多显示的更新日志行数, 防止长 release 刷屏 */
+  private static final int MAX_CHANGELOG_LINES = 40;
+
+  /** 查看最新版本各个附件的下载次数和总计 */
+  public void downloads(@NotNull CommandSender sender, @NotNull CommandArguments args) {
+    LangUtils.send(sender, translatable("fakeplayer.command.update.downloads.checking", GRAY));
+
+    CompletableFuture.runAsync(
+        () -> {
+          try {
+            var release = this.checker().getLastRelease();
+            var assets = release.getAssets();
+            if (assets == null || assets.isEmpty()) {
+              LangUtils.send(
+                  sender, translatable("fakeplayer.command.update.downloads.empty", GRAY));
+              return;
+            }
+
+            var version = UpdateChecker.stripTagPrefix(release.getTagName());
+            LangUtils.send(
+                sender,
+                translatable(
+                    "fakeplayer.command.update.downloads.header",
+                    GRAY,
+                    text(version == null ? "" : version)));
+            for (var asset : assets) {
+              if (asset.getName() == null) {
+                continue;
+              }
+              LangUtils.send(
+                  sender,
+                  translatable(
+                      "fakeplayer.command.update.downloads.item",
+                      GRAY,
+                      text(asset.getName()),
+                      text(asset.getDownloadCount())));
+            }
+            LangUtils.send(
+                sender,
+                translatable(
+                    "fakeplayer.command.update.downloads.total",
+                    GRAY,
+                    text(UpdateChecker.totalDownloads(release))));
+          } catch (Exception e) {
+            LangUtils.send(
+                sender,
+                translatable(
+                    "fakeplayer.command.update.downloads.failed",
+                    RED,
+                    text(String.valueOf(e.getMessage()))));
+          }
+        });
+  }
+
+  /** 查看最新版本的更新日志, 用 Markdown 渲染器清理后逐行展示 */
+  public void changelog(@NotNull CommandSender sender, @NotNull CommandArguments args) {
+    LangUtils.send(sender, translatable("fakeplayer.command.update.changelog.checking", GRAY));
+
+    CompletableFuture.runAsync(
+        () -> {
+          try {
+            var release = this.checker().getLastRelease();
+            var version = UpdateChecker.stripTagPrefix(release.getTagName());
+            LangUtils.send(
+                sender,
+                translatable(
+                    "fakeplayer.command.update.changelog.header",
+                    GRAY,
+                    text(version == null ? "" : version)));
+
+            var body = release.getBody();
+            if (body == null || body.isBlank()) {
+              LangUtils.send(
+                  sender, translatable("fakeplayer.command.update.changelog.empty", GRAY));
+              return;
+            }
+
+            var changelog = UpdateChecker.truncateChangelog(body, MAX_CHANGELOG_LINES);
+            var rendered = MarkdownRenderer.toComponent(changelog);
+            if (rendered.equals(empty())) {
+              LangUtils.send(
+                  sender, translatable("fakeplayer.command.update.changelog.empty", GRAY));
+              return;
+            }
+            LangUtils.send(sender, rendered);
+
+            if (release.getHtmlUrl() != null) {
+              LangUtils.send(
+                  sender,
+                  translatable(
+                      "fakeplayer.command.update.changelog.more",
+                      GRAY,
+                      text(release.getHtmlUrl())));
+            }
+          } catch (Exception e) {
+            LangUtils.send(
+                sender,
+                translatable(
+                    "fakeplayer.command.update.changelog.failed",
                     RED,
                     text(String.valueOf(e.getMessage()))));
           }
@@ -108,7 +215,7 @@ public class UpdateCommand extends AbstractCommand {
       if (result.changed()) {
         LangUtils.send(sender, translatable("fakeplayer.command.update.config.reload", GRAY));
       }
-    } catch (Throwable e) {
+    } catch (Exception e) {
       LangUtils.send(
           sender,
           translatable(
@@ -139,7 +246,7 @@ public class UpdateCommand extends AbstractCommand {
       if (!UpdateInstaller.isSupportedByServer()) {
         LangUtils.send(sender, translatable("fakeplayer.command.update.download.unsupported", RED));
       }
-    } catch (Throwable e) {
+    } catch (Exception e) {
       LangUtils.send(
           sender,
           translatable(

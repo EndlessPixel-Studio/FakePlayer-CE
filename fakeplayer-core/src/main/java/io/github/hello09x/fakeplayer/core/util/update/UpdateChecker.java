@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.Comparator;
 import java.util.Locale;
@@ -23,6 +24,16 @@ public class UpdateChecker {
 
   /** 查最新版本的请求超时 */
   private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(30);
+
+  /**
+   * 发布信息缓存有效期。
+   *
+   * <p>命令层与定时检查各自 new 一个 checker, 共享这份缓存可避免短时间内重复打 GitHub API。
+   */
+  private static final Duration RELEASE_CACHE_TTL = Duration.ofMinutes(5);
+
+  private static final ReleaseCache releaseCache =
+      new ReleaseCache(Clock.systemUTC(), RELEASE_CACHE_TTL);
 
   private static final Gson gson = new Gson();
 
@@ -114,6 +125,37 @@ public class UpdateChecker {
   }
 
   /**
+   * 统计一次发布中所有附件的下载次数总和。
+   *
+   * @param release 发布信息
+   * @return 下载次数总和, 没有附件时为 {@code 0}
+   */
+  public static long totalDownloads(@NotNull Release release) {
+    var assets = release.getAssets();
+    if (assets == null) {
+      return 0;
+    }
+    return assets.stream().mapToLong(Release.Asset::getDownloadCount).sum();
+  }
+
+  /**
+   * 截断更新日志到指定行数, 供渲染器整段一次处理。
+   *
+   * <p>不能逐行调用渲染器: 代码块围栏、跨行链接等结构会被拆散, 行内的加粗/斜体状态也会在换行处丢失。
+   *
+   * @param body release body
+   * @param maxLines 最多保留的行数
+   * @return 截断后的文本
+   */
+  public static @NotNull String truncateChangelog(@NotNull String body, int maxLines) {
+    var lines = body.split("\\R", -1);
+    if (lines.length <= maxLines) {
+      return body;
+    }
+    return String.join("\n", java.util.Arrays.copyOf(lines, maxLines));
+  }
+
+  /**
    * 去掉 tag 上可能存在的 {@code v} 前缀
    *
    * @param tag tag, 例如 {@code v1.2.3} 或 {@code fp.build16}
@@ -136,6 +178,13 @@ public class UpdateChecker {
    * @throws IOException 网络或解析失败
    */
   public @NotNull Release getLastRelease() throws IOException {
+    // key 带上 ignoreSslErrors, 避免不同配置的实例互相串缓存
+    var key = this.author + "/" + this.repository + "/" + this.ignoreSslErrors;
+    return releaseCache.get(key, this::fetchLastRelease);
+  }
+
+  /** 缓存未命中时真正去 GitHub 拉一次发布信息。 */
+  private @NotNull Release fetchLastRelease() throws IOException {
     var url =
         new URL(
             String.format(
