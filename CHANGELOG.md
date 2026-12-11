@@ -12,6 +12,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 ## fp.build25 - (Not published | 未发布)
 
 ### English
+- **Support for Minecraft 26.4.** A new full `fakeplayer-v26_4` module carries the 26.x NMS implementation onto 26.4, built against the Paper 26.4 dev bundle.
 - **Help text now follows the configured language.** Message bundles were loaded with the English base last, overwriting every translation; they are now loaded base, language, then locale-specific.
 - **Force rename no longer steals another fake player's identity.** The occupied name binding is released before the new name is assigned, so the renamed fake cannot reuse its UUID or migrate over its player data.
 - **MySQL unique-index creation no longer hides real errors (CE PR #192, not upstream SNBT #192).** Only "index already exists" (error 1061) is ignored; missing tables, bad columns and connection failures now surface.
@@ -27,6 +28,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **Warn when the HTTP admin API is exposed without a host allowlist.** Starting with `host: 0.0.0.0` / `::` and an empty `allowed-hosts` now logs a clear warning.
 
 ### 中文
+- **支持 Minecraft 26.4。** 新增完整 NMS 模块 `fakeplayer-v26_4`，适配 26.4 的 API 变更；基于 Paper 26.4 dev bundle 构建。
 - **帮助文本现在按配置语言显示。** 消息包原先最后才加载英文基础包，覆盖了所有翻译；现在按基础包、语言包、地区包的顺序加载。
 - **强制重命名不再冒用另一个假人的身份。** 分配新名称前会释放占用者的名称绑定，避免改名后的假人复用其 UUID 并迁移覆盖其玩家数据。
 - **MySQL 创建唯一索引不再吞掉真实错误（本仓 PR #192，非上游 SNBT #192）。** 只忽略「索引已存在」（错误码 1061）；表不存在、列名错误和连接失败现在都会抛出。

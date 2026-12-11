@@ -35,6 +35,7 @@ listOf(
     "fakeplayer-v26_1_2",
     "fakeplayer-v26_2",
     "fakeplayer-v26_3",
+    "fakeplayer-v26_4",
 ).forEach {
     include(":$it")
     project(":$it").projectDir = file("versions/$it")

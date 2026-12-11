@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/EndlessPixel-Studio/FakePlayer-CE/actions/workflows/ci.yml/badge.svg)](https://github.com/EndlessPixel-Studio/FakePlayer-CE/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/EndlessPixel-Studio/FakePlayer-CE)](LICENSE)
-[![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1%20~%2026.3-5fbb47)](https://github.com/EndlessPixel-Studio/FakePlayer-CE)
+[![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1%20~%2026.4-5fbb47)](https://github.com/EndlessPixel-Studio/FakePlayer-CE)
 [![Hangar](https://img.shields.io/badge/Hangar-FakePlayer--CE-1f7ae0)](https://hangar.papermc.io/EndlessPixel/FakePlayer-CE)
 [![Website](https://img.shields.io/badge/Website-fpce.endlesspixel.cn-1f7ae0)](https://fpce.endlesspixel.cn)
 [![Built with JDK 25](https://img.shields.io/badge/Built%20with-JDK%2025-ED8B00?logo=openjdk&logoColor=white)](https://www.java.com)
@@ -18,7 +18,7 @@
 
 ---
 
-> **FakePlayer CE** 是 [FakePlayer](https://github.com/tanyaofei/minecraft-fakeplayer) 的社区维护分支：受 [Carpet-Mod](https://github.com/gnembon/fabric-carpet) 启发，在服务端生成对服务器完全透明的假人玩家，并用 Gradle 多模块架构做到 **Minecraft `1.20.1` ~ `26.3` 单一 Jar 兼容**。
+> **FakePlayer CE** 是 [FakePlayer](https://github.com/tanyaofei/minecraft-fakeplayer) 的社区维护分支：受 [Carpet-Mod](https://github.com/gnembon/fabric-carpet) 启发，在服务端生成对服务器完全透明的假人玩家，并用 Gradle 多模块架构做到 **Minecraft `1.20.1` ~ `26.4` 单一 Jar 兼容**。
 
 ⭐ 如果你喜欢 FakePlayer CE，给它点个 Star 吧！这对项目的成长非常有帮助。
 
@@ -65,7 +65,7 @@
 - 支持原版与插件指令管控（传送、封禁、背包编辑等）
 - 完整操控假人行为：移动、跳跃、攻击、挖矿等，支持周期性自动化
 - 每位玩家拥有独立的个性化默认配置模板
-- **单 Jar 多版本**：一个 Jar 覆盖 `1.20.1 ~ 26.3`，NMS 代码按版本隔离
+- **单 Jar 多版本**：一个 Jar 覆盖 `1.20.1 ~ 26.4`，NMS 代码按版本隔离
 - **HTTP 管理接口**：远程查询状态、生成 / 移除假人，控制动作、朝向、背包与命令
 - **登录插件兼容**：AuthMe / CatSeedLogin / LibreLogin 免配置免登录
 

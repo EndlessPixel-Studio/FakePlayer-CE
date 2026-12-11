@@ -8,7 +8,7 @@ English | [简体中文](README_zh.md) | [繁體中文](README_zh_TW.md) | [日�
 
 [![CI](https://github.com/EndlessPixel-Studio/FakePlayer-CE/actions/workflows/ci.yml/badge.svg)](https://github.com/EndlessPixel-Studio/FakePlayer-CE/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/EndlessPixel-Studio/FakePlayer-CE)](LICENSE)
-[![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1%20~%2026.3-5fbb47)](https://github.com/EndlessPixel-Studio/FakePlayer-CE)
+[![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1%20~%2026.4-5fbb47)](https://github.com/EndlessPixel-Studio/FakePlayer-CE)
 [![Hangar](https://img.shields.io/badge/Hangar-FakePlayer--CE-1f7ae0)](https://hangar.papermc.io/EndlessPixel/FakePlayer-CE)
 [![Website](https://img.shields.io/badge/Website-fpce.endlesspixel.cn-1f7ae0)](https://fpce.endlesspixel.cn)
 [![Built with JDK 25](https://img.shields.io/badge/Built%20with-JDK%2025-ED8B00?logo=openjdk&logoColor=white)](https://www.java.com)
@@ -18,7 +18,7 @@ English | [简体中文](README_zh.md) | [繁體中文](README_zh_TW.md) | [日�
 
 ---
 
-> **FakePlayer CE** is a community-maintained fork of [FakePlayer](https://github.com/tanyaofei/minecraft-fakeplayer): a server-side plugin inspired by [Carpet-Mod](https://github.com/gnembon/fabric-carpet) that spawns fake players indistinguishable from real ones, rebuilt with Gradle multi-module architecture for **single-jar compatibility from Minecraft `1.20.1` to `26.3`**.
+> **FakePlayer CE** is a community-maintained fork of [FakePlayer](https://github.com/tanyaofei/minecraft-fakeplayer): a server-side plugin inspired by [Carpet-Mod](https://github.com/gnembon/fabric-carpet) that spawns fake players indistinguishable from real ones, rebuilt with Gradle multi-module architecture for **single-jar compatibility from Minecraft `1.20.1` to `26.4`**.
 
 ⭐ If you like FakePlayer CE, please give it a star — it really helps the project grow.
 
@@ -65,7 +65,7 @@ English | [简体中文](README_zh.md) | [繁體中文](README_zh_TW.md) | [日�
 - Fully compatible with vanilla and plugin commands (teleport, ban, inventory editing, ...)
 - Complete action control: movement, jumping, attacking, mining, with periodic automation
 - Per-player personalized default configuration profiles
-- **Single jar, many versions**: one jar covers `1.20.1 ~ 26.3`, with NMS code isolated per version
+- **Single jar, many versions**: one jar covers `1.20.1 ~ 26.4`, with NMS code isolated per version
 - **HTTP Admin API**: query state, spawn / remove fake players and drive actions, rotation, inventory and commands remotely
 - **Login plugin compatibility**: AuthMe / CatSeedLogin / LibreLogin need no configuration
 
