@@ -36,7 +36,8 @@ jobs:
           cp README.md README_zh.md README_zh_TW.md README_ja.md CHANGELOG.md dist/
           cp -R docs/. dist/docs/
           cp .github/assets/logo.png dist/.github/assets/
-          printf '%s\n' '<!doctype html>' '<html lang="zh-CN"><head><meta charset="utf-8">' '<meta http-equiv="refresh" content="0;url=website/">' '<link rel="canonical" href="website/">' '<title>FakePlayer CE</title></head>' '<body><a href="website/">正在跳转到 FakePlayer CE 文档站…</a></body></html>' > dist/index.html
+          cp website/CNAME dist/CNAME
+          printf '%s\n' '<!doctype html>' '<html lang="zh-CN"><head><meta charset="utf-8">' '<meta http-equiv="refresh" content="0;url=website/">' '<link rel="canonical" href="https://fpce.endlesspixel.cn/website/">' '<title>FakePlayer CE</title></head>' '<body><a href="website/">正在跳转到 FakePlayer CE 文档站…</a></body></html>' > dist/index.html
           touch dist/.nojekyll
 
       - name: Setup Pages
