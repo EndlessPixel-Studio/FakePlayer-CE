@@ -147,6 +147,7 @@
 ## HTTP 管理介面
 
 選用的 HTTP 介面（預設關閉），用於 Web 面板與自動化腳本。
+完整端點說明見 [website/api.html](website/api.html)。
 
 ```yaml
 http-admin:

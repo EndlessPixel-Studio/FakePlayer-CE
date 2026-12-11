@@ -113,6 +113,24 @@ footer a:hover {
   color: #cfe0ff;
 }
 
+/* View Transitions：同源跨页淡入（Chrome 126+ MPA，其他浏览器自动忽略） */
+@view-transition {
+  navigation: auto;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.18s;
+  animation-timing-function: ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
 @media (max-width: 820px) {
   .nav-links {
     gap: 0.8rem;

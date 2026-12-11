@@ -1,0 +1,1047 @@
+/* HTTP API 文档页：左导航 / 中间文档 / 右侧 TOC */
+
+body[data-page='api'] {
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(125, 158, 255, 0.10), transparent 60%),
+    var(--bg);
+}
+
+.api-shell {
+  position: relative;
+  z-index: 1;
+  max-width: 1440px;
+  margin: 1.5rem auto 0;
+  padding: 0 1.25rem;
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 190px;
+  gap: 2rem;
+  align-items: start;
+}
+
+/* ---------- 左栏 ---------- */
+
+.api-sidebar {
+  position: sticky;
+  top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.api-sidebar input[type='search'] {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(14, 20, 34, 0.8);
+  color: var(--text);
+  font-size: 0.82rem;
+  outline: none;
+}
+
+.api-sidebar input[type='search']:focus {
+  border-color: rgba(125, 158, 255, 0.5);
+}
+
+.sidebar-nav {
+  max-height: calc(100vh - 6rem);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding-right: 0.25rem;
+}
+
+.nav-group {
+  margin: 0.9rem 0 0.25rem;
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.nav-group:first-child {
+  margin-top: 0.2rem;
+}
+
+.side-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.45rem;
+  border-radius: 7px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  border-left: 2px solid transparent;
+}
+
+.side-item:hover {
+  color: var(--text);
+  background: rgba(125, 158, 255, 0.08);
+}
+
+.side-item.active {
+  color: var(--text);
+  background: rgba(125, 158, 255, 0.12);
+  border-left-color: var(--blue);
+}
+
+.side-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- 方法徽章 ---------- */
+
+.method-badge {
+  flex: none;
+  padding: 0.05rem 0.4rem;
+  border-radius: 5px;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #9be7a4;
+  background: rgba(126, 231, 135, 0.12);
+  border: 1px solid rgba(126, 231, 135, 0.3);
+}
+
+.method-badge.post {
+  color: #f0c67e;
+  background: rgba(240, 198, 126, 0.12);
+  border-color: rgba(240, 198, 126, 0.3);
+}
+
+/* ---------- 中栏 ---------- */
+
+.api-main {
+  min-width: 0;
+}
+
+.api-hero {
+  padding: 1.6rem 0 1.2rem;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 1.2rem;
+  scroll-margin-top: 1rem;
+}
+
+.api-kicker {
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--blue);
+  margin-bottom: 0.3rem;
+}
+
+.api-hero h1 {
+  font-size: 1.7rem;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.6rem;
+}
+
+.api-lead {
+  color: var(--muted);
+  font-size: 0.88rem;
+  max-width: 640px;
+}
+
+.hero-stats {
+  display: flex;
+  gap: 1.6rem;
+  margin-top: 1rem;
+}
+
+.hero-stats div {
+  display: flex;
+  flex-direction: column;
+}
+
+.hero-stats b {
+  font-size: 1.05rem;
+  color: var(--text);
+}
+
+.hero-stats span {
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.overview-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.85rem 1rem;
+  margin-bottom: 0.9rem;
+  backdrop-filter: blur(8px);
+  scroll-margin-top: 1rem;
+}
+
+.overview-card h2 {
+  font-size: 0.9rem;
+  margin-bottom: 0.4rem;
+}
+
+.overview-card p,
+.overview-card li {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.overview-card code {
+  color: var(--text);
+}
+
+.overview-list {
+  margin: 0.3rem 0 0 1.1rem;
+}
+
+.muted {
+  margin-top: 0.6rem;
+  font-size: 0.78rem;
+  color: #6f84aa;
+}
+
+.resp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.8rem;
+  margin-top: 0.7rem;
+}
+
+/* ---------- 端点分组与卡片 ---------- */
+
+.ep-section {
+  scroll-margin-top: 1rem;
+}
+
+.group-title {
+  font-size: 1.15rem;
+  margin: 1.6rem 0 0.7rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.ep-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  margin-bottom: 0.7rem;
+  backdrop-filter: blur(8px);
+  scroll-margin-top: 1rem;
+  overflow: hidden;
+}
+
+.ep-card[open] {
+  border-color: rgba(125, 158, 255, 0.35);
+}
+
+.ep-card summary {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.7rem 1rem;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.ep-card summary::-webkit-details-marker {
+  display: none;
+}
+
+.ep-card summary:hover {
+  background: rgba(125, 158, 255, 0.06);
+}
+
+.ep-path {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.84rem;
+  color: var(--text);
+}
+
+.ep-name {
+  color: var(--muted);
+  font-size: 0.8rem;
+  margin-left: auto;
+}
+
+.ep-arrow {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.ep-card[open] .ep-arrow {
+  transform: rotate(45deg);
+}
+
+.ep-body {
+  padding: 0.4rem 1.1rem 1.1rem;
+  border-top: 1px solid var(--line);
+}
+
+.ep-group {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 0.84rem;
+  color: var(--muted);
+  margin: 0.7rem 0 0.9rem;
+}
+
+.ep-tag {
+  flex: none;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 650;
+  color: var(--blue);
+  background: rgba(125, 158, 255, 0.12);
+  border: 1px solid rgba(125, 158, 255, 0.3);
+}
+
+.ep-body h4 {
+  font-size: 0.86rem;
+  margin: 0.9rem 0 0.45rem;
+  color: var(--text);
+}
+
+.no-params {
+  font-size: 0.76rem;
+  color: var(--muted);
+  margin: 0.1rem 0 0.2rem;
+}
+
+/* ---------- 试试看请求栏 ---------- */
+
+.try-wrap {
+  margin-bottom: 0.9rem;
+}
+
+.try-bar {
+  display: flex;
+  align-items: stretch;
+  background: rgba(8, 12, 22, 0.85);
+  border: 1px solid rgba(110, 150, 255, 0.18);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.try-bar .method-badge {
+  align-self: center;
+  margin: 0 0.65rem;
+}
+
+.try-seg {
+  display: flex;
+  align-items: stretch;
+  flex: 1;
+  min-width: 0;
+  border-left: 1px solid var(--line);
+}
+
+.try-seg > * {
+  border-right: 1px solid var(--line);
+}
+
+.try-seg > *:last-child {
+  border-right: none;
+}
+
+.try-bar .try-base {
+  flex: 1 1 180px;
+  min-width: 120px;
+  padding: 0.34rem 0.6rem;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.74rem;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  outline: none;
+}
+
+.try-bar .try-base:focus {
+  color: var(--text);
+  background: rgba(125, 158, 255, 0.06);
+}
+
+.try-bar .try-path {
+  display: flex;
+  align-items: center;
+  padding: 0 0.65rem;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.78rem;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.try-field {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.try-field > span {
+  flex: none;
+  padding-left: 0.55rem;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.68rem;
+  color: var(--blue);
+}
+
+.try-bar .try-input {
+  width: 9.5rem;
+  padding: 0.34rem 0.5rem 0.34rem 0.4rem;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.72rem;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  outline: none;
+}
+
+.try-bar .try-token {
+  width: 9rem;
+  padding: 0.34rem 0.6rem;
+  font-size: 0.72rem;
+  color: var(--text);
+  background: transparent;
+  border: none;
+  outline: none;
+}
+
+.try-bar .try-input:focus,
+.try-bar .try-token:focus,
+.try-bar .try-base:focus {
+  background: rgba(125, 158, 255, 0.06);
+}
+
+.try-send,
+.try-cancel {
+  padding: 0 0.85rem;
+  font-size: 0.74rem;
+  border-radius: 0;
+  cursor: pointer;
+  align-self: stretch;
+}
+
+.try-send {
+  color: #10160f;
+  background: var(--green);
+  border: none;
+  border-left: 1px solid rgba(126, 231, 135, 0.6);
+  font-weight: 600;
+}
+
+.try-send:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.try-cancel {
+  color: var(--muted);
+  background: rgba(18, 26, 44, 0.9);
+  border: none;
+  border-left: 1px solid var(--line);
+}
+
+.try-cancel:hover {
+  color: var(--text);
+}
+
+.try-result {
+  margin: 0.4rem 0 0;
+  padding: 0.55rem 0.7rem;
+  background: rgba(8, 12, 22, 0.85);
+  border: 1px solid rgba(110, 150, 255, 0.12);
+  border-radius: 8px;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.74rem;
+  line-height: 1.5;
+  color: #c9d6f2;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+/* ---------- 响应头与错误折叠 ---------- */
+
+.resp-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.4rem;
+}
+
+.resp-code {
+  flex: none;
+  padding: 0.08rem 0.45rem;
+  border-radius: 5px;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.resp-block.ok .resp-code {
+  color: #9be7a4;
+  background: rgba(126, 231, 135, 0.12);
+  border: 1px solid rgba(126, 231, 135, 0.3);
+}
+
+.resp-block.err .resp-code {
+  color: #ff8f8f;
+  background: rgba(255, 110, 110, 0.12);
+  border: 1px solid rgba(255, 110, 110, 0.3);
+}
+
+.resp-title {
+  font-size: 0.8rem;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.resp-lang {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-left: auto;
+  font-size: 0.7rem;
+  color: var(--muted);
+}
+
+.resp-head .copy-btn {
+  position: static;
+}
+
+.err-panel {
+  border: 1px solid rgba(255, 110, 110, 0.28);
+  border-radius: 10px;
+  background: rgba(12, 18, 32, 0.4);
+  overflow: hidden;
+}
+
+.err-panel summary {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.5rem 0.7rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.err-panel summary::-webkit-details-marker {
+  display: none;
+}
+
+.err-panel summary:hover {
+  background: rgba(255, 110, 110, 0.06);
+}
+
+.err-panel .ep-arrow {
+  margin-left: auto;
+}
+
+.err-body {
+  padding: 0 0.7rem 0.7rem;
+}
+
+.err-body .resp-block {
+  margin-bottom: 0.6rem;
+}
+
+.err-body .resp-block:last-child {
+  margin-bottom: 0;
+}
+
+/* ---------- 参数表 ---------- */
+
+.api-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.api-table th,
+.api-table td {
+  text-align: left;
+  padding: 0.28rem 0.5rem;
+  border-bottom: 1px solid rgba(110, 150, 255, 0.1);
+}
+
+.api-table th {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.7rem;
+}
+
+.api-table td code {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  color: var(--blue);
+  font-size: 0.78rem;
+}
+
+.api-table td:last-child {
+  color: var(--muted);
+}
+
+/* ---------- 响应块 ---------- */
+
+.resp-block {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.55rem 0.7rem;
+  margin-bottom: 0.55rem;
+  background: rgba(12, 18, 32, 0.55);
+}
+
+.resp-block.ok {
+  border-color: rgba(126, 231, 135, 0.28);
+}
+
+.resp-block.err {
+  border-color: rgba(255, 110, 110, 0.28);
+}
+
+.resp-block.shared {
+  border-style: dashed;
+}
+
+.resp-block h3,
+.resp-block h5 {
+  font-size: 0.8rem;
+  margin-bottom: 0.35rem;
+}
+
+.resp-block.ok h3,
+.resp-block.ok h5 {
+  color: var(--green);
+}
+
+.resp-block.err h3,
+.resp-block.err h5 {
+  color: #ff8f8f;
+}
+
+.resp-note {
+  font-size: 0.76rem;
+  color: var(--muted);
+  margin-bottom: 0.4rem;
+}
+
+/* ---------- 代码块 ---------- */
+
+.code-wrap {
+  position: relative;
+  background: rgba(8, 12, 22, 0.85);
+  border: 1px solid rgba(110, 150, 255, 0.12);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.code-wrap pre {
+  padding: 0.7rem 0.9rem;
+  overflow-x: auto;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.76rem;
+  line-height: 1.55;
+  color: #c9d6f2;
+  scrollbar-width: thin;
+}
+
+.copy-btn {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  padding: 0.15rem 0.5rem;
+  font-size: 0.66rem;
+  color: var(--muted);
+  background: rgba(18, 26, 44, 0.9);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0.85;
+}
+
+.copy-btn:hover {
+  color: var(--text);
+  opacity: 1;
+}
+
+.copy-btn.copied {
+  color: var(--green);
+  border-color: rgba(126, 231, 135, 0.4);
+}
+
+/* ---------- 多语言示例 ---------- */
+
+.lang-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.lang-tab {
+  padding: 0.25rem 0.7rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+  background: rgba(14, 20, 34, 0.8);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.lang-tab:hover {
+  color: var(--text);
+}
+
+.lang-tab.active {
+  color: #fff;
+  background: rgba(125, 158, 255, 0.16);
+  border-color: rgba(125, 158, 255, 0.45);
+}
+
+.lang-panel {
+  display: none;
+  margin-top: 0.5rem;
+}
+
+.lang-panel.active {
+  display: block;
+}
+
+/* ---------- 右栏 TOC ---------- */
+
+.api-toc {
+  position: sticky;
+  top: 1rem;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  border-left: 1px solid var(--line);
+  padding-left: 1rem;
+}
+
+.toc-title {
+  font-size: 0.7rem;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.5rem;
+}
+
+.api-toc nav {
+  display: flex;
+  flex-direction: column;
+}
+
+.api-toc nav a {
+  font-size: 0.74rem;
+  color: var(--muted);
+  padding: 0.15rem 0;
+  border-left: 2px solid transparent;
+  padding-left: 0.5rem;
+  margin-left: -1rem;
+}
+
+.api-toc nav a:hover {
+  color: var(--text);
+}
+
+.api-toc nav a.active {
+  color: var(--blue);
+  border-left-color: var(--blue);
+}
+
+.api-toc nav a.toc-group {
+  margin-top: 0.55rem;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.api-toc nav a.toc-ep code {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.68rem;
+}
+
+/* ---------- TOC 元信息（相关） ---------- */
+
+.toc-meta {
+  margin-top: 1rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.toc-meta > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.toc-meta > div code {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.7rem;
+  color: var(--text);
+}
+
+.toc-meta .toc-copy {
+  margin-top: 0.45rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.6rem;
+  font-size: 0.7rem;
+  color: var(--muted);
+  background: rgba(14, 20, 34, 0.8);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  cursor: pointer;
+  justify-content: center;
+}
+
+.toc-meta .toc-copy:hover {
+  color: var(--text);
+}
+
+.toc-meta .toc-copy.copied {
+  color: var(--green);
+  border-color: rgba(126, 231, 135, 0.4);
+}
+
+/* ---------- 详情页头部 ---------- */
+
+.ep-header {
+  padding: 1.2rem 0 0.9rem;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 0.9rem;
+  scroll-margin-top: 1rem;
+}
+
+.ep-title-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.6rem;
+}
+
+.ep-title-row h1 {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-size: 1.4rem;
+}
+
+.method-badge.big {
+  font-size: 0.78rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 7px;
+}
+
+.ep-bigpath {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.page-copy {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.75rem;
+  color: var(--muted);
+  background: rgba(14, 20, 34, 0.8);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.page-copy:hover {
+  color: var(--text);
+  border-color: rgba(125, 158, 255, 0.4);
+}
+
+.page-copy.copied {
+  color: var(--green);
+  border-color: rgba(126, 231, 135, 0.4);
+}
+
+.ep-desc {
+  font-size: 0.9rem;
+  color: var(--text);
+  margin-bottom: 0.4rem;
+}
+
+.ep-url {
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+
+.ep-url code {
+  color: var(--blue);
+}
+
+.h2-ic {
+  display: inline-flex;
+  vertical-align: -2px;
+  margin-right: 0.45rem;
+  color: var(--blue);
+}
+
+/* ---------- 索引页端点列表 ---------- */
+
+.index-group {
+  margin-bottom: 1.2rem;
+}
+
+.index-group h3 {
+  font-size: 0.85rem;
+  margin-bottom: 0.4rem;
+  color: var(--text);
+}
+
+.index-group .count {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: var(--muted);
+  margin-left: 0.3rem;
+}
+
+.endpoint-link {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 0.82rem;
+}
+
+.endpoint-link code {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  color: var(--blue);
+  font-size: 0.8rem;
+}
+
+.endpoint-link .ep-label {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.endpoint-link:hover {
+  background: rgba(125, 158, 255, 0.08);
+  border-color: var(--line);
+}
+
+.endpoint-link.todo {
+  opacity: 0.45;
+}
+
+.endpoint-link.todo:hover {
+  background: none;
+  border-color: transparent;
+}
+
+.endpoint-link.todo::after {
+  content: '补齐中';
+  font-size: 0.64rem;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.05rem 0.4rem;
+}
+
+/* ---------- 上一页 / 下一页 ---------- */
+
+.ep-pager {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1.4rem 0 0.5rem;
+}
+
+.ep-pager a,
+.ep-pager span {
+  font-size: 0.82rem;
+  color: var(--muted);
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.ep-pager a:hover {
+  color: var(--text);
+  border-color: rgba(125, 158, 255, 0.4);
+}
+
+/* ---------- 侧栏返回索引 ---------- */
+
+.side-item.side-home {
+  color: var(--blue);
+  font-weight: 600;
+  margin-bottom: 0.2rem;
+}
+
+/* ---------- 响应式 ---------- */
+
+@media (max-width: 1240px) {
+  .api-shell {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+
+  .api-toc {
+    display: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .api-shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .api-sidebar {
+    position: static;
+  }
+
+  .try-bar {
+    flex-wrap: wrap;
+  }
+
+  .try-seg {
+    flex-wrap: wrap;
+    border-left: none;
+    width: 100%;
+  }
+
+  .try-send,
+  .try-cancel {
+    padding: 0.4rem 0.85rem;
+  }
+
+  .sidebar-nav {
+    max-height: 300px;
+  }
+
+  .ep-name {
+    display: none;
+  }
+}

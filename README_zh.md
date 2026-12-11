@@ -147,6 +147,7 @@
 ## HTTP 管理接口
 
 可选的 HTTP 接口（默认关闭），用于 Web 面板与自动化脚本。
+完整端点说明见 [website/api.html](website/api.html)。
 
 ```yaml
 http-admin:

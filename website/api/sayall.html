@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="../assets/logo.png">
+  <title>GET /sayall · FakePlayer CE HTTP API</title>
+  <meta name="description" content="FakePlayer CE HTTP 接口 GET /sayall：让全部假人发送同一条聊天消息。">
+  <link rel="stylesheet" href="../assets/css/common.css">
+  <link rel="stylesheet" href="../assets/css/api.css">
+</head>
+
+<body data-page="api" data-endpoint="sayall.html">
+  <div id="site-nav"></div>
+
+  <div class="api-shell">
+    <aside class="api-sidebar">
+      <input id="endpointFilter" type="search" placeholder="搜索端点 / 路径…" autocomplete="off">
+      <nav id="apiSidebarNav" class="sidebar-nav" aria-label="端点导航"></nav>
+    </aside>
+
+    <main class="api-main ep-page">
+      <header class="ep-header" id="overview" data-toc="概述">
+        <p class="api-kicker">管理</p>
+        <div class="ep-title-row">
+          <h1><span class="method-badge big">GET</span><code class="ep-bigpath">/sayall</code></h1>
+          <button type="button" class="page-copy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>复制本页链接</button>
+        </div>
+        <p class="ep-desc">让全部假人发送同一条聊天消息。</p>
+        <p class="ep-url">基础地址 <code>http://127.0.0.1:3253</code> · 鉴权 <code>Authorization: Bearer &lt;token&gt;</code></p>
+      </header>
+
+      <div class="try-wrap">
+        <div class="try-bar" id="tryBar" data-path="/sayall">
+          <span class="method-badge">GET</span>
+          <div class="try-seg">
+            <input class="try-base" value="http://127.0.0.1:3253" aria-label="基础地址">
+            <code class="try-path">/sayall</code>
+            <label class="try-field"><span>message</span><input class="try-input" data-param="message" value="hello" aria-label="message 参数"></label>
+            <label class="try-field"><span>token</span><input class="try-token" type="password" placeholder="&lt;token&gt;" aria-label="令牌"></label>
+          </div>
+          <button type="button" class="try-send">发送</button>
+          <button type="button" class="try-cancel">取消</button>
+        </div>
+        <pre class="try-result" hidden></pre>
+      </div>
+
+      <section class="overview-card" id="params" data-toc="请求参数">
+        <h2><svg class="h2-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>请求参数</h2>
+        <table class="api-table">
+          <thead><tr><th>名称</th><th>类型</th><th>属性</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>message</code></td><td>string</td><td>必需</td><td>聊天内容</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="overview-card" id="responses" data-toc="响应">
+        <h2><svg class="h2-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>响应</h2>
+        <div class="resp-block ok">
+          <div class="resp-head">
+            <span class="resp-code">200</span>
+            <span class="resp-title">请求成功</span>
+            <span class="resp-lang"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg>JSON</span>
+            <button type="button" class="copy-btn" aria-label="复制">复制</button>
+          </div>
+          <p class="resp-note">全部假人已发送消息，count 为发送数量。</p>
+          <div class="code-wrap"><pre>{
+  "status": "success",
+  "count": 3
+}</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
+        </div>
+        <details class="err-panel">
+          <summary><span class="resp-code">4xx / 5xx</span>错误响应<span class="ep-arrow" aria-hidden="true"></span></summary>
+          <div class="err-body">
+            <div class="resp-block err">
+              <h3>400 / 请求失败</h3>
+              <p class="resp-note">缺少 <code>message</code>。</p>
+              <div class="code-wrap"><pre>{
+  "status": "failure",
+  "msg": "Missing message."
+}</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
+            </div>
+            <div class="resp-block err">
+              <h3>401 / 未授权</h3>
+              <p class="resp-note">缺少或错误的 Bearer 令牌；连续失败 10 次会锁定来源 IP 60 秒。</p>
+              <div class="code-wrap"><pre>{
+  "status": "failure",
+  "msg": "Unauthorized."
+}</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
+            </div>
+            <div class="resp-block err">
+              <h3>429 / 限流或锁定</h3>
+              <p class="resp-note">超过请求频率限制，或处于鉴权失败锁定期。</p>
+              <div class="code-wrap"><pre>{
+  "status": "failure",
+  "msg": "Too many requests."
+}</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
+            </div>
+            <div class="resp-block err">
+              <h3>500 / 内部异常</h3>
+              <p class="resp-note">服务端发生未预期异常，详情见服务器日志。</p>
+              <div class="code-wrap"><pre>{
+  "status": "failure",
+  "msg": "Internal error."
+}</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section class="overview-card lang-switch" id="examples" data-toc="请求示例">
+        <h2><svg class="h2-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9l3 3-3 3"/><path d="M13 15h3"/><path d="M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>请求示例</h2>
+        <div class="lang-tabs">
+          <button type="button" class="lang-tab active" data-lang="0">cURL</button>
+          <button type="button" class="lang-tab" data-lang="1">Python</button>
+          <button type="button" class="lang-tab" data-lang="2">JavaScript</button>
+          <button type="button" class="lang-tab" data-lang="3">Java</button>
+        </div>
+        <div class="lang-panel active" data-lang="0">
+          <div class="code-wrap"><pre>curl -H "Authorization: Bearer &lt;token&gt;" \
+  "http://127.0.0.1:3253/sayall?message=hello"</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
+        </div>
+        <div class="lang-panel" data-lang="1">
+          <div class="code-wrap"><pre>import requests
+
+resp = requests.get(
+    "http://127.0.0.1:3253/sayall",
+    params={"message": "hello"},
+    headers={"Authorization": "Bearer &lt;token&gt;"},
+    timeout=10,
+)
+print(resp.json())</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
+        </div>
+        <div class="lang-panel" data-lang="2">
+          <div class="code-wrap"><pre>const resp = await fetch(
+  "http://127.0.0.1:3253/sayall?message=" + encodeURIComponent("hello"),
+  { headers: { Authorization: "Bearer &lt;token&gt;" } },
+);
+console.log(await resp.json());</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
+        </div>
+        <div class="lang-panel" data-lang="3">
+          <div class="code-wrap"><pre>import java.net.URI;
+import java.net.URLEncoder;
+import java.net.http.*;
+import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+Map&lt;String, String&gt; params = new LinkedHashMap&lt;&gt;();
+params.put("message", "hello");
+String query = params.entrySet().stream()
+    .map(e -&gt; e.getKey() + "=" + URLEncoder.encode(e.getValue(), StandardCharsets.UTF_8))
+    .collect(Collectors.joining("&amp;"));
+
+HttpRequest request = HttpRequest.newBuilder()
+    .uri(URI.create("http://127.0.0.1:3253/sayall?" + query))
+    .header("Authorization", "Bearer &lt;token&gt;")
+    .build();
+
+HttpResponse&lt;String&gt; response = HttpClient.newHttpClient()
+    .send(request, HttpResponse.BodyHandlers.ofString());
+System.out.println(response.body());</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
+        </div>
+      </section>
+
+      <nav class="ep-pager" id="epPager" aria-label="上一页 / 下一页"></nav>
+    </main>
+
+    <aside class="api-toc" aria-label="本页目录">
+      <p class="toc-title">本页目录</p>
+      <nav id="apiTocNav"></nav>
+    </aside>
+  </div>
+
+  <footer id="site-footer"></footer>
+
+  <script src="../assets/js/nav.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/api-nav.js"></script>
+</body>
+
+</html>

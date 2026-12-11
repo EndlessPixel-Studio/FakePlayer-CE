@@ -147,6 +147,7 @@ Any command that takes a fake-player name also accepts `-a` to apply it to every
 ## HTTP Admin API
 
 Optional HTTP API (disabled by default) for web panels and automation.
+Full endpoint reference: [website/api.html](website/api.html).
 
 ```yaml
 http-admin:

@@ -6,6 +6,7 @@
     { id: 'home', label: '首页', href: 'index.html' },
     { id: 'install', label: '部署指南', href: 'install.html' },
     { id: 'config', label: 'config.yml', href: 'config.html' },
+    { id: 'api', label: 'API 文档', href: 'api.html' },
     { id: 'fqa', label: 'FAQ', href: 'fqa.html' },
     {
       id: 'hangar',

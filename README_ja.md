@@ -147,6 +147,7 @@
 ## HTTP 管理 API
 
 任意で有効化する HTTP API です（既定は無効）。Web パネルや自動化スクリプト向けです。
+全エンドポイントの説明は [website/api.html](website/api.html) を参照してください。
 
 ```yaml
 http-admin:

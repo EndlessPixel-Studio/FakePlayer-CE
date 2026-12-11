@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <title>HTTP API · FakePlayer CE</title>
+  <meta name="description" content="FakePlayer CE HTTP 管理接口文档索引：25 个端点、鉴权约定与安全建议。">
+  <link rel="stylesheet" href="assets/css/common.css">
+  <link rel="stylesheet" href="assets/css/api.css">
+</head>
+
+<body data-page="api">
+  <div id="site-nav"></div>
+
+  <div class="api-shell">
+    <aside class="api-sidebar">
+      <input id="endpointFilter" type="search" placeholder="搜索端点 / 路径…" autocomplete="off">
+      <nav id="apiSidebarNav" class="sidebar-nav" aria-label="端点导航"></nav>
+    </aside>
+
+    <main class="api-main">
+      <header class="api-hero" id="overview" data-toc="总览">
+        <p class="api-kicker">HTTP Admin API</p>
+        <h1>FakePlayer CE HTTP 接口</h1>
+        <p class="api-lead">
+          可选的 HTTP 管理接口（默认关闭），用于 Web 面板与自动化脚本。全部端点共享同一套鉴权、限流与错误约定，
+          参数一律通过 query string 传递，GET 与 POST 行为一致。共 25 个端点，点击进入各自详情页。
+        </p>
+        <div class="hero-stats">
+          <div><b>25</b><span>端点</span></div>
+          <div><b>6</b><span>分组</span></div>
+          <div><b>Bearer</b><span>鉴权</span></div>
+          <div><b>120/min</b><span>限流</span></div>
+        </div>
+      </header>
+
+      <section class="overview-card" id="endpoints" data-toc="端点列表">
+        <h2>端点列表</h2>
+
+        <div class="index-group">
+          <h3>查询 <span class="count">3</span></h3>
+          <a class="endpoint-link" href="api/list.html"><span class="method-badge">GET</span><code>/list</code><span class="ep-label">假人列表</span></a>
+          <a class="endpoint-link" href="api/status.html"><span class="method-badge">GET</span><code>/status</code><span class="ep-label">假人状态</span></a>
+          <a class="endpoint-link" href="api/info.html"><span class="method-badge">GET</span><code>/info</code><span class="ep-label">服务信息</span></a>
+        </div>
+
+        <div class="index-group">
+          <h3>生命周期 <span class="count">4</span></h3>
+          <a class="endpoint-link" href="api/spawn.html"><span class="method-badge">GET</span><code>/spawn</code><span class="ep-label">生成假人</span></a>
+          <a class="endpoint-link" href="api/kick.html"><span class="method-badge">GET</span><code>/kick</code><span class="ep-label">移除假人</span></a>
+          <a class="endpoint-link" href="api/kill.html"><span class="method-badge">GET</span><code>/kill</code><span class="ep-label">杀死假人</span></a>
+          <a class="endpoint-link" href="api/respawn.html"><span class="method-badge">GET</span><code>/respawn</code><span class="ep-label">重生假人</span></a>
+        </div>
+
+        <div class="index-group">
+          <h3>聊天 <span class="count">3</span></h3>
+          <a class="endpoint-link" href="api/say.html"><span class="method-badge">GET</span><code>/say</code><span class="ep-label">发送聊天</span></a>
+          <a class="endpoint-link" href="api/aichat.html"><span class="method-badge">GET</span><code>/aichat</code><span class="ep-label">AI 聊天</span></a>
+          <a class="endpoint-link" href="api/aichat-stop.html"><span class="method-badge">GET</span><code>/aichat/stop</code><span class="ep-label">停止 AI 聊天</span></a>
+        </div>
+
+        <div class="index-group">
+          <h3>动作 <span class="count">2</span></h3>
+          <a class="endpoint-link" href="api/action.html"><span class="method-badge">GET</span><code>/action</code><span class="ep-label">设置动作</span></a>
+          <a class="endpoint-link" href="api/stop.html"><span class="method-badge">GET</span><code>/stop</code><span class="ep-label">停止动作</span></a>
+        </div>
+
+        <div class="index-group">
+          <h3>移动 <span class="count">8</span></h3>
+          <a class="endpoint-link" href="api/teleport.html"><span class="method-badge">GET</span><code>/teleport</code><span class="ep-label">传送假人</span></a>
+          <a class="endpoint-link" href="api/look.html"><span class="method-badge">GET</span><code>/look</code><span class="ep-label">设置朝向</span></a>
+          <a class="endpoint-link" href="api/hold.html"><span class="method-badge">GET</span><code>/hold</code><span class="ep-label">切换主手</span></a>
+          <a class="endpoint-link" href="api/swap.html"><span class="method-badge">GET</span><code>/swap</code><span class="ep-label">主副手交换</span></a>
+          <a class="endpoint-link" href="api/goto.html"><span class="method-badge">GET</span><code>/goto</code><span class="ep-label">寻路移动</span></a>
+          <a class="endpoint-link" href="api/setping.html"><span class="method-badge">GET</span><code>/setping</code><span class="ep-label">设置延迟</span></a>
+          <a class="endpoint-link" href="api/sneak.html"><span class="method-badge">GET</span><code>/sneak</code><span class="ep-label">潜行</span></a>
+          <a class="endpoint-link" href="api/sprint.html"><span class="method-badge">GET</span><code>/sprint</code><span class="ep-label">疾跑</span></a>
+        </div>
+
+        <div class="index-group">
+          <h3>管理 <span class="count">5</span></h3>
+          <a class="endpoint-link" href="api/cmd.html"><span class="method-badge">GET</span><code>/cmd</code><span class="ep-label">执行命令</span></a>
+          <a class="endpoint-link" href="api/reload.html"><span class="method-badge">GET</span><code>/reload</code><span class="ep-label">重载配置</span></a>
+          <a class="endpoint-link" href="api/kickall.html"><span class="method-badge">GET</span><code>/kickall</code><span class="ep-label">移除全部假人</span></a>
+          <a class="endpoint-link" href="api/killall.html"><span class="method-badge">GET</span><code>/killall</code><span class="ep-label">杀死全部假人</span></a>
+          <a class="endpoint-link" href="api/sayall.html"><span class="method-badge">GET</span><code>/sayall</code><span class="ep-label">全员广播</span></a>
+        </div>
+      </section>
+
+      <section class="overview-card" id="auth" data-toc="启用与鉴权">
+        <h2>启用与鉴权</h2>
+        <p>接口默认关闭。在 <code>config.yml</code> 中启用后，令牌通过请求头 <code>Authorization: Bearer &lt;token&gt;</code> 传递：</p>
+        <div class="code-wrap"><pre>http-admin:
+  enabled: true
+  host: 127.0.0.1
+  port: 3253
+  token: "your-long-random-token"</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
+        <p>POST 始终可用；GET 受 <code>allow-get</code> 控制。鉴权连续失败 10 次会临时锁定来源 IP 60 秒，
+          每个 IP 每分钟默认最多 120 次请求。未知端点或被 <code>interface.*</code> 关闭的接口返回 <code>404</code>。</p>
+      </section>
+
+      <section class="overview-card" id="errors" data-toc="请求约定与错误码">
+        <h2>请求约定与错误码</h2>
+        <p>参数一律放在 query string 中，GET / POST 行为一致；URI 超过 4096 字节返回 <code>414</code>；
+          未知端点或被关闭的接口返回 <code>404</code>。每个端点详情页内含完整的 200 / 400 / 401 / 429 / 500 响应说明。</p>
+        <div class="status-grid">
+          <div><b>200</b> 成功</div>
+          <div><b>400</b> 参数错误</div>
+          <div><b>401</b> 未授权</div>
+          <div><b>403</b> 主机/来源不允许</div>
+          <div><b>404</b> 未知端点</div>
+          <div><b>405</b> 方法不允许</div>
+          <div><b>414</b> URI 过长</div>
+          <div><b>429</b> 限流或锁定</div>
+          <div><b>500</b> 内部异常</div>
+          <div><b>504</b> 生成/传送超时</div>
+        </div>
+      </section>
+
+      <section class="overview-card" id="security" data-toc="安全建议">
+        <h2>安全建议</h2>
+        <ul class="overview-list">
+          <li>保持 <code>host: 127.0.0.1</code>，远程访问放在反向代理后面。</li>
+          <li>设置足够长的随机 <code>token</code>，不要提交到公开仓库。</li>
+          <li>配置 <code>allowed-hosts</code> 与 <code>cors.allowed-origins</code> 缓解 DNS rebinding。</li>
+          <li><code>/cmd</code> 以假人身份执行命令，永远不要给假人 OP。</li>
+          <li>不需要远程执行时关闭 <code>interface.cmd</code> 与 <code>interface.batch</code>。</li>
+        </ul>
+      </section>
+    </main>
+
+    <aside class="api-toc" aria-label="本页目录">
+      <p class="toc-title">本页目录</p>
+      <nav id="apiTocNav"></nav>
+    </aside>
+  </div>
+
+  <footer id="site-footer"></footer>
+
+  <script src="assets/js/nav.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/api-nav.js"></script>
+</body>
+
+</html>
