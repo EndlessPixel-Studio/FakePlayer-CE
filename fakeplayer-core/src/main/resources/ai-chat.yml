@@ -5,6 +5,10 @@
 # Used by /fp aichat: let fake players generate chat lines through an
 # OpenAI-compatible endpoint. No MCP required.
 
+# DO NOT EDIT
+# 不要修改
+version: 1
+
 # 总开关
 # Master switch
 enabled: false

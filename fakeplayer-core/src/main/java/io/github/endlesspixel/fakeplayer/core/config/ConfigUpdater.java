@@ -52,22 +52,29 @@ public final class ConfigUpdater {
       @NotNull List<String> conflicts,
       @Nullable Path backup) {}
 
-  /**
-   * 补齐 config.yml 缺失项。
-   *
-   * @param plugin 提供 dataFolder 与 jar 内模板的插件实例
-   * @return 补齐结果
-   * @throws IOException 读写配置文件失败, 或 jar 内缺少模板, 或生成的内容不是合法 YAML
-   * @throws InvalidConfigurationException config.yml 或模板不是合法 YAML
-   */
+  /** 补齐 config.yml 缺失项。 */
   public static @NotNull Result update(@NotNull Plugin plugin)
       throws IOException, InvalidConfigurationException {
-    var target = new File(plugin.getDataFolder(), PluginConfig.CONFIG_FILE_NAME).toPath();
+    return update(plugin, PluginConfig.CONFIG_FILE_NAME);
+  }
+
+  /**
+   * 补齐指定 YAML 配置文件缺失项。
+   *
+   * @param plugin 提供 dataFolder 与 jar 内模板的插件实例
+   * @param fileName 配置文件名, 必须同时存在于数据目录与插件 jar 内
+   * @return 补齐结果
+   * @throws IOException 读写配置文件失败, 或 jar 内缺少模板, 或生成的内容不是合法 YAML
+   * @throws InvalidConfigurationException 用户配置或模板不是合法 YAML
+   */
+  public static @NotNull Result update(@NotNull Plugin plugin, @NotNull String fileName)
+      throws IOException, InvalidConfigurationException {
+    var target = new File(plugin.getDataFolder(), fileName).toPath();
     if (!Files.isRegularFile(target)) {
       return new Result(false, false, 0, List.of(), List.of(), null);
     }
 
-    var templateText = readTemplate(plugin);
+    var templateText = readTemplate(plugin, fileName);
     var userText = Files.readString(target, StandardCharsets.UTF_8);
     var template = load(templateText);
     var user = load(userText);
@@ -100,14 +107,15 @@ public final class ConfigUpdater {
 
     var updated = replaceVersion(userText, templateVersion);
     if (!added.isEmpty()) {
-      updated = insert(userText, updated, templateText, added, templateVersion);
+      updated = insert(userText, updated, templateText, added, templateVersion, fileName);
     }
 
     // 安全网: 生成的内容必须仍是合法 YAML, 且每个待补的键都真的出现了, 否则一个字都不写
     var check = load(updated);
     for (var path : added) {
       if (!check.contains(path)) {
-        throw new IOException("Generated config.yml does not contain '" + path + "', aborted");
+        throw new IOException(
+            "Generated " + fileName + " does not contain '" + path + "', aborted");
       }
     }
 
@@ -115,10 +123,11 @@ public final class ConfigUpdater {
     return new Result(true, true, templateVersion, added, conflicts, backup);
   }
 
-  private static @NotNull String readTemplate(@NotNull Plugin plugin) throws IOException {
-    try (var in = plugin.getResource(PluginConfig.CONFIG_FILE_NAME)) {
+  private static @NotNull String readTemplate(@NotNull Plugin plugin, @NotNull String fileName)
+      throws IOException {
+    try (var in = plugin.getResource(fileName)) {
       if (in == null) {
-        throw new IOException("Missing " + PluginConfig.CONFIG_FILE_NAME + " in the plugin jar");
+        throw new IOException("Missing " + fileName + " in the plugin jar");
       }
       return new String(in.readAllBytes(), StandardCharsets.UTF_8);
     }
@@ -193,7 +202,8 @@ public final class ConfigUpdater {
       @NotNull String withVersion,
       @NotNull String templateText,
       @NotNull List<String> added,
-      int version)
+      int version,
+      @NotNull String fileName)
       throws IOException {
     var separator = lineSeparatorOf(userText);
     var lines = new ArrayList<>(List.of(withVersion.split("\r?\n", -1)));
@@ -216,7 +226,8 @@ public final class ConfigUpdater {
       var parentLine = findKeyLine(lines, parent);
       var templateParentLine = templateKeyLine(templateLines, parent);
       if (parentLine < 0 || templateParentLine < 0) {
-        throw new IOException("Cannot locate the section of '" + path + "' in config.yml, aborted");
+        throw new IOException(
+            "Cannot locate the section of '" + path + "' in " + fileName + ", aborted");
       }
       var delta = indentOf(lines.get(parentLine)) - indentOf(templateLines.get(templateParentLine));
       var reindented = new ArrayList<String>();
@@ -242,21 +253,22 @@ public final class ConfigUpdater {
       }
       builder
           .append(separator)
-          .append(header(version, separator))
+          .append(header(version, separator, fileName))
           .append(String.join(separator, appended));
     }
     return builder.toString();
   }
 
   /** 说明区块的换行符必须跟着目标文件走, 否则在 LF 文件里混进 CRLF, 编辑器会显示成空行或 ^M */
-  private static @NotNull String header(int version, @NotNull String separator) {
+  private static @NotNull String header(
+      int version, @NotNull String separator, @NotNull String fileName) {
     return String.join(
             separator,
             "# ----------------------------------------------------------------------",
-            "# Options below were appended by /fp update config (template v" + version + "),",
+            "# Options below were appended by the config updater (template v" + version + "),",
             "# existing options and comments above are left untouched.",
-            "# 以下配置项由 /fp update config 自动补齐 (模板 v" + version + "),",
-            "# 上方的既有配置与注释均未被改动。",
+            "# 以下配置项由配置升级逻辑自动补齐 (模板 v" + version + "),",
+            "# 上方的既有配置与注释均未被改动。 (" + fileName + ")",
             "# ----------------------------------------------------------------------")
         + separator;
   }

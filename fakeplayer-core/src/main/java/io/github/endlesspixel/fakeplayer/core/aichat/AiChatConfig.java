@@ -2,6 +2,7 @@ package io.github.endlesspixel.fakeplayer.core.aichat;
 
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import io.github.endlesspixel.fakeplayer.core.config.ConfigUpdater;
 import io.github.hello09x.fakeplayer.core.Main;
 import java.io.File;
 import java.io.IOException;
@@ -15,6 +16,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import lombok.Getter;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -36,6 +38,8 @@ public class AiChatConfig {
       你是 Minecraft 服务器中的一名玩家, 名字是 {name}。
       说话简短、自然、口语化, 每次只说一到两句话, 不要使用括号描述动作, 不要提到自己是 AI。
       """;
+
+  private int version;
 
   private boolean enabled;
 
@@ -110,7 +114,24 @@ public class AiChatConfig {
       }
     }
 
+    try {
+      var result = ConfigUpdater.update(Main.getInstance(), FILE_NAME);
+      if (result.changed()) {
+        log.info(
+            FILE_NAME
+                + " 已补齐 "
+                + result.added().size()
+                + " 项缺失配置并升级到模板 v"
+                + result.templateVersion()
+                + ", 原文件备份为 "
+                + (result.backup() == null ? "无" : result.backup().getFileName()));
+      }
+    } catch (IOException | InvalidConfigurationException e) {
+      log.warning("升级 " + FILE_NAME + " 失败: " + e.getMessage());
+    }
+
     var yaml = YamlConfiguration.loadConfiguration(file);
+    this.version = yaml.getInt("version", 0);
     this.enabled = yaml.getBoolean("enabled", false);
     this.api = trimTrailingSlash(yaml.getString("api", "https://api.openai.com/v1"));
     this.apiKey = yaml.getString("api-key", "");
