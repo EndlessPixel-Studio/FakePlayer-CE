@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/EndlessPixel-Studio/FakePlayer-CE/actions/workflows/ci.yml/badge.svg)](https://github.com/EndlessPixel-Studio/FakePlayer-CE/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/EndlessPixel-Studio/FakePlayer-CE)](LICENSE)
-[![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1%20~%2026.3-5fbb47)](https://github.com/EndlessPixel-Studio/FakePlayer-CE)
+[![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1%20~%2026.4-5fbb47)](https://github.com/EndlessPixel-Studio/FakePlayer-CE)
 [![Hangar](https://img.shields.io/badge/Hangar-FakePlayer--CE-1f7ae0)](https://hangar.papermc.io/EndlessPixel/FakePlayer-CE)
 [![Built with JDK 25](https://img.shields.io/badge/Built%20with-JDK%2025-ED8B00?logo=openjdk&logoColor=white)](https://www.java.com)
 [![Platforms](https://img.shields.io/badge/Platforms-Paper%20%7C%20Spigot%20%7C%20Purpur-2d2d2d)](https://github.com/EndlessPixel-Studio/FakePlayer-CE)
@@ -17,7 +17,7 @@
 
 ---
 
-> **FakePlayer CE** は [FakePlayer](https://github.com/tanyaofei/minecraft-fakeplayer) のコミュニティメンテナンス版です。[Carpet-Mod](https://github.com/gnembon/fabric-carpet) に着想を得たサーバーサイドプラグインで、サーバーから見て実プレイヤーと区別できない偽プレイヤーを生成します。Gradle のマルチモジュール構成により **Minecraft `1.20.1` 〜 `26.3` を単一 Jar でカバー**します。
+> **FakePlayer CE** は [FakePlayer](https://github.com/tanyaofei/minecraft-fakeplayer) のコミュニティメンテナンス版です。[Carpet-Mod](https://github.com/gnembon/fabric-carpet) に着想を得たサーバーサイドプラグインで、サーバーから見て実プレイヤーと区別できない偽プレイヤーを生成します。Gradle のマルチモジュール構成により **Minecraft `1.20.1` 〜 `26.4` を単一 Jar でカバー**します。
 
 ⭐ FakePlayer CE が気に入ったら、ぜひ Star をお願いします。プロジェクトの成長に大きく役立ちます。
 
@@ -64,7 +64,7 @@
 - バニラおよびプラグインのコマンドと完全互換（テレポート、BAN、インベントリ編集など）
 - 移動・ジャンプ・攻撃・採掘など動作を完全に操作でき、周期的な自動化にも対応
 - プレイヤーごとに個別の既定設定プロファイルを保存
-- **単一 Jar で多数のバージョンに対応**：1 つの Jar で `1.20.1 ~ 26.3` をカバーし、NMS コードはバージョンごとに分離
+- **単一 Jar で多数のバージョンに対応**：1 つの Jar で `1.20.1 ~ 26.4` をカバーし、NMS コードはバージョンごとに分離
 - **HTTP 管理 API**：状態の取得、偽プレイヤーの生成・削除、動作・向き・インベントリ・コマンドの遠隔操作
 - **ログインプラグイン互換**：AuthMe / CatSeedLogin / LibreLogin は設定不要
 
