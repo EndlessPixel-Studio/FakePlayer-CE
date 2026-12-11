@@ -55,7 +55,7 @@ English | [简体中文](README_zh.md) | [繁體中文](README_zh_TW.md) | [日�
 
 1. Install [CommandAPI](https://commandapi.jorel.dev) into `plugins/`
 2. Put `fakeplayer-fp.buildX.jar` into `plugins/`
-3. Start the server once, then rename `config.tmpl.yml` to `config.yml`
+3. Start the server once — `config.yml` is generated automatically
 4. Run `/fp spawn`
 
 ## Features
@@ -81,7 +81,7 @@ English | [简体中文](README_zh.md) | [繁體中文](README_zh_TW.md) | [日�
 
 ## Config File
 
-On first launch only a template `config.tmpl.yml` is generated; rename it to `config.yml` to activate it. See the [sample config](fakeplayer-core/src/main/resources/config.yml).
+On first launch `config.yml` is generated automatically; edit that file directly. Missing keys added in later builds are appended with a `.bak` backup. See the [sample config](fakeplayer-core/src/main/resources/config.yml).
 
 **Per-permission spawn limits:** set entries under `spawn-limit` (for example `vip: 10`) and grant `fakeplayer.spawn.limit.vip`. OPs are not limited.
 
@@ -125,12 +125,16 @@ Any command that takes a fake-player name also accepts `-a` to apply it to every
 | /fp expme | fakeplayer.command.expme |
 | /fp attack / mine / use / jump | fakeplayer.command.attack / .mine / .use / .jump |
 | /fp stop / turn / look / move | fakeplayer.command.stop / .turn / .look / .move |
-| /fp tick on|off | fakeplayer.command.tick |
+| /fp tick on\|off | fakeplayer.command.tick |
 | /fp goto / gotostop / ride | fakeplayer.command.goto / .goto / .ride |
 | /fp sneak / sprint / swap / hold | fakeplayer.command.sneak / .sprint / .swap / .hold |
 | /fp cmd / say / aichat | fakeplayer.command.cmd / .say / .aichat |
 | /fp password / changepassword | fakeplayer.command.password / .changepassword |
-| /fp reload / update / version / lang | OP / OP / - / - |
+| /fp rename | fakeplayer.command.rename |
+| /fp action once\|continuous\|interval\|stop <name> <fake> | fakeplayer.command.action |
+| /fp reload / reload-translation / migrate-db / sysinfo / debug | OP |
+| /fp update [check\|config] | OP |
+| /fp version / lang | - |
 
 ```text
 /fp spawnjson {"name":"Bot_1","world":"world","x":0,"y":64,"z":0,"lifespan_seconds":600}
@@ -196,7 +200,7 @@ Each command has its own permission node. Convenience groups are defined in `plu
 
 ## Placeholder Variables
 
-With PlaceholderAPI installed, use `%fakeplayer_total%`, `%fakeplayer_list%`, `%fakeplayer_isfake%` and player properties such as `%fakeplayer_name%`, `%fakeplayer_world%`, `%fakeplayer_health%`.
+With PlaceholderAPI installed (prefix `fakeplayer_`): `total` / `list_size`, `list`, `list_<index>_<attribute>`, `isfake` (any player), and fake-player attributes `name`, `uuid`, `creator` / `spawner`, `spawntime`, `world`, `x`, `y`, `z`, `health`, `food`, `level`, `gamemode`, `actions` and `actions_translated`. For example `%fakeplayer_list_0_name%` and `%fakeplayer_actions%`.
 
 ## Java API
 
@@ -211,15 +215,15 @@ if (FakeplayerAPI.isAvailable() && FakeplayerAPI.get().isFake(player)) {
 }
 ```
 
-`FakeplayerAPI.get()` returns the `FakeplayerApi` interface, which also offers `isFake(UUID)`, `get(name)`, `get(UUID)`, `getAll()`, `getCreator(Player)`, `getCreatorName(Player)`  and `getTextures(name)` (async). Always check `isAvailable()` first; when it returns `false`, `get()` returns `null`.
+`FakeplayerAPI.get()` returns the `FakeplayerApi` interface, which also offers `isFake(UUID)`, `get(name)`, `get(UUID)`, `getAll()`, `getCreator(Player)`, `getCreatorName(Player)`, `getTextures(name)` (async), `size()` and `getActionRegistry()`. Always check `isAvailable()` first; when it returns `false`, `get()` returns `null`.
 
 You can also listen to `FakeplayerPreparingEvent`, `FakeplayerConnectedEvent`, `FakeplayerSpawnedEvent`, `FakeplayerQuitEvent`, `FakeplayerQuitedEvent` and `FakeplayerInteractedEvent` in `io.github.hello09x.fakeplayer.api.event`. `FakeplayerPreparingEvent` is cancellable; cancelling it aborts that spawn.
-Custom actions can be registered with `FakeplayerAPI.get().getActionRegistry().register(name, translationKey, factory)`; the factory receives the fake player, `ActionSetting` and the NMS bridge and should return an `ActionTicker` (wrap a plain `Action` in `SimpleActionTicker`). Run them with `/fp action once|continuous|interval|stop <name> <fake>` or `FakeplayerApi#executeAction(fake, name, setting)`.
+Custom actions can be registered with `FakeplayerAPI.get().getActionRegistry().register(name, factory)` (or `register(name, translationKey, factory)`); the factory receives the fake player, `ActionSetting` and the NMS bridge and should return an `ActionTicker` (wrap a plain `Action` in `SimpleActionTicker`). Run them with `/fp action once|continuous|interval|stop <name> <fake>` or `FakeplayerApi#executeAction(fake, name, setting)`.
 
 
 ## Custom Translation
 
-Built-in locales: `en`, `zh`, `zh_tw`, `zh_hk`, `ja`. Switch with `i18n.locale` in `config.yml` and `/fp reload`, or per player with `/fp lang <code>`.
+Built-in locales: `en`, `zh` / `zh_cn`, `zh_tw`, `zh_hk`, `ja` (`zh_cn` is an alias of `zh`). Switch with `i18n.locale` in `config.yml` and `/fp reload`, or per player with `/fp lang <code>` (case and `-` are ignored).
 
 ## Login plugin compatibility & chat events
 

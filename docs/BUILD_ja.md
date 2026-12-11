@@ -23,7 +23,7 @@ fakeplayer-dist/build/libs/fakeplayer-fp.buildX.jar
 
 ## 仕組み
 
-各バージョンモジュール（例：`fakeplayer-v1_21_6`）は `paperweight.paperDevBundle()` で対応する Paper dev bundle を宣言します。プラグインは以下を自動で行います。
+各バージョンモジュール（例：`fakeplayer-v1_21_10` や `fakeplayer-v26_3`）は `paperweight.paperDevBundle()` で対応する Paper dev bundle を宣言します。現在は `1.20.1 ~ 26.3` をカバーしています。プラグインは以下を自動で行います。
 
 1. 適切な Paper サーバー Jar をダウンロード
 2. NMS クラスをリマップ・難読化解除

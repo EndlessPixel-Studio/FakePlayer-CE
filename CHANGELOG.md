@@ -14,18 +14,28 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 ### English
 - **Help text now follows the configured language.** Message bundles were loaded with the English base last, overwriting every translation; they are now loaded base, language, then locale-specific.
 - **Force rename no longer steals another fake player's identity.** The occupied name binding is released before the new name is assigned, so the renamed fake cannot reuse its UUID or migrate over its player data.
-- **MySQL unique-index creation no longer hides real errors.** Only "index already exists" (error 1061) is ignored; missing tables, bad columns and connection failures now surface.
+- **MySQL unique-index creation no longer hides real errors (CE PR #192, not upstream SNBT #192).** Only "index already exists" (error 1061) is ignored; missing tables, bad columns and connection failures now surface.
 - **Fixed rapid `/fp say once` messages being dropped on 26.x Paper forks.** Fake chat now fires `AsyncChatEvent` and broadcasts the rendered result directly instead of pushing every message through the NMS signed-chat chain; chat formatting plugins still apply.
 - **Added fake player lifecycle events for other plugins (#200).** `FakeplayerPreparingEvent` / `Connected` / `Spawned` / `Quit` / `Quited` / `Interacted` live in `io.github.hello09x.fakeplayer.api.event`; the preparing event is cancellable.
 - **Added an extensible action registry (#201).** Third-party plugins can register custom actions through `FakeplayerAPI.get().getActionRegistry()` and run them via `/fp action once|continuous|interval|stop <name> <fake>`, or through `FakeplayerApi#executeAction`. Built-in actions are registered into the same registry.
+- **Fixed built-in locale codes `zh_tw`, `zh_hk` and `zh_cn` (`#204`).** Resource lookup now maps locale codes to the correctly-cased `message_zh_TW.properties` / `message_zh_HK.properties`, and `zh_cn` works as an alias of `zh`. Locale parsing is case-insensitive and accepts `-`.
+- **Fixed reversed yaw in `/fp look at|me|entity` and automatic entity watching (`#205`).** Fake players now face the target instead of turning 180° away from it.
+- **Rejected non-compound SNBT before spawning (`#206`).** A trailing SNBT argument must be a compound; invalid input is reported before any fake player is created.
+- **Fixed auto-generated help descriptions being shown as command usage (`#207`).** The help command no longer mixes short descriptions into usage lines.
+- **Fixed Folia spawn and teleport thread safety (`#202`).** Fake player placement, preparing events and goto lookups now run on the owning region/entity thread; teleports use the region scheduler.
 
 ### 中文
 - **帮助文本现在按配置语言显示。** 消息包原先最后才加载英文基础包，覆盖了所有翻译；现在按基础包、语言包、地区包的顺序加载。
 - **强制重命名不再冒用另一个假人的身份。** 分配新名称前会释放占用者的名称绑定，避免改名后的假人复用其 UUID 并迁移覆盖其玩家数据。
-- **MySQL 创建唯一索引不再吞掉真实错误。** 只忽略「索引已存在」（错误码 1061）；表不存在、列名错误和连接失败现在都会抛出。
+- **MySQL 创建唯一索引不再吞掉真实错误（本仓 PR #192，非上游 SNBT #192）。** 只忽略「索引已存在」（错误码 1061）；表不存在、列名错误和连接失败现在都会抛出。
 - **修复 26.x Paper 分支上连续执行 `/fp say once` 丢消息的问题。** 假人聊天改为触发 `AsyncChatEvent` 后直接广播渲染结果，不再把每条消息都塞进 NMS 签名聊天链；聊天格式化插件仍然生效。
 - **新增供其他插件监听的假人生命周期事件（#200）。** `FakeplayerPreparingEvent` / `Connected` / `Spawned` / `Quit` / `Quited` / `Interacted` 位于 `io.github.hello09x.fakeplayer.api.event`；其中生成前置事件可取消。
-- **新增可扩展动作注册表（#201）。** 第三方插件可通过 `FakeplayerAPI.get().getActionRegistry()` 注册自定义动作，用 `/fp action <名称> once|continuous|interval|stop <假人>` 或 `FakeplayerApi#executeAction` 执行；内置动作也登记在同一注册表中。
+- **新增可扩展动作注册表（#201）。** 第三方插件可通过 `FakeplayerAPI.get().getActionRegistry()` 注册自定义动作，用 `/fp action once|continuous|interval|stop <名称> <假人>` 或 `FakeplayerApi#executeAction` 执行；内置动作也登记在同一注册表中。
+- **修复内置语言代码 `zh_tw` / `zh_hk` / `zh_cn` 无效（#204）。** 语言代码现在会映射到大小写正确的 `message_zh_TW.properties` / `message_zh_HK.properties`，`zh_cn` 作为 `zh` 的别名可用；语言代码不再区分大小写并接受 `-`。
+- **修复 `/fp look at|me|entity` 与自动看向实体时朝向反了 180°（#205）。** 假人现在会朝向目标，而不是背对目标。
+- **生成前拒绝非 compound 的 SNBT（#206）。** `/fp spawn` 末尾的 SNBT 必须是 compound，格式不合会在创建假人前报错。
+- **修复自动生成的帮助描述被当成命令用法显示（#207）。** 帮助命令不再把简短描述混入用法行。
+- **修复 Folia 下的生成与传送线程问题（#202）。** 假人放置、Preparing 事件与 goto 查询现在在所属区域/实体线程执行，传送改用区域调度器。
 
 ## fp.build24 - 2026-12-04
 

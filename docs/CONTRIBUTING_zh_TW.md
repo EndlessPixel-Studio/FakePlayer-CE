@@ -15,6 +15,7 @@
 ```
 fakeplayer-api     SPI 契約（NMSBridge、NMSEntity、NMSServerPlayer、Action……）
                    + 無 NMS 依賴的公共邏輯（api.util.Reflections、ConstantPool、AbstractActionTicker）
+                   + 對外生命週期事件（api.event）與動作登錄表（api.action）
 fakeplayer-core    平台層：指令、管理器、設定、HTTP 管理介面、監聽器
 versions/*         每個支援的 Minecraft 版本一個 Gradle 模組
 fakeplayer-dist    把所有東西打包成單一 fakeplayer-fp.buildN.jar
@@ -34,7 +35,7 @@ fakeplayer-dist    把所有東西打包成單一 fakeplayer-fp.buildN.jar
 
 - 需要 **JDK 25**（版本模組面向 Paper 26.x 的 class 檔）。
 - `./gradlew build` 會編譯全部模組，產物在 `fakeplayer-dist/build/libs/fakeplayer-fp.buildN.jar`。首次建置要下載 Paper dev bundle，需要網路。
-- 專案沒有單元測試，驗證方式是「全模組編譯通過 + 在真實伺服器上手動測試」。CI（`.github/workflows/ci.yml`）會對每次 push 與 PR 執行編譯。
+- 單元測試位於 `fakeplayer-api/src/test` 與 `fakeplayer-core/src/test`（JUnit 6 + Mockito），以 `./gradlew test` 執行。CI（`.github/workflows/ci.yml`）會在每次 push 與 PR 執行測試、全模組編譯與格式檢查；真實伺服器手動測試仍然有價值。
 - 本機 `test-server/` 目錄（已 git 忽略）適合手動測試：把建置好的 jar 與 CommandAPI 放進 `plugins/`。
 
 ## 慣例
@@ -65,8 +66,8 @@ fakeplayer-dist    把所有東西打包成單一 fakeplayer-fp.buildN.jar
 
 ### 設定
 
-- 改動 `fakeplayer-core/src/main/resources/config.yml` 時**必須把頂部 `version:` +1**，並在 CHANGELOG 提一句。
-- 新增使用者可見文案要補齊五份 `message/*.properties`（`en`、`zh`、`zh_TW`、`zh_HK`、`ja`），並依現有格式做 ASCII 轉義（`\uXXXX`）。
+- 改動 `fakeplayer-core/src/main/resources/config.yml` 的鍵或預設值時**必須把頂部 `version:` +1**，並在 CHANGELOG 提一句；僅修正註解措辭不需要。
+- 新增使用者可見文案要補齊五份 `message/*.properties`（`message.properties`、`message_zh.properties`、`message_zh_TW.properties`、`message_zh_HK.properties`、`message_ja.properties`），並依現有格式做 ASCII 轉義（`\uXXXX`）；語言代碼 `zh_cn` 是 `zh` 的別名，沒有獨立檔案。
 
 ### 文件
 
@@ -86,7 +87,7 @@ op 與主控台可以依名稱操作**任意**假人；一般玩家只能操作�
 
 ## 翻譯
 
-補充或改進譯文是很合適的第一個貢獻。內建語言為 `en`、`zh`、`zh_tw`、`zh_hk`、`ja`，檔案在 `fakeplayer-core/src/main/resources/message/`。若要新增語言：加檔案、在 `config.yml` 的 `i18n.locale` 註解裡登記、並更新四份 README 的語言列表。
+補充或改進譯文是很合適的第一個貢獻。內建語言代碼為 `en`、`zh` / `zh_cn`、`zh_tw`、`zh_hk`、`ja`（`zh_cn` 是 `zh` 的別名），檔案在 `fakeplayer-core/src/main/resources/message/`。若要新增語言：加檔案、在 `config.yml` 的 `i18n.locale` 註解裡登記、並更新四份 README 的語言列表。
 
 ## 行為準則
 

@@ -15,6 +15,7 @@
 ```
 fakeplayer-api     SPI 契约（NMSBridge、NMSEntity、NMSServerPlayer、Action……）
                    + 无 NMS 依赖的公共逻辑（api.util.Reflections、ConstantPool、AbstractActionTicker）
+                   + 对外生命周期事件（api.event）与动作注册表（api.action）
 fakeplayer-core    平台层：命令、管理器、配置、HTTP 管理接口、监听器
 versions/*         每个受支持的 Minecraft 版本一个 Gradle 模块
 fakeplayer-dist    把所有东西打包成单一 fakeplayer-fp.buildN.jar
@@ -34,7 +35,7 @@ fakeplayer-dist    把所有东西打包成单一 fakeplayer-fp.buildN.jar
 
 - 需要 **JDK 25**（版本模块面向 Paper 26.x 的 class 文件）。
 - `./gradlew build` 会编译全部模块，产物在 `fakeplayer-dist/build/libs/fakeplayer-fp.buildN.jar`。首次构建要下载 Paper dev bundle，需要联网。
-- 项目没有单元测试，验证方式是「全模块编译通过 + 在真实服务端手动测试」。CI（`.github/workflows/ci.yml`）会对每次 push 和 PR 跑编译。
+- 单元测试在 `fakeplayer-api/src/test` 与 `fakeplayer-core/src/test`（JUnit 6 + Mockito），用 `./gradlew test` 运行。CI（`.github/workflows/ci.yml`）会在每次 push 和 PR 跑测试、全模块编译与格式检查；真服手动测试仍然有价值。
 - 本地 `test-server/` 目录（已 git 忽略）适合手测：把构建好的 jar 和 CommandAPI 丢进 `plugins/`。
 
 ## 约定
@@ -65,8 +66,8 @@ fakeplayer-dist    把所有东西打包成单一 fakeplayer-fp.buildN.jar
 
 ### 配置
 
-- 改动 `fakeplayer-core/src/main/resources/config.yml` 时**必须把顶部 `version:` +1**，并在 CHANGELOG 提一句。
-- 新增用户可见文案要补全五份 `message/*.properties`（`en`、`zh`、`zh_TW`、`zh_HK`、`ja`），并按现有格式做 ASCII 转义（`\uXXXX`）。
+- 改动 `fakeplayer-core/src/main/resources/config.yml` 的键或默认值时**必须把顶部 `version:` +1**，并在 CHANGELOG 提一句；仅修正注释措辞不需要。
+- 新增用户可见文案要补全五份 `message/*.properties`（`message.properties`、`message_zh.properties`、`message_zh_TW.properties`、`message_zh_HK.properties`、`message_ja.properties`），并按现有格式做 ASCII 转义（`\uXXXX`）；语言代码 `zh_cn` 是 `zh` 的别名，没有独立文件。
 
 ### 文档
 
@@ -86,7 +87,7 @@ op 与控制台可以按名字操作**任意**假人；普通玩家只能操作�
 
 ## 翻译
 
-补充或改进译文是很合适的第一个贡献。内置语言为 `en`、`zh`、`zh_tw`、`zh_hk`、`ja`，文件在 `fakeplayer-core/src/main/resources/message/`。若要新增语言：加文件、在 `config.yml` 的 `i18n.locale` 注释里登记、并更新四份 README 的语言列表。
+补充或改进译文是很合适的第一个贡献。内置语言代码为 `en`、`zh` / `zh_cn`、`zh_tw`、`zh_hk`、`ja`（`zh_cn` 是 `zh` 的别名），文件在 `fakeplayer-core/src/main/resources/message/`。若要新增语言：加文件、在 `config.yml` 的 `i18n.locale` 注释里登记、并更新四份 README 的语言列表。
 
 ## 行为准则
 

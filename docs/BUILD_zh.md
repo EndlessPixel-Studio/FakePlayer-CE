@@ -23,7 +23,7 @@ fakeplayer-dist/build/libs/fakeplayer-fp.buildX.jar
 
 ## 工作原理
 
-每个版本模块（如 `fakeplayer-v1_21_6`）通过 `paperweight.paperDevBundle()` 声明所需的 Paper dev bundle，
+每个版本模块（如 `fakeplayer-v1_21_10` 或 `fakeplayer-v26_3`）通过 `paperweight.paperDevBundle()` 声明所需的 Paper dev bundle，当前覆盖 `1.20.1 ~ 26.3`，
 插件会自动完成：
 
 1. 下载对应版本的 Paper 服务端 jar

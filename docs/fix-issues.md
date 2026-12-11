@@ -1,4 +1,17 @@
-# FakePlayer-CE 修复的Issues和合并的PRs/commits记录 来自其他仓库，不包含本仓库
+# FakePlayer-CE 修复的 Issues / 合并的 PRs / commits 记录（其他仓库与本仓库）
+
+## 本仓库（EndlessPixel-Studio/FakePlayer-CE）
+
+- [Issue #198](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/198) 性能热点跟踪 — OPEN，部分项已完成（见 issue 勾选状态）
+- [Issue #200](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/200) 假人生命周期事件 API — CLOSED，build25 已实现
+- [Issue #201](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/201) 可扩展 ActionRegistry — CLOSED，build25 已实现
+- [PR #202](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/202) Folia 生成/传送线程修复 — MERGED，build25
+- [PR #204](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/204) i18n 语言代码/资源名修复 — MERGED，build25
+- [PR #205](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/205) LookUtils 朝向修复 — MERGED，build25
+- [PR #206](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/206) SNBT compound 校验 — MERGED，build25
+- [PR #207](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/207) 帮助描述不再当成用法 — MERGED，build25
+- [PR #208](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/208) 自动打标幂等 — MERGED，仅 CI
+
 
 ## 排查结论 / Investigation notes
 
@@ -23,10 +36,9 @@
 - [tanyaofei/minecraft-fakeplayer Issue #135](https://github.com/tanyaofei/minecraft-fakeplayer/issues/135)
 - [tanyaofei/minecraft-fakeplayer Issue #137](https://github.com/tanyaofei/minecraft-fakeplayer/issues/137)
 - [tanyaofei/minecraft-fakeplayer Issue #138](https://github.com/tanyaofei/minecraft-fakeplayer/issues/138)
-- [tanyaofei/minecraft-fakeplayer Issue #139](https://github.com/tanyaofei/minecraft-fakeplayer/issues/139)
+- [tanyaofei/minecraft-fakeplayer Issue #139](https://github.com/tanyaofei/minecraft-fakeplayer/issues/139) — build24 已实现只读 Java API
 - [tanyaofei/minecraft-fakeplayer Issue #150](https://github.com/tanyaofei/minecraft-fakeplayer/issues/150)
 - [tanyaofei/minecraft-fakeplayer Issue #162](https://github.com/tanyaofei/minecraft-fakeplayer/issues/162)
-- [tanyaofei/minecraft-fakeplayer Issue #169](https://github.com/tanyaofei/minecraft-fakeplayer/issues/169)
 - [tanyaofei/minecraft-fakeplayer Issue #169](https://github.com/tanyaofei/minecraft-fakeplayer/issues/169)
 - [tanyaofei/minecraft-fakeplayer Issue #172](https://github.com/tanyaofei/minecraft-fakeplayer/issues/172)
 - [tanyaofei/minecraft-fakeplayer Issue #177](https://github.com/tanyaofei/minecraft-fakeplayer/issues/177)
@@ -36,7 +48,7 @@
 - [tanyaofei/minecraft-fakeplayer Issue #186](https://github.com/tanyaofei/minecraft-fakeplayer/issues/186)
 - [tanyaofei/minecraft-fakeplayer Issue #187](https://github.com/tanyaofei/minecraft-fakeplayer/issues/187)
 - [tanyaofei/minecraft-fakeplayer Issue #189](https://github.com/tanyaofei/minecraft-fakeplayer/issues/189)
-- [tanyaofei/minecraft-fakeplayer Issue #192](https://github.com/tanyaofei/minecraft-fakeplayer/issues/192)
+- [tanyaofei/minecraft-fakeplayer Issue #192](https://github.com/tanyaofei/minecraft-fakeplayer/issues/192) — build24 已实现 `/fp spawn` 带 SNBT
 - [tanyaofei/minecraft-fakeplayer PR #190](https://github.com/tanyaofei/minecraft-fakeplayer/pull/190)
 - [tanyaofei/minecraft-fakeplayer Issue #193](https://github.com/tanyaofei/minecraft-fakeplayer/issues/193)
 - [tanyaofei/minecraft-fakeplayer Issue #195](https://github.com/tanyaofei/minecraft-fakeplayer/issues/195)
@@ -44,8 +56,6 @@
 - [tanyaofei/minecraft-fakeplayer Issue #197](https://github.com/tanyaofei/minecraft-fakeplayer/issues/197)
 - [tanyaofei/minecraft-fakeplayer Issue #198](https://github.com/tanyaofei/minecraft-fakeplayer/issues/198)
 - [tanyaofei/minecraft-fakeplayer Issue #199](https://github.com/tanyaofei/minecraft-fakeplayer/issues/199)
-- [tanyaofei/minecraft-fakeplayer Issue #200](https://github.com/tanyaofei/minecraft-fakeplayer/issues/200)
-- [tanyaofei/minecraft-fakeplayer Issue #201](https://github.com/tanyaofei/minecraft-fakeplayer/issues/201)
 - [tanyaofei/minecraft-fakeplayer Issue #202](https://github.com/tanyaofei/minecraft-fakeplayer/issues/202)
 - [tanyaofei/minecraft-fakeplayer Issue #203](https://github.com/tanyaofei/minecraft-fakeplayer/issues/203)
 - [tanyaofei/minecraft-fakeplayer Issue #144](https://github.com/tanyaofei/minecraft-fakeplayer/issues/144)

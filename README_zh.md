@@ -55,7 +55,7 @@
 
 1. 安装 [CommandAPI](https://commandapi.jorel.dev) 到 `plugins/`
 2. 把 `fakeplayer-fp.buildX.jar` 放进 `plugins/`
-3. 启动服务器一次，把 `config.tmpl.yml` 重命名为 `config.yml`
+3. 启动服务器一次，插件会自动生成 `config.yml`
 4. 执行 `/fp spawn`
 
 ## 功能特性
@@ -81,7 +81,7 @@
 
 ## 配置文件说明
 
-首次加载只生成模板 `config.tmpl.yml`，需手动改名为 `config.yml` 后生效。示例见 [config.yml](fakeplayer-core/src/main/resources/config.yml)。
+首次启动会自动生成 `config.yml`，直接编辑即可；后续版本新增的配置项会在启动/重载时自动补齐，并保留 `.bak` 备份。示例见 [config.yml](fakeplayer-core/src/main/resources/config.yml)。
 
 **按权限设置假人上限**：在 `spawn-limit` 下配置如 `vip: 10`，并给玩家 `fakeplayer.spawn.limit.vip` 权限；命中多个权限时取最大值，OP 不受限。
 
@@ -125,12 +125,16 @@
 | /fp expme | fakeplayer.command.expme |
 | /fp attack / mine / use / jump | fakeplayer.command.attack / .mine / .use / .jump |
 | /fp stop / turn / look / move | fakeplayer.command.stop / .turn / .look / .move |
-| /fp tick on|off | fakeplayer.command.tick |
+| /fp tick on\|off | fakeplayer.command.tick |
 | /fp goto / gotostop / ride | fakeplayer.command.goto / .goto / .ride |
 | /fp sneak / sprint / swap / hold | fakeplayer.command.sneak / .sprint / .swap / .hold |
 | /fp cmd / say / aichat | fakeplayer.command.cmd / .say / .aichat |
 | /fp password / changepassword | fakeplayer.command.password / .changepassword |
-| /fp reload / update / version / lang | OP / OP / - / - |
+| /fp rename | fakeplayer.command.rename |
+| /fp action once\|continuous\|interval\|stop <名称> <假人> | fakeplayer.command.action |
+| /fp reload / reload-translation / migrate-db / sysinfo / debug | OP |
+| /fp update [check\|config] | OP |
+| /fp version / lang | - |
 
 ```text
 /fp spawnjson {"name":"Bot_1","world":"world","x":0,"y":64,"z":0,"lifespan_seconds":600}
@@ -196,7 +200,7 @@ http-admin:
 
 ## 占位符变量
 
-安装 PlaceholderAPI 后可使用 `%fakeplayer_total%`、`%fakeplayer_list%`、`%fakeplayer_isfake%`，以及 `%fakeplayer_name%`、`%fakeplayer_world%`、`%fakeplayer_health%` 等假人属性。
+安装 PlaceholderAPI 后可使用（前缀 `fakeplayer_`）：`total` / `list_size`、`list`、`list_<下标>_<属性>`、`isfake`（任意玩家），以及假人属性 `name`、`uuid`、`creator` / `spawner`、`spawntime`、`world`、`x`、`y`、`z`、`health`、`food`、`level`、`gamemode`、`actions`、`actions_translated`。例如 `%fakeplayer_list_0_name%`、`%fakeplayer_actions%`。
 
 ## Java API
 
@@ -211,15 +215,15 @@ if (FakeplayerAPI.isAvailable() && FakeplayerAPI.get().isFake(player)) {
 }
 ```
 
-`FakeplayerAPI.get()` 返回 `FakeplayerApi` 接口，还提供 `isFake(UUID)`、`get(name)`、`get(UUID)`、`getAll()`、`getCreator(Player)`、`getCreatorName(Player)` 、`getTextures(name)`（异步）。使用前务必先判断 `isAvailable()`；返回 `false` 时 `get()` 为 `null`。
+`FakeplayerAPI.get()` 返回 `FakeplayerApi` 接口，还提供 `isFake(UUID)`、`get(name)`、`get(UUID)`、`getAll()`、`getCreator(Player)`、`getCreatorName(Player)`、`getTextures(name)`（异步）、`size()` 与 `getActionRegistry()`。使用前务必先判断 `isAvailable()`；返回 `false` 时 `get()` 为 `null`。
 
 还可以监听 `io.github.hello09x.fakeplayer.api.event` 包下的 `FakeplayerPreparingEvent`、`FakeplayerConnectedEvent`、`FakeplayerSpawnedEvent`、`FakeplayerQuitEvent`、`FakeplayerQuitedEvent` 和 `FakeplayerInteractedEvent`。其中 `FakeplayerPreparingEvent` 可取消，取消后本次生成会被放弃。
-自定义动作用 `FakeplayerAPI.get().getActionRegistry().register(name, translationKey, factory)` 注册；工厂接收假人、`ActionSetting` 和 NMS 桥接，返回 `ActionTicker`（普通 `Action` 可用 `SimpleActionTicker` 包装）。通过 `/fp action once|continuous|interval|stop <名称> <假人>` 或 `FakeplayerApi#executeAction(fake, name, setting)` 执行。
+自定义动作用 `FakeplayerAPI.get().getActionRegistry().register(name, factory)`（或 `register(name, translationKey, factory)`）注册；工厂接收假人、`ActionSetting` 和 NMS 桥接，返回 `ActionTicker`（普通 `Action` 可用 `SimpleActionTicker` 包装）。通过 `/fp action once|continuous|interval|stop <名称> <假人>` 或 `FakeplayerApi#executeAction(fake, name, setting)` 执行。
 
 
 ## 自定义本地化翻译
 
-内置 `en` / `zh` / `zh_tw` / `zh_hk` / `ja`。改 `config.yml` 的 `i18n.locale` 后 `/fp reload`；玩家可用 `/fp lang <代码>` 单独覆盖。
+内置 `en`、`zh` / `zh_cn`、`zh_tw`、`zh_hk`、`ja`（`zh_cn` 是 `zh` 的别名）。改 `config.yml` 的 `i18n.locale` 后 `/fp reload`；玩家可用 `/fp lang <代码>` 单独覆盖（忽略大小写和 `-`）。
 
 ## 登录插件兼容与聊天事件
 

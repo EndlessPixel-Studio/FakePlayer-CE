@@ -19,6 +19,7 @@ you a round of review comments.
 ```
 fakeplayer-api     SPI contracts (NMSBridge, NMSEntity, NMSServerPlayer, Action…)
                    + NMS-free shared logic (api.util.Reflections, ConstantPool, AbstractActionTicker)
+                   + public lifecycle events (api.event) and action registry (api.action)
 fakeplayer-core    platform layer: commands, managers, config, HTTP admin API, listeners
 versions/*         one Gradle module per supported Minecraft version
 fakeplayer-dist    packages everything into a single fakeplayer-fp.buildN.jar
@@ -46,8 +47,9 @@ are handled inside the version modules.
 - **JDK 25** is required (the version modules target Paper 26.x class files).
 - `./gradlew build` compiles every module and produces `fakeplayer-dist/build/libs/fakeplayer-fp.buildN.jar`.
   The first build downloads Paper dev bundles, so it needs network access.
-- There is no unit-test suite; verification is a full multi-module compile plus manual testing on
-  a real server. CI (`.github/workflows/ci.yml`) runs the compile for every push and pull request.
+- Unit tests live in `fakeplayer-api/src/test` and `fakeplayer-core/src/test` (JUnit 6 + Mockito).
+  Run `./gradlew test`; CI (`.github/workflows/ci.yml`) runs tests, the full multi-module compile
+  and spotless checks on every push and pull request. Manual testing on a real server is still useful.
 - A local `test-server/` directory (git-ignored) is handy for manual checks — drop the built jar
   and CommandAPI into `plugins/`.
 
@@ -85,10 +87,13 @@ are handled inside the version modules.
 
 ### Configuration
 
-- Any change to `fakeplayer-core/src/main/resources/config.yml` **bumps the `version:` number** at
-  the top of the file and gets a CHANGELOG line.
+- Any change to keys or defaults in `fakeplayer-core/src/main/resources/config.yml` **bumps the
+  `version:` number** at the top of the file and gets a CHANGELOG line. Comment-only wording fixes
+  do not need a bump.
 - New user-visible messages must be added to all five `message/*.properties` files
-  (`en`, `zh`, `zh_TW`, `zh_HK`, `ja`), ASCII-escaped (`\uXXXX`) like the existing entries.
+  (`message.properties`, `message_zh.properties`, `message_zh_TW.properties`,
+  `message_zh_HK.properties`, `message_ja.properties`), ASCII-escaped (`\uXXXX`).
+  Locale code `zh_cn` is an alias of `zh` and has no separate file.
 
 ### Documentation
 
@@ -114,8 +119,8 @@ follow this rule (`sender.isOp() ? manager.get(name) : manager.get(sender, name)
 
 ## Translations
 
-Adding or improving a translation is a great first contribution. The built-in locales are `en`,
-`zh`, `zh_tw`, `zh_hk` and `ja`; message files live in
+Adding or improving a translation is a great first contribution. The built-in locales are `en`, `zh` / `zh_cn`, `zh_tw`, `zh_hk` and `ja` (`zh_cn` is an alias of
+`zh`); message files live in
 `fakeplayer-core/src/main/resources/message/`. If you want to add a new locale, add the file,
 register it in the `i18n.locale` comment in `config.yml`, and update the four READMEs' locale list.
 

@@ -24,7 +24,7 @@ fakeplayer-dist/build/libs/fakeplayer-fp.buildX.jar
 
 ## How It Works
 
-Each version module (e.g. `fakeplayer-v1_21_6`) declares its Paper dev bundle via `paperweight.paperDevBundle()`.
+Each version module (e.g. `fakeplayer-v1_21_10` or `fakeplayer-v26_3`) declares its Paper dev bundle via `paperweight.paperDevBundle()`. The current build covers `1.20.1 ~ 26.3`.
 The plugin automatically:
 
 1. Downloads the appropriate Paper server jar

@@ -1,13 +1,11 @@
 # =========================================================================================================
 #                               【Important】
-#  DO NOT EDIT config.tmpl.yml !!!
-#  Copy and rename this file to config.yml as your configuration file.
-#  Any changes to this file will be reverted.
+#  This file is the template copied to config.yml on first start.
+#  Edit your own plugins/FakePlayer-CE/config.yml, not the copy inside the plugin jar.
 #  -------------------------------------------------------------------------------------------------------
 #                               【非常重要】
-#  不要修改 config.tmpl.yml !!!
-#  复制此文件并重命名为 config.yml 来作为你的配置文件
-#  此文件的任何修改将会在服务器启动时被还原
+#  本文件会在首次启动时释放为 config.yml。
+#  请编辑 plugins/FakePlayer-CE/config.yml，而不是插件 jar 内的副本。
 # =========================================================================================================
 
 # DO NOT EDIT
@@ -439,9 +437,9 @@ auto-login:
 # ============================================================
 
 # 与本仓库 GitHub Releases 的最新 `fp.buildN` 比较
-# 仅仅是检测, 不会自动下载
+# 只负责提示；是否下载由下方的 update-download 控制
 # Check for updates against the latest `fp.buildN` GitHub release of this repository
-# Detection only, nothing is downloaded automatically
+# This key only announces; downloading is controlled by update-download below
 check-for-updates: true
 
 # 重复检查的间隔 (小时), 0 表示只在开服时检查一次

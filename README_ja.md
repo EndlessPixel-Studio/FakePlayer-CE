@@ -55,7 +55,7 @@
 
 1. [CommandAPI](https://commandapi.jorel.dev) を `plugins/` に導入する
 2. `fakeplayer-fp.buildX.jar` を `plugins/` に入れる
-3. サーバーを一度起動し、`config.tmpl.yml` を `config.yml` にリネームする
+3. サーバーを一度起動する（`config.yml` は自動生成されます）
 4. `/fp spawn` を実行する
 
 ## 機能
@@ -81,7 +81,7 @@
 
 ## 設定ファイル
 
-初回起動時はテンプレートの `config.tmpl.yml` のみが生成されます。`config.yml` にリネームすると有効になります。記入例は [config.yml](fakeplayer-core/src/main/resources/config.yml) を参照してください。
+初回起動時に `config.yml` が自動生成されるため、そのファイルを直接編集してください。後続バージョンで追加されたキーは起動/リロード時に `.bak` バックアップ付きで追記されます。記入例は [config.yml](fakeplayer-core/src/main/resources/config.yml) を参照してください。
 
 **権限別の生成上限**：`spawn-limit` にたとえば `vip: 10` を追加し、`fakeplayer.spawn.limit.vip` 権限を付与してください。複数一致した場合は最大値を採用し、OP は上限の対象外です。
 
@@ -125,12 +125,16 @@
 | /fp expme | fakeplayer.command.expme |
 | /fp attack / mine / use / jump | fakeplayer.command.attack / .mine / .use / .jump |
 | /fp stop / turn / look / move | fakeplayer.command.stop / .turn / .look / .move |
-| /fp tick on|off | fakeplayer.command.tick |
+| /fp tick on\|off | fakeplayer.command.tick |
 | /fp goto / gotostop / ride | fakeplayer.command.goto / .goto / .ride |
 | /fp sneak / sprint / swap / hold | fakeplayer.command.sneak / .sprint / .swap / .hold |
 | /fp cmd / say / aichat | fakeplayer.command.cmd / .say / .aichat |
 | /fp password / changepassword | fakeplayer.command.password / .changepassword |
-| /fp reload / update / version / lang | OP / OP / - / - |
+| /fp rename | fakeplayer.command.rename |
+| /fp action once\|continuous\|interval\|stop <名前> <偽プレイヤー> | fakeplayer.command.action |
+| /fp reload / reload-translation / migrate-db / sysinfo / debug | OP |
+| /fp update [check\|config] | OP |
+| /fp version / lang | - |
 
 ```text
 /fp spawnjson {"name":"Bot_1","world":"world","x":0,"y":64,"z":0,"lifespan_seconds":600}
@@ -196,7 +200,7 @@ http-admin:
 
 ## プレースホルダー変数
 
-PlaceholderAPI を導入すると、`%fakeplayer_total%`、`%fakeplayer_list%`、`%fakeplayer_isfake%` や、`%fakeplayer_name%`、`%fakeplayer_world%`、`%fakeplayer_health%` などの属性を使用できます。
+PlaceholderAPI を導入すると（接頭辞 `fakeplayer_`）、`total` / `list_size`、`list`、`list_<インデックス>_<属性>`、`isfake`（任意のプレイヤー）、および偽プレイヤー属性 `name`、`uuid`、`creator` / `spawner`、`spawntime`、`world`、`x`、`y`、`z`、`health`、`food`、`level`、`gamemode`、`actions`、`actions_translated` が使えます。例：`%fakeplayer_list_0_name%`、`%fakeplayer_actions%`。
 
 ## Java API
 
@@ -211,15 +215,15 @@ if (FakeplayerAPI.isAvailable() && FakeplayerAPI.get().isFake(player)) {
 }
 ```
 
-`FakeplayerAPI.get()` は `FakeplayerApi` インターフェースを返し、`isFake(UUID)`、`get(name)`、`get(UUID)`、`getAll()`、`getCreator(Player)`、`getCreatorName(Player)`、`getTextures(name)`（非同期）も提供します。使用前に必ず `isAvailable()` を確認してください。`false` の場合 `get()` は `null` を返します。
+`FakeplayerAPI.get()` は `FakeplayerApi` インターフェースを返し、`isFake(UUID)`、`get(name)`、`get(UUID)`、`getAll()`、`getCreator(Player)`、`getCreatorName(Player)`、`getTextures(name)`（非同期）、`size()`、`getActionRegistry()` も提供します。使用前に必ず `isAvailable()` を確認してください。`false` の場合 `get()` は `null` を返します。
 
 `io.github.hello09x.fakeplayer.api.event` パッケージの `FakeplayerPreparingEvent`、`FakeplayerConnectedEvent`、`FakeplayerSpawnedEvent`、`FakeplayerQuitEvent`、`FakeplayerQuitedEvent`、`FakeplayerInteractedEvent` も監視できます。`FakeplayerPreparingEvent` はキャンセル可能で、キャンセルするとその生成を中止します。
-カスタムアクションは `FakeplayerAPI.get().getActionRegistry().register(name, translationKey, factory)` で登録します。ファクトリは假人、`ActionSetting`、NMS ブリッジを受け取り `ActionTicker` を返します（通常の `Action` は `SimpleActionTicker` で包めます）。`/fp action once|continuous|interval|stop <名前> <假人>` または `FakeplayerApi#executeAction(fake, name, setting)` で実行できます。
+カスタムアクションは `FakeplayerAPI.get().getActionRegistry().register(name, factory)`（または `register(name, translationKey, factory)`）で登録します。ファクトリは假人、`ActionSetting`、NMS ブリッジを受け取り `ActionTicker` を返します（通常の `Action` は `SimpleActionTicker` で包めます）。`/fp action once|continuous|interval|stop <名前> <假人>` または `FakeplayerApi#executeAction(fake, name, setting)` で実行できます。
 
 
 ## 翻訳のカスタマイズ
 
-組み込みロケール：`en` / `zh` / `zh_tw` / `zh_hk` / `ja`。`config.yml` の `i18n.locale` で切り替え、`/fp reload` を実行します。プレイヤー単位では `/fp lang <コード>` を使います。
+組み込みロケール：`en`、`zh` / `zh_cn`、`zh_tw`、`zh_hk`、`ja`（`zh_cn` は `zh` の別名）。`config.yml` の `i18n.locale` で切り替え、`/fp reload` を実行します。プレイヤー単位では `/fp lang <コード>` を使います（大小文字と `-` は無視されます）。
 
 ## ログインプラグイン互換とチャットイベント
 
