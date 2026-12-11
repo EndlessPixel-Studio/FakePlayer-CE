@@ -72,6 +72,40 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
+// 五份消息文件的 key 必须完全一致；新增文案漏翻译时直接让构建失败。
+val verifyMessageKeys by tasks.registering {
+    group = "verification"
+    description = "Ensure every message/*.properties bundle declares the same keys"
+    val messageDir = layout.projectDirectory.dir("src/main/resources/message")
+    inputs.dir(messageDir)
+
+    doLast {
+        val files = messageDir.asFileTree.matching { include("message*.properties") }.files
+            .sortedBy { it.name }
+        require(files.isNotEmpty()) { "No message bundles found in $messageDir" }
+
+        fun keys(file: java.io.File): Set<String> =
+            file.readLines(Charsets.UTF_8)
+                .map { it.trim() }
+                .filter { it.isNotEmpty() && !it.startsWith("#") && it.contains('=') }
+                .map { it.substringBefore('=').trim() }
+                .toSet()
+
+        val baseline = keys(files.first { it.name == "message.properties" })
+        require(baseline.isNotEmpty()) { "Base message bundle has no keys" }
+        for (file in files.drop(1)) {
+            val actual = keys(file)
+            val missing = baseline - actual
+            val extra = actual - baseline
+            check(missing.isEmpty() && extra.isEmpty()) {
+                "${file.name} differs from message.properties: missing=$missing, extra=$extra"
+            }
+        }
+    }
+}
+
+tasks.named("check") { dependsOn(verifyMessageKeys) }
+
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
     // ByteBuddy 尚未正式识别 Java 25 的 class 文件版本, 需要实验开关才能 mock 主代码的类

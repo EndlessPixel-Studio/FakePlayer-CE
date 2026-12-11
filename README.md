@@ -173,7 +173,7 @@ Authentication is checked before the endpoint switch. Rate limiting per IP and o
 
 - The API has **no TLS** — expose it only on a trusted network or behind a reverse proxy.
 - `/cmd` runs commands as the fake player; **never OP a fake player**.
-- Prefer `host: 127.0.0.1` and restrict access at the firewall.
+- Prefer `host: 127.0.0.1` and restrict access at the firewall. The server logs a warning when it binds to all interfaces without `allowed-hosts`.
 
 ## Personal Configuration
 

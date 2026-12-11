@@ -68,7 +68,7 @@ fakeplayer-dist    すべてを単一の fakeplayer-fp.buildN.jar にまとめ�
 ### 設定
 
 - `fakeplayer-core/src/main/resources/config.yml` のキーや既定値を変更したら、先頭の `version:` を **+1** し、CHANGELOG にも 1 行追加します。コメントの文言だけを修正する場合は不要です。
-- ユーザーに見える文言は 5 つの `message/*.properties`（`message.properties`、`message_zh.properties`、`message_zh_TW.properties`、`message_zh_HK.properties`、`message_ja.properties`）すべてに追加し、既存と同じ ASCII エスケープ（`\uXXXX`）で書きます。言語コード `zh_cn` は `zh` の別名で、専用ファイルはありません。
+- ユーザーに見える文言は 5 つの `message/*.properties`（`message.properties`、`message_zh.properties`、`message_zh_TW.properties`、`message_zh_HK.properties`、`message_ja.properties`）すべてに追加し、既存と同じ ASCII エスケープ（`\uXXXX`）で書きます。言語コード `zh_cn` は `zh` の別名で、専用ファイルはありません。`./gradlew check` の `verifyMessageKeys` が key 集合の一致を検証します。
 
 ### ドキュメント
 

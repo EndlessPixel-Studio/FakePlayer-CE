@@ -17,6 +17,7 @@ import io.github.hello09x.fakeplayer.core.api.FakeplayerApiImpl;
 import io.github.hello09x.fakeplayer.core.command.CommandRegistry;
 import io.github.hello09x.fakeplayer.core.compat.login.LoginCompatManager;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
+import io.github.hello09x.fakeplayer.core.i18n.MessageResources;
 import io.github.hello09x.fakeplayer.core.listener.FakeplayerLifecycleListener;
 import io.github.hello09x.fakeplayer.core.listener.FakeplayerListener;
 import io.github.hello09x.fakeplayer.core.listener.PlayerListener;
@@ -79,7 +80,8 @@ public final class Main extends JavaPlugin {
             new DatabaseModule(),
             new TranslationModule(
                 new TranslationConfig(
-                    "message/message", TranslatorUtils.getDefaultLocale(Main.getInstance()))));
+                    MessageResources.BUNDLE_PATH,
+                    TranslatorUtils.getDefaultLocale(Main.getInstance()))));
     fakeplayerManager = injector.getInstance(FakeplayerManager.class);
     // 向其他插件暴露只读查询 API (#139)。必须在事件/命令注册之前完成。
     fakeplayerApi = injector.getInstance(FakeplayerApiImpl.class);

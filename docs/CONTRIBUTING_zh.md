@@ -67,7 +67,7 @@ fakeplayer-dist    把所有东西打包成单一 fakeplayer-fp.buildN.jar
 ### 配置
 
 - 改动 `fakeplayer-core/src/main/resources/config.yml` 的键或默认值时**必须把顶部 `version:` +1**，并在 CHANGELOG 提一句；仅修正注释措辞不需要。
-- 新增用户可见文案要补全五份 `message/*.properties`（`message.properties`、`message_zh.properties`、`message_zh_TW.properties`、`message_zh_HK.properties`、`message_ja.properties`），并按现有格式做 ASCII 转义（`\uXXXX`）；语言代码 `zh_cn` 是 `zh` 的别名，没有独立文件。
+- 新增用户可见文案要补全五份 `message/*.properties`（`message.properties`、`message_zh.properties`、`message_zh_TW.properties`、`message_zh_HK.properties`、`message_ja.properties`），并按现有格式做 ASCII 转义（`\uXXXX`）；语言代码 `zh_cn` 是 `zh` 的别名，没有独立文件。`./gradlew check` 会通过 `verifyMessageKeys` 检查五份 key 集合一致。
 
 ### 文档
 

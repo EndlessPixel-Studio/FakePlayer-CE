@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 class LangOverridesTest {
 
-  private static final List<String> BUILT_IN = List.of("en", "zh", "zh_cn", "zh_tw", "zh_hk", "ja");
+  private static final List<String> BUILT_IN = MessageResources.builtInCodes();
 
   @Test
   void everyBuiltInCodeMapsToAnExistingResource() {
