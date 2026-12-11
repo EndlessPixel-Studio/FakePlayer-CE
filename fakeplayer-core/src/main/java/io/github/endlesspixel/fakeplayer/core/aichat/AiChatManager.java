@@ -7,6 +7,8 @@ import io.github.hello09x.fakeplayer.api.spi.ActionSetting;
 import io.github.hello09x.fakeplayer.api.spi.ActionType;
 import io.github.hello09x.fakeplayer.api.spi.NMSBridge;
 import io.github.hello09x.fakeplayer.core.Main;
+import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
+import io.github.hello09x.fakeplayer.core.economy.EconomyService;
 import io.github.hello09x.fakeplayer.core.entity.Fakeplayer;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerList;
 import io.github.hello09x.fakeplayer.core.manager.feature.FakeplayerFeatureManager;
@@ -28,6 +30,7 @@ import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -43,6 +46,8 @@ public class AiChatManager {
   private final NMSBridge bridge;
   private final FakeplayerList fakeplayerList;
   private final FakeplayerFeatureManager featureManager;
+  private final EconomyService economy;
+  private final FakeplayerConfig globalConfig;
 
   private final AtomicLong lastAutoReplyAt = new AtomicLong(0);
 
@@ -62,12 +67,16 @@ public class AiChatManager {
       AiChatClient client,
       NMSBridge bridge,
       FakeplayerList fakeplayerList,
-      FakeplayerFeatureManager featureManager) {
+      FakeplayerFeatureManager featureManager,
+      EconomyService economy,
+      FakeplayerConfig globalConfig) {
     this.config = config;
     this.client = client;
     this.bridge = bridge;
     this.fakeplayerList = fakeplayerList;
     this.featureManager = featureManager;
+    this.economy = economy;
+    this.globalConfig = globalConfig;
   }
 
   /** 让假人说一句 (target 为空时发到公共聊天) */
@@ -199,6 +208,12 @@ public class AiChatManager {
       return;
     }
 
+    var payer = this.resolvePayer(fake, questioner);
+    var maxCost = this.estimateMaxCost();
+    if (!economy.canAfford(payer, maxCost, Bukkit.getPlayerExact(payer))) {
+      return;
+    }
+
     var id = fake.getUniqueId();
     if (!this.inFlight.add(id)) {
       // 上一次请求还没回来, 直接跳过这一轮, 避免请求堆积
@@ -220,7 +235,7 @@ public class AiChatManager {
       messages.addAll(history);
     }
 
-    final CompletableFuture<String> pending;
+    final CompletableFuture<AiChatCompletion> pending;
     try {
       pending =
           this.appendInventoryContext(messages, fake, questioner)
@@ -238,23 +253,32 @@ public class AiChatManager {
     }
 
     pending.whenComplete(
-        (reply, error) -> {
+        (completion, error) -> {
           this.inFlight.remove(id);
           if (error != null) {
             log.warning("假人 %s 的 AI 对话请求失败: %s".formatted(fake.getName(), rootMessage(error)));
             return;
           }
+          var reply = completion.content();
           if (reply.isBlank()) {
             return;
           }
 
-          synchronized (history) {
-            history.addLast(ChatMessage.user(turn));
-            history.addLast(ChatMessage.assistant(reply));
-            this.trim(history);
-          }
-
-          Schedulers.runFor(Main.getInstance(), fake, () -> this.deliver(fake, target, reply));
+          var cost = this.actualCost(completion);
+          Schedulers.runFor(
+              Main.getInstance(),
+              fake,
+              () -> {
+                if (!economy.charge(payer, cost)) {
+                  return;
+                }
+                synchronized (history) {
+                  history.addLast(ChatMessage.user(turn));
+                  history.addLast(ChatMessage.assistant(reply));
+                  this.trim(history);
+                }
+                this.deliver(fake, target, reply);
+              });
         });
   }
 
@@ -322,6 +346,41 @@ public class AiChatManager {
       var all = new ArrayList<>(this.recentChats);
       return all.subList(Math.max(0, all.size() - limit), all.size());
     }
+  }
+
+  private @NotNull String resolvePayer(
+      @NotNull Player fake, @Nullable Player questioner) {
+    if (questioner != null) {
+      return questioner.getName();
+    }
+    var owner = this.fakeplayerList.getByUUID(fake.getUniqueId());
+    return owner == null ? "" : owner.getCreator().getName();
+  }
+
+  private double estimateMaxCost() {
+    var flat = globalConfig.getEconomyAichatFlat();
+    if (flat > 0) {
+      return flat;
+    }
+    var maxTokens = Math.max(1, config.getMaxTokens() > 0 ? config.getMaxTokens() : 1024);
+    return maxTokens
+        / 1000.0
+        * Math.max(
+            globalConfig.getEconomyAichatPromptPer1k(),
+            globalConfig.getEconomyAichatCompletionPer1k());
+  }
+
+  private double actualCost(@NotNull AiChatCompletion completion) {
+    var flat = globalConfig.getEconomyAichatFlat();
+    if (flat > 0) {
+      return flat;
+    }
+    return completion.promptTokens()
+            / 1000.0
+            * globalConfig.getEconomyAichatPromptPer1k()
+        + completion.completionTokens()
+            / 1000.0
+            * globalConfig.getEconomyAichatCompletionPer1k();
   }
 
   private void trim(@NotNull Deque<ChatMessage> history) {

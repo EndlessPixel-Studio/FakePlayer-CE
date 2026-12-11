@@ -10,7 +10,7 @@
 
 # DO NOT EDIT
 # 不要修改
-version: 43
+version: 44
 
 
 # ============================================================
@@ -43,6 +43,35 @@ spawn-limit:
 # 同一 IP 共享 player-limit (防止开小号刷假人)
 # Players sharing an IP share the player-limit
 detect-ip: true
+
+
+# ============================================================
+# 经济 / Economy
+# ============================================================
+# 需要安装 Vault 以及任意经济实现; 未安装时整块静默跳过
+# Requires Vault and an economy provider; silently skipped when absent
+economy:
+  enabled: false
+  # OP 是否免扣费
+  # Whether ops are exempt from charges
+  op-exempt: true
+  cost:
+    # 生成一个假人向创建者收取的费用
+    # Amount charged to the creator when spawning a fake player
+    spawn: 0.0
+    # 假人每次通过 /fp say 或 AI 公共发言收取的费用
+    # Amount charged for each public message sent by a fake player
+    say: 0.0
+    aichat:
+      # 大于 0 时按固定单价计费, 忽略下面的 token 单价
+      # Positive value uses a flat rate and ignores the token prices below
+      flat: 0.0
+      # OpenAI 兼容接口每 1000 prompt tokens 的费用
+      # Price per 1000 prompt tokens
+      prompt-per-1k: 0.0
+      # OpenAI 兼容接口每 1000 completion tokens 的费用
+      # Price per 1000 completion tokens
+      completion-per-1k: 0.0
 
 
 # ============================================================

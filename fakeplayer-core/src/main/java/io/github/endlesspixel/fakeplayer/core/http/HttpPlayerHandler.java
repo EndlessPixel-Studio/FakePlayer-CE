@@ -216,6 +216,7 @@ final class HttpPlayerHandler extends HttpSupport {
     }
     try {
       config.reload();
+      Main.getInstance().getEconomyService().reload();
       pingSetter.restart();
       translator.reload();
       sendJson(

@@ -1,7 +1,9 @@
 package io.github.hello09x.fakeplayer.core.entity.action.impl;
 
+import io.github.hello09x.fakeplayer.api.event.FakeplayerSayEvent;
 import io.github.hello09x.fakeplayer.api.spi.Action;
 import io.github.hello09x.fakeplayer.api.spi.NMSServerPlayer;
+import org.bukkit.Bukkit;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -19,7 +21,11 @@ public class SayAction implements Action {
   @Override
   public boolean tick() {
     if (message != null && !message.isEmpty()) {
-      player.chat(message);
+      var event = new FakeplayerSayEvent(player.getPlayer(), message);
+      Bukkit.getPluginManager().callEvent(event);
+      if (!event.isCancelled()) {
+        player.chat(message);
+      }
     }
     player.resetLastActionTime();
     return true;

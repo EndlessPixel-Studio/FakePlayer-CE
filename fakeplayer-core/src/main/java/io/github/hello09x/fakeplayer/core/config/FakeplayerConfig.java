@@ -94,6 +94,27 @@ public class FakeplayerConfig extends PluginConfig {
   /** 每 tick 假人动作执行次数上限, 0 或负数表示不限制 */
   private int actionPerTickLimit;
 
+  /** 是否通过 Vault 对假人创建者计费 */
+  private boolean economyEnabled;
+
+  /** OP 是否免除经济费用 */
+  private boolean economyOpExempt;
+
+  /** 生成一个假人的费用 */
+  private double economySpawnCost;
+
+  /** 假人每次发言的费用 */
+  private double economySayCost;
+
+  /** AI 聊天固定单价, 大于 0 时优先于按 token 计费 */
+  private double economyAichatFlat;
+
+  /** AI 聊天每 1000 prompt tokens 的费用 */
+  private double economyAichatPromptPer1k;
+
+  /** AI 聊天每 1000 completion tokens 的费用 */
+  private double economyAichatCompletionPer1k;
+
   /** 创建前执行命令 */
   private List<String> preSpawnCommands;
 
@@ -439,6 +460,15 @@ public class FakeplayerConfig extends PluginConfig {
         file.getDouble("tps-adaptive.threshold", legacyTps > 0 ? legacyTps : 17.0D);
     this.tpsAdaptiveMinCount = Math.max(0, file.getInt("tps-adaptive.min-count", 1));
     this.actionPerTickLimit = maxIfZero(file.getInt("action-per-tick-limit", 200));
+    this.economyEnabled = file.getBoolean("economy.enabled", false);
+    this.economyOpExempt = file.getBoolean("economy.op-exempt", true);
+    this.economySpawnCost = Math.max(0, file.getDouble("economy.cost.spawn", 0));
+    this.economySayCost = Math.max(0, file.getDouble("economy.cost.say", 0));
+    this.economyAichatFlat = Math.max(0, file.getDouble("economy.cost.aichat.flat", 0));
+    this.economyAichatPromptPer1k =
+        Math.max(0, file.getDouble("economy.cost.aichat.prompt-per-1k", 0));
+    this.economyAichatCompletionPer1k =
+        Math.max(0, file.getDouble("economy.cost.aichat.completion-per-1k", 0));
     this.selfCommands = file.getStringList("self-commands");
     this.preSpawnCommands = file.getStringList("pre-spawn-commands");
     this.postSpawnCommands = file.getStringList("post-spawn-commands");

@@ -84,6 +84,7 @@ English | [简体中文](README_zh.md) | [繁體中文](README_zh_TW.md) | [日�
 
 On first launch `config.yml` is generated automatically; edit that file directly. Missing keys added in later builds are appended with a `.bak` backup. See the [sample config](fakeplayer-core/src/main/resources/config.yml).
 A visual, click-to-expand explanation of every key is available at [website/config.html](website/config.html).
+**Vault economy:** enable and price `economy` in `config.yml` to charge the creator for spawning and public messages. Without Vault or an economy provider, billing is skipped entirely.
 
 **Per-permission spawn limits:** set entries under `spawn-limit` (for example `vip: 10`) and grant `fakeplayer.spawn.limit.vip`. OPs are not limited.
 
@@ -94,6 +95,7 @@ Data lives in SQLite (`plugins/FakePlayer-CE/data.db`) by default. To use MySQL,
 ## AI Chat
 
 `/fp aichat` lets fake players generate chat lines through an OpenAI-compatible endpoint. Fill in `api` and `api-key` (or the environment variable named by `api-key-env`) in `plugins/FakePlayer-CE/ai-chat.yml`, set `enabled: true`, then run `/fp reload`.
+When `economy.enabled` is on, AI chat can charge a flat rate or per-1k prompt/completion tokens; balance is checked before the request and the exact cost is charged after the response.
 
 | Command | Description |
 |---|---|
@@ -220,7 +222,7 @@ if (FakeplayerAPI.isAvailable() && FakeplayerAPI.get().isFake(player)) {
 
 `FakeplayerAPI.get()` returns the `FakeplayerApi` interface, which also offers `isFake(UUID)`, `get(name)`, `get(UUID)`, `getAll()`, `getCreator(Player)`, `getCreatorName(Player)`, `getTextures(name)` (async), `size()` and `getActionRegistry()`. Always check `isAvailable()` first; when it returns `false`, `get()` returns `null`.
 
-You can also listen to `FakeplayerPreparingEvent`, `FakeplayerConnectedEvent`, `FakeplayerSpawnedEvent`, `FakeplayerQuitEvent`, `FakeplayerQuitedEvent` and `FakeplayerInteractedEvent` in `io.github.hello09x.fakeplayer.api.event`. `FakeplayerPreparingEvent` is cancellable; cancelling it aborts that spawn.
+You can also listen to `FakeplayerPreparingEvent`, `FakeplayerSayEvent`, `FakeplayerConnectedEvent`, `FakeplayerSpawnedEvent`, `FakeplayerQuitEvent`, `FakeplayerQuitedEvent` and `FakeplayerInteractedEvent` in `io.github.hello09x.fakeplayer.api.event`. `FakeplayerPreparingEvent` and `FakeplayerSayEvent` are cancellable; cancelling aborts the spawn or the message.
 Custom actions can be registered with `FakeplayerAPI.get().getActionRegistry().register(name, factory)` (or `register(name, translationKey, factory)`); the factory receives the fake player, `ActionSetting` and the NMS bridge and should return an `ActionTicker` (wrap a plain `Action` in `SimpleActionTicker`). Run them with `/fp action once|continuous|interval|stop <name> <fake>` or `FakeplayerApi#executeAction(fake, name, setting)`.
 
 

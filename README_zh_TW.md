@@ -84,6 +84,7 @@
 
 首次啟動會自動產生 `config.yml`，直接編輯即可；後續版本新增的設定項會在啟動/重載時自動補齊，並保留 `.bak` 備份。範例見 [config.yml](fakeplayer-core/src/main/resources/config.yml)。
 每個設定項的展開說明見 [website/config.html](website/config.html)。
+**Vault 經濟：** 在 `config.yml` 的 `economy` 節開啟並設定生成/發言單價，可向假人建立者扣費；未安裝 Vault 或經濟實作時整塊跳過。
 
 **依權限設定假人上限**：在 `spawn-limit` 下設定如 `vip: 10`，並給玩家 `fakeplayer.spawn.limit.vip` 權限；命中多個權限時取最大值，OP 不受限。
 
@@ -94,6 +95,7 @@
 ## AI 聊天
 
 `/fp aichat` 讓假人透過 OpenAI 相容介面產生聊天內容。首次使用需在 `plugins/FakePlayer-CE/ai-chat.yml` 填入 `api` 與 `api-key`（或設定 `api-key-env` 指定的環境變數），把 `enabled` 改為 `true`，再執行 `/fp reload`。
+開啟 `economy.enabled` 後，AI 聊天支援固定單價或按每千 prompt/completion tokens 計價：請求前檢查餘額，回應後按實際用量扣費。
 
 | 指令 | 說明 |
 |---|---|
@@ -220,7 +222,7 @@ if (FakeplayerAPI.isAvailable() && FakeplayerAPI.get().isFake(player)) {
 
 `FakeplayerAPI.get()` 回傳 `FakeplayerApi` 介面，另提供 `isFake(UUID)`、`get(name)`、`get(UUID)`、`getAll()`、`getCreator(Player)`、`getCreatorName(Player)`、`getTextures(name)`（非同步）、`size()` 與 `getActionRegistry()`。使用前請先判斷 `isAvailable()`；回傳 `false` 時 `get()` 為 `null`。
 
-還可以監聽 `io.github.hello09x.fakeplayer.api.event` 套件下的 `FakeplayerPreparingEvent`、`FakeplayerConnectedEvent`、`FakeplayerSpawnedEvent`、`FakeplayerQuitEvent`、`FakeplayerQuitedEvent` 與 `FakeplayerInteractedEvent`。其中 `FakeplayerPreparingEvent` 可取消，取消後該次生成會被放棄。
+還可以監聽 `io.github.hello09x.fakeplayer.api.event` 套件下的 `FakeplayerPreparingEvent`、`FakeplayerSayEvent`、`FakeplayerConnectedEvent`、`FakeplayerSpawnedEvent`、`FakeplayerQuitEvent`、`FakeplayerQuitedEvent` 與 `FakeplayerInteractedEvent`。其中 `FakeplayerPreparingEvent` 與 `FakeplayerSayEvent` 可取消，取消後該次生成或發言會被放棄。
 自訂動作以 `FakeplayerAPI.get().getActionRegistry().register(name, factory)`（或 `register(name, translationKey, factory)`）註冊；工廠接收假人、`ActionSetting` 與 NMS 橋接，回傳 `ActionTicker`（一般 `Action` 可用 `SimpleActionTicker` 包裝）。透過 `/fp action once|continuous|interval|stop <名稱> <假人>` 或 `FakeplayerApi#executeAction(fake, name, setting)` 執行。
 
 

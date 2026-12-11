@@ -19,6 +19,7 @@ import io.github.endlesspixel.fakeplayer.core.manager.TpsAdaptiveLimitManager;
 import io.github.hello09x.fakeplayer.api.spi.NMSBridge;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
+import io.github.hello09x.fakeplayer.core.economy.EconomyService;
 import io.github.hello09x.fakeplayer.core.entity.Fakeplayer;
 import io.github.hello09x.fakeplayer.core.manager.feature.FakeplayerFeatureManager;
 import io.github.hello09x.fakeplayer.core.manager.naming.NameManager;
@@ -82,7 +83,8 @@ class FakeplayerManagerTest {
               mock(FakeplayerConfig.class),
               mock(AiChatManager.class),
               mock(FakeplayerSkinRepository.class),
-              mock(TpsAdaptiveLimitManager.class));
+              mock(TpsAdaptiveLimitManager.class),
+              mock(EconomyService.class));
 
       action.accept(new TestContext(plugin, server, nameManager, playerList, manager));
     } finally {

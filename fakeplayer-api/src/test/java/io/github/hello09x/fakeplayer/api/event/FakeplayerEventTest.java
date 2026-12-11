@@ -26,6 +26,19 @@ class FakeplayerEventTest {
   }
 
   @Test
+  void sayEventIsCancellable() {
+    var player = player();
+    var event = new FakeplayerSayEvent(player, "hello");
+
+    assertSame(player, event.getPlayer());
+    assertSame("hello", event.getMessage());
+    assertSame(FakeplayerSayEvent.getHandlerList(), event.getHandlers());
+    assertFalse(event.isCancelled());
+    event.setCancelled(true);
+    assertTrue(event.isCancelled());
+  }
+
+  @Test
   void lifecycleEventsExposeHandlerList() {
     var player = player();
 

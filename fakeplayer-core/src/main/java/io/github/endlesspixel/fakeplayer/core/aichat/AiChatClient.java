@@ -48,6 +48,9 @@ public class AiChatClient {
   private static final String FIELD_CHOICES = "choices";
   private static final String FIELD_MESSAGE = "message";
   private static final String FIELD_TEXT = "text";
+  private static final String FIELD_USAGE = "usage";
+  private static final String FIELD_PROMPT_TOKENS = "prompt_tokens";
+  private static final String FIELD_COMPLETION_TOKENS = "completion_tokens";
 
   private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
   private static final int MAX_RETRIES = 2;
@@ -56,8 +59,8 @@ public class AiChatClient {
 
   private final HttpClient http = HttpClient.newBuilder().connectTimeout(CONNECT_TIMEOUT).build();
 
-  /** 请求一次对话补全, 返回模型给出的文本 */
-  public @NotNull CompletableFuture<String> complete(
+  /** 请求一次对话补全, 返回模型给出的文本与 token 用量 */
+  public @NotNull CompletableFuture<AiChatCompletion> complete(
       @NotNull AiChatConfig config,
       @NotNull AiChatModel model,
       @NotNull List<ChatMessage> messages) {
@@ -95,7 +98,7 @@ public class AiChatClient {
       return CompletableFuture.failedFuture(e);
     }
 
-    return this.sendWithRetry(request, 0).thenApply(this::parseContent);
+    return this.sendWithRetry(request, 0).thenApply(this::parseCompletion);
   }
 
   private @NotNull CompletableFuture<String> sendWithRetry(
@@ -161,7 +164,7 @@ public class AiChatClient {
     return gson.toJson(root);
   }
 
-  private @NotNull String parseContent(@NotNull String body) {
+  @NotNull AiChatCompletion parseCompletion(@NotNull String body) {
     final JsonElement root;
     try {
       root = JsonParser.parseString(body);
@@ -172,6 +175,14 @@ public class AiChatClient {
       throw new CompletionException(
           new IOException("Response is not an object: " + abbreviate(body)));
     }
+
+    var usageEl = root.getAsJsonObject().get(FIELD_USAGE);
+    var promptTokens = usageEl != null && usageEl.isJsonObject()
+        ? longValue(usageEl.getAsJsonObject(), FIELD_PROMPT_TOKENS)
+        : 0;
+    var completionTokens = usageEl != null && usageEl.isJsonObject()
+        ? longValue(usageEl.getAsJsonObject(), FIELD_COMPLETION_TOKENS)
+        : 0;
 
     var choicesEl = root.getAsJsonObject().get(FIELD_CHOICES);
     if (choicesEl == null || !choicesEl.isJsonArray() || choicesEl.getAsJsonArray().isEmpty()) {
@@ -209,14 +220,26 @@ public class AiChatClient {
       if (text.isEmpty()) {
         throw new CompletionException(new IOException("Empty content array: " + abbreviate(body)));
       }
-      return text;
+      return new AiChatCompletion(text, promptTokens, completionTokens);
     }
 
     if (!contentEl.isJsonPrimitive()) {
       throw new CompletionException(
           new IOException("Unexpected content type: " + abbreviate(body)));
     }
-    return contentEl.getAsString().trim();
+    return new AiChatCompletion(contentEl.getAsString().trim(), promptTokens, completionTokens);
+  }
+
+  private static long longValue(@NotNull JsonObject object, @NotNull String key) {
+    var element = object.get(key);
+    if (element == null || !element.isJsonPrimitive()) {
+      return 0;
+    }
+    try {
+      return Math.max(0, element.getAsLong());
+    } catch (NumberFormatException e) {
+      return 0;
+    }
   }
 
   private static @NotNull String abbreviate(@NotNull String text) {

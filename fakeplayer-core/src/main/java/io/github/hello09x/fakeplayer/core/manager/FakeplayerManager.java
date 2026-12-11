@@ -22,6 +22,7 @@ import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.constant.MetadataKeys;
 import io.github.hello09x.fakeplayer.core.entity.Fakeplayer;
+import io.github.hello09x.fakeplayer.core.economy.EconomyService;
 import io.github.hello09x.fakeplayer.core.entity.SpawnOption;
 import io.github.hello09x.fakeplayer.core.manager.feature.FakeplayerFeatureManager;
 import io.github.hello09x.fakeplayer.core.manager.naming.NameManager;
@@ -31,6 +32,7 @@ import io.github.hello09x.fakeplayer.core.repository.FakeplayerSkinRepository;
 import io.github.hello09x.fakeplayer.core.repository.model.Feature;
 import io.github.hello09x.fakeplayer.core.util.AddressUtils;
 import io.github.hello09x.fakeplayer.core.util.Commands;
+import io.github.hello09x.fakeplayer.core.util.OfflineCreator;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import java.lang.reflect.Method;
 import java.util.HashSet;
@@ -40,6 +42,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 import java.util.logging.Logger;
 import lombok.AllArgsConstructor;
@@ -47,6 +50,7 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.ConsoleCommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.metadata.MetadataValue;
@@ -68,6 +72,7 @@ public class FakeplayerManager {
   private final FakeplayerConfig config;
   private final FakeplayerSkinRepository skinRepository;
   private final TpsAdaptiveLimitManager tpsLimiter;
+  private final EconomyService economy;
   private volatile boolean stopping;
 
   private volatile @Nullable Method removeMethod;
@@ -83,7 +88,8 @@ public class FakeplayerManager {
       FakeplayerConfig config,
       AiChatManager aiChatManager,
       FakeplayerSkinRepository skinRepository,
-      TpsAdaptiveLimitManager tpsLimiter) {
+      TpsAdaptiveLimitManager tpsLimiter,
+      EconomyService economy) {
     this.nameManager = nameManager;
     this.playerList = playerList;
     this.featureManager = featureManager;
@@ -92,6 +98,7 @@ public class FakeplayerManager {
     this.aiChatManager = aiChatManager;
     this.skinRepository = skinRepository;
     this.tpsLimiter = tpsLimiter;
+    this.economy = economy;
 
     this.tpsLimiter.start();
   }
@@ -154,6 +161,13 @@ public class FakeplayerManager {
       nameManager.unregister(sn);
       throw error;
     }
+    var spawnCost = config.getEconomySpawnCost();
+    var chargeSpawn =
+        !(creator instanceof OfflineCreator)
+            && !(creator instanceof ConsoleCommandSender)
+            && !(config.isEconomyOpExempt() && creator.isOp())
+            && economy.shouldCharge(spawnCost);
+    var charged = new AtomicBoolean(false);
     synchronized (playerList) {
       if (stopping) {
         this.nameManager.unregister(sn);
@@ -165,7 +179,16 @@ public class FakeplayerManager {
         this.nameManager.unregister(sn);
         return CompletableFuture.failedFuture(error);
       }
+      if (chargeSpawn && !economy.charge(creator, spawnCost)) {
+        this.nameManager.unregister(sn);
+        return CompletableFuture.failedFuture(
+            new CommandException(translatable("fakeplayer.economy.insufficient").color(RED)));
+      }
+      charged.set(chargeSpawn);
       if (!this.playerList.add(fp)) {
+        if (charged.getAndSet(false)) {
+          economy.refund(creator.getName(), spawnCost);
+        }
         this.nameManager.unregister(sn);
         return CompletableFuture.failedFuture(
             new CommandException(
@@ -248,6 +271,9 @@ public class FakeplayerManager {
                 if (cleanupError != null) {
                   failure.addSuppressed(cleanupError);
                   log.warning("Failed to clean up " + fp.getName() + ": " + cleanupError);
+                }
+                if (charged.getAndSet(false)) {
+                  economy.refund(creator.getName(), spawnCost);
                 }
                 release(fp);
                 result.completeExceptionally(failure);

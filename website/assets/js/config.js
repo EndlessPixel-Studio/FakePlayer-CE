@@ -9,12 +9,19 @@
         aiItems.push({ group, path, v, t, d, n: n || '' });
       }
 
-      add('基础', 'version', 43, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
+      add('基础', 'version', 44, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
       add('语言 / Language', 'i18n.locale', 'zh', 'string', '插件消息与命令帮助使用的语言。', '可选：en、zh、zh_cn、zh_tw、zh_hk、ja。大小写不敏感，连字符也会被接受。');
       add('数量限制 / Limits', 'server-limit', 1000, 'int', '整台服务器同时存在的假人总数上限。');
       add('数量限制 / Limits', 'player-limit', 1, 'int', '每个玩家默认可召唤的假人数量上限。');
       add('数量限制 / Limits', 'spawn-limit', {}, 'map', '按权限给特定玩家更高的召唤上限，键名为权限后缀。', '权限格式为 fakeplayer.spawn.limit.<名称>；拥有多个时取最大值；OP 不受限制。配置示例：vip: 10。');
       add('数量限制 / Limits', 'detect-ip', true, 'bool', '同一 IP 的玩家共享 player-limit，防止开小号刷假人。');
+      add('经济 / Economy', 'economy.enabled', false, 'bool', '是否通过 Vault 向假人创建者计费。', '未安装 Vault 或经济实现时整块静默跳过。');
+      add('经济 / Economy', 'economy.op-exempt', true, 'bool', 'OP 是否免除所有经济费用。');
+      add('经济 / Economy', 'economy.cost.spawn', 0.0, 'float', '生成一个假人向创建者收取的费用。', '启动恢复的假人不会再次扣费；生成失败会退款。');
+      add('经济 / Economy', 'economy.cost.say', 0.0, 'float', '假人每次公共发言收取的费用。', '通过可取消的 FakeplayerSayEvent 在广播前扣费。');
+      add('经济 / Economy', 'economy.cost.aichat.flat', 0.0, 'float', 'AI 聊天固定单价。', '大于 0 时优先于下面的 token 单价。');
+      add('经济 / Economy', 'economy.cost.aichat.prompt-per-1k', 0.0, 'float', 'AI 聊天每 1000 prompt tokens 的费用。');
+      add('经济 / Economy', 'economy.cost.aichat.completion-per-1k', 0.0, 'float', 'AI 聊天每 1000 completion tokens 的费用。', '请求前按最大可能用量检查余额，响应后按实际 usage 扣费。');
       add('名称 / Naming', 'name-template', '', 'string', '默认名称模板。留空时使用创建者名称加序号。', '支持 %c 代表创建者名称；建议只用字母、数字、下划线，长度不超过 16，且不要以 - 开头。');
       add('名称 / Naming', 'name-prefix', '', 'string', '名称前缀，自动生成和自定义名称都会加上。');
       add('名称 / Naming', 'name-suffix', '', 'string', '名称后缀，自动生成和自定义名称都会加上。', '自动生成的名称会先追加 _序号 再加后缀，总长仍不要超过 16。');

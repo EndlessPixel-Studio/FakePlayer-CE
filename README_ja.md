@@ -84,6 +84,7 @@
 
 初回起動時に `config.yml` が自動生成されるため、そのファイルを直接編集してください。後続バージョンで追加されたキーは起動/リロード時に `.bak` バックアップ付きで追記されます。記入例は [config.yml](fakeplayer-core/src/main/resources/config.yml) を参照してください。
 各設定項目のクリックで展開できる解説は [website/config.html](website/config.html) にあります。
+**Vault 経済：** `config.yml` の `economy` 節を有効化して生成・発言の単価を設定すると、作成者に課金できます。Vault または経済実装が無い場合は請求を行いません。
 
 **権限別の生成上限**：`spawn-limit` にたとえば `vip: 10` を追加し、`fakeplayer.spawn.limit.vip` 権限を付与してください。複数一致した場合は最大値を採用し、OP は上限の対象外です。
 
@@ -94,6 +95,7 @@
 ## AI チャット
 
 `/fp aichat` を使うと、OpenAI 互換エンドポイント経由で偽プレイヤーに発言させられます。`plugins/FakePlayer-CE/ai-chat.yml` に `api` と `api-key`（または `api-key-env` で指定した環境変数）を設定し、`enabled: true` にしてから `/fp reload` を実行してください。
+`economy.enabled` を有効にすると、AI チャットは固定単価または 1000 prompt/completion tokens ごとの課金に対応します。リクエスト前に残高を確認し、レスポンス後の実際の使用量で請求します。
 
 | コマンド | 説明 |
 |---|---|
@@ -220,7 +222,7 @@ if (FakeplayerAPI.isAvailable() && FakeplayerAPI.get().isFake(player)) {
 
 `FakeplayerAPI.get()` は `FakeplayerApi` インターフェースを返し、`isFake(UUID)`、`get(name)`、`get(UUID)`、`getAll()`、`getCreator(Player)`、`getCreatorName(Player)`、`getTextures(name)`（非同期）、`size()`、`getActionRegistry()` も提供します。使用前に必ず `isAvailable()` を確認してください。`false` の場合 `get()` は `null` を返します。
 
-`io.github.hello09x.fakeplayer.api.event` パッケージの `FakeplayerPreparingEvent`、`FakeplayerConnectedEvent`、`FakeplayerSpawnedEvent`、`FakeplayerQuitEvent`、`FakeplayerQuitedEvent`、`FakeplayerInteractedEvent` も監視できます。`FakeplayerPreparingEvent` はキャンセル可能で、キャンセルするとその生成を中止します。
+`io.github.hello09x.fakeplayer.api.event` パッケージの `FakeplayerPreparingEvent`、`FakeplayerSayEvent`、`FakeplayerConnectedEvent`、`FakeplayerSpawnedEvent`、`FakeplayerQuitEvent`、`FakeplayerQuitedEvent`、`FakeplayerInteractedEvent` も監視できます。`FakeplayerPreparingEvent` と `FakeplayerSayEvent` はキャンセル可能で、キャンセルすると生成または発言を中止します。
 カスタムアクションは `FakeplayerAPI.get().getActionRegistry().register(name, factory)`（または `register(name, translationKey, factory)`）で登録します。ファクトリは假人、`ActionSetting`、NMS ブリッジを受け取り `ActionTicker` を返します（通常の `Action` は `SimpleActionTicker` で包めます）。`/fp action once|continuous|interval|stop <名前> <假人>` または `FakeplayerApi#executeAction(fake, name, setting)` で実行できます。
 
 

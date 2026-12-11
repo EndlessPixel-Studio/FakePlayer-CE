@@ -10,6 +10,7 @@ import io.github.endlesspixel.fakeplayer.core.aichat.AiChatConfig;
 import io.github.endlesspixel.fakeplayer.core.manager.TpsAdaptiveLimitManager;
 import io.github.hello09x.devtools.core.translation.PluginTranslator;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
+import io.github.hello09x.fakeplayer.core.economy.EconomyService;
 import io.github.hello09x.fakeplayer.core.i18n.LangUtils;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerPingSetter;
 import org.bukkit.command.CommandSender;
@@ -28,23 +29,28 @@ public class ReloadCommand extends AbstractCommand {
 
   private final TpsAdaptiveLimitManager tpsLimiter;
 
+  private final EconomyService economyService;
+
   @Inject
   public ReloadCommand(
       FakeplayerConfig config,
       PluginTranslator translator,
       FakeplayerPingSetter pingSetter,
       AiChatConfig aiChatConfig,
-      TpsAdaptiveLimitManager tpsLimiter) {
+      TpsAdaptiveLimitManager tpsLimiter,
+      EconomyService economyService) {
     this.config = config;
     this.translator = translator;
     this.pingSetter = pingSetter;
     this.aiChatConfig = aiChatConfig;
     this.tpsLimiter = tpsLimiter;
+    this.economyService = economyService;
   }
 
   public void reload(@NotNull CommandSender sender, @NotNull CommandArguments args) {
     config.reload();
     aiChatConfig.reload();
+    economyService.reload();
     pingSetter.restart();
     tpsLimiter.reload();
     LangUtils.send(sender, translatable("fakeplayer.command.generic.success", GRAY));

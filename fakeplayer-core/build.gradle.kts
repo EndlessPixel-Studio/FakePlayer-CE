@@ -54,6 +54,9 @@ dependencies {
     implementation("net.kyori:adventure-api:4.17.0")
     implementation("net.kyori:adventure-text-minimessage:4.17.0")
     
+    // Vault: soft dependency, only loaded through reflection when enabled
+    compileOnly("com.github.MilkBowl:VaultAPI:1.7")
+
     // Other dependencies
     compileOnly("commons-io:commons-io:2.22.0")
     compileOnly("com.github.lishid:openinv:4.1.8")

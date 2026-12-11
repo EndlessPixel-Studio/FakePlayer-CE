@@ -17,6 +17,8 @@ import io.github.hello09x.fakeplayer.core.api.FakeplayerApiImpl;
 import io.github.hello09x.fakeplayer.core.command.CommandRegistry;
 import io.github.hello09x.fakeplayer.core.compat.login.LoginCompatManager;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
+import io.github.hello09x.fakeplayer.core.economy.EconomyListener;
+import io.github.hello09x.fakeplayer.core.economy.EconomyService;
 import io.github.hello09x.fakeplayer.core.i18n.MessageResources;
 import io.github.hello09x.fakeplayer.core.listener.FakeplayerLifecycleListener;
 import io.github.hello09x.fakeplayer.core.listener.FakeplayerListener;
@@ -46,6 +48,8 @@ import org.jetbrains.annotations.NotNull;
 public final class Main extends JavaPlugin {
 
   @Getter private static Main instance;
+
+  @Getter private EconomyService economyService;
 
   private Injector injector;
   private FakeplayerManager fakeplayerManager;
@@ -82,6 +86,7 @@ public final class Main extends JavaPlugin {
                 new TranslationConfig(
                     MessageResources.BUNDLE_PATH,
                     TranslatorUtils.getDefaultLocale(Main.getInstance()))));
+    economyService = injector.getInstance(EconomyService.class);
     fakeplayerManager = injector.getInstance(FakeplayerManager.class);
     // 向其他插件暴露只读查询 API (#139)。必须在事件/命令注册之前完成。
     fakeplayerApi = injector.getInstance(FakeplayerApiImpl.class);
@@ -108,6 +113,7 @@ public final class Main extends JavaPlugin {
       manager.registerEvents(injector.getInstance(FakeplayerReplenishManager.class), this);
       manager.registerEvents(injector.getInstance(InvseeManager.class), this);
       manager.registerEvents(injector.getInstance(SpawnTeleportGuard.class), this);
+      manager.registerEvents(injector.getInstance(EconomyListener.class), this);
     }
 
     // 平台专属事件监听器 (聊天 / 投掷物): 按 Paper / Spigot 分别注册
