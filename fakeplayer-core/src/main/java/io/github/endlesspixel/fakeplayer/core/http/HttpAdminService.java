@@ -117,24 +117,12 @@ public class HttpAdminService extends HttpSupport {
             aiChatConfig);
   }
 
-  /** 监听所有地址且没有 Host/Origin 白名单时，HTTP 管理接口对任意来源可达。 */
-  static boolean isExposedWithoutAllowlist(
-      @Nullable String host, @Nullable List<String> allowedHosts) {
-    var wildcardHost =
-        host == null
-            || host.isBlank()
-            || host.equals("0.0.0.0")
-            || host.equals("::")
-            || host.equals("*");
-    var noAllowlist = allowedHosts == null || allowedHosts.stream().allMatch(String::isBlank);
-    return wildcardHost && noAllowlist;
-  }
-
   public void start() {
     if (!config.isHttpAdminEnabled()) {
       return;
     }
-    if (isExposedWithoutAllowlist(config.getHttpAdminHost(), config.getHttpAdminAllowedHosts())) {
+    if (HttpExposure.withoutAllowlist(
+        config.getHttpAdminHost(), config.getHttpAdminAllowedHosts())) {
       log.warning(
           "http-admin.host is "
               + config.getHttpAdminHost()
