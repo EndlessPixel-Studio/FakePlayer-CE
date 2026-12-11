@@ -21,7 +21,8 @@ public class EconomyService {
 
   private static final String CONSOLE = "CONSOLE";
   private static final String VAULT_API_CLASS = "net.milkbowl.vault.economy.Economy";
-  private static final String BRIDGE_CLASS = EconomyService.class.getPackageName() + ".VaultEconomyBridge";
+  private static final String BRIDGE_CLASS =
+      EconomyService.class.getPackageName() + ".VaultEconomyBridge";
 
   private final FakeplayerConfig config;
 

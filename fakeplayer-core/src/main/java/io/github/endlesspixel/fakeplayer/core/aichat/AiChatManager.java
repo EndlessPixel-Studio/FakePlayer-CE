@@ -348,8 +348,7 @@ public class AiChatManager {
     }
   }
 
-  private @NotNull String resolvePayer(
-      @NotNull Player fake, @Nullable Player questioner) {
+  private @NotNull String resolvePayer(@NotNull Player fake, @Nullable Player questioner) {
     if (questioner != null) {
       return questioner.getName();
     }
@@ -375,12 +374,8 @@ public class AiChatManager {
     if (flat > 0) {
       return flat;
     }
-    return completion.promptTokens()
-            / 1000.0
-            * globalConfig.getEconomyAichatPromptPer1k()
-        + completion.completionTokens()
-            / 1000.0
-            * globalConfig.getEconomyAichatCompletionPer1k();
+    return completion.promptTokens() / 1000.0 * globalConfig.getEconomyAichatPromptPer1k()
+        + completion.completionTokens() / 1000.0 * globalConfig.getEconomyAichatCompletionPer1k();
   }
 
   private void trim(@NotNull Deque<ChatMessage> history) {

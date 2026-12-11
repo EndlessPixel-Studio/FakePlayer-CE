@@ -164,7 +164,8 @@ public class AiChatClient {
     return gson.toJson(root);
   }
 
-  @NotNull AiChatCompletion parseCompletion(@NotNull String body) {
+  @NotNull
+  AiChatCompletion parseCompletion(@NotNull String body) {
     final JsonElement root;
     try {
       root = JsonParser.parseString(body);
@@ -177,12 +178,14 @@ public class AiChatClient {
     }
 
     var usageEl = root.getAsJsonObject().get(FIELD_USAGE);
-    var promptTokens = usageEl != null && usageEl.isJsonObject()
-        ? longValue(usageEl.getAsJsonObject(), FIELD_PROMPT_TOKENS)
-        : 0;
-    var completionTokens = usageEl != null && usageEl.isJsonObject()
-        ? longValue(usageEl.getAsJsonObject(), FIELD_COMPLETION_TOKENS)
-        : 0;
+    var promptTokens =
+        usageEl != null && usageEl.isJsonObject()
+            ? longValue(usageEl.getAsJsonObject(), FIELD_PROMPT_TOKENS)
+            : 0;
+    var completionTokens =
+        usageEl != null && usageEl.isJsonObject()
+            ? longValue(usageEl.getAsJsonObject(), FIELD_COMPLETION_TOKENS)
+            : 0;
 
     var choicesEl = root.getAsJsonObject().get(FIELD_CHOICES);
     if (choicesEl == null || !choicesEl.isJsonArray() || choicesEl.getAsJsonArray().isEmpty()) {

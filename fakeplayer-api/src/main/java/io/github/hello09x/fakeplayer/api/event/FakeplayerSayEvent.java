@@ -20,7 +20,9 @@ public final class FakeplayerSayEvent extends FakeplayerEvent implements Cancell
     this.message = Objects.requireNonNull(message, "message");
   }
 
-  /** @return 本次发言内容 */
+  /**
+   * @return 本次发言内容
+   */
   @NotNull
   public String getMessage() {
     return this.message;
