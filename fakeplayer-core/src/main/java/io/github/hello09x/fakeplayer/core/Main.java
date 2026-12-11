@@ -35,6 +35,7 @@ import io.github.hello09x.fakeplayer.core.manager.invsee.InvseeManager;
 import io.github.hello09x.fakeplayer.core.placeholder.FakeplayerPlaceholderExpansion;
 import io.github.hello09x.fakeplayer.core.platform.PlatformListeners;
 import io.github.hello09x.fakeplayer.core.repository.UsedIdRepository;
+import io.github.hello09x.fakeplayer.core.util.LeafFlags;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import io.github.hello09x.fakeplayer.core.util.update.UpdateChecker;
 import io.github.hello09x.fakeplayer.core.util.update.UpdateInstaller;
@@ -87,6 +88,14 @@ public final class Main extends JavaPlugin {
                     MessageResources.BUNDLE_PATH,
                     TranslatorUtils.getDefaultLocale(Main.getInstance()))));
     economyService = injector.getInstance(EconomyService.class);
+    var bootConfig = injector.getInstance(FakeplayerConfig.class);
+    if (LeafFlags.isLinearV2ReadOnly()
+        && (bootConfig.isPersistData() || bootConfig.isRestoreOnStart())) {
+      getLogger()
+          .warning(
+              "Leaf Linear v2 read-only mode is enabled: fake player data will not be saved. "
+                  + "Disable persist-data / restore-on-start or turn off -DLeaf.linear-v2-read-only.");
+    }
     fakeplayerManager = injector.getInstance(FakeplayerManager.class);
     // 向其他插件暴露只读查询 API (#139)。必须在事件/命令注册之前完成。
     fakeplayerApi = injector.getInstance(FakeplayerApiImpl.class);

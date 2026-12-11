@@ -12,6 +12,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 ## fp.build25 - (Not published | 未发布)
 
 ### English
+- **Leaf startup flags now appear in `/fp sysinfo`.** Leaf servers report the FMA, profiler/debug, io_uring, Linear v2 read-only and Base64Coder warning switches; enabling Linear v2 read-only while persistence is on logs a startup warning.
 - **Added optional Vault economy billing (#211).** Enabling `economy` charges the creator for spawning, public `/fp say` messages and AI chat (flat or per-1k tokens); without Vault the plugin behaves unchanged. `config.yml` is now version 44.
 - **AI chat config now carries a version.** `ai-chat.yml` uses `version: 1`; existing files are upgraded with missing keys and a `.bak` backup on load.
 - **Support for Minecraft 26.4.** A new full `fakeplayer-v26_4` module carries the 26.x NMS implementation onto 26.4, built against the Paper 26.4 dev bundle.
@@ -30,6 +31,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **Warn when the HTTP admin API is exposed without a host allowlist.** Starting with `host: 0.0.0.0` / `::` and an empty `allowed-hosts` now logs a clear warning.
 
 ### 中文
+- **Leaf 启动开关现在会写入 `/fp sysinfo`。** Leaf 服务端会报告 FMA、分析器/调试功能、io_uring、Linear v2 只读与 Base64Coder 警告开关；开启只读模式且假人数据持久化未关闭时会在启动时警告。
 - **新增可选的 Vault 经济计费（#211）。** 开启 `economy` 后，生成假人、公共 `/fp say` 发言与 AI 聊天（固定单价或每千 token）会向创建者扣费；未安装 Vault 时行为不变。`config.yml` 版本号升至 44。
 - **AI 聊天配置新增版本号。** `ai-chat.yml` 新增 `version: 1`；旧配置会在加载时自动补齐缺失项并生成 `.bak` 备份。
 - **支持 Minecraft 26.4。** 新增完整 NMS 模块 `fakeplayer-v26_4`，适配 26.4 的 API 变更；基于 Paper 26.4 dev bundle 构建。

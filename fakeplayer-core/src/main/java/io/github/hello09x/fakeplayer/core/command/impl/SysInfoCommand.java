@@ -13,6 +13,7 @@ import dev.jorel.commandapi.executors.CommandArguments;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.i18n.LangUtils;
 import io.github.hello09x.fakeplayer.core.manager.action.ActionManager;
+import io.github.hello09x.fakeplayer.core.util.LeafFlags;
 import java.io.File;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
@@ -86,6 +87,10 @@ public class SysInfoCommand extends AbstractCommand {
     root.put("generated_at", Instant.now().toString());
     root.put("plugin", map("version", Main.getInstance().getPluginMeta().getVersion()));
     root.put("server", this.server());
+    var implementation = Bukkit.getName();
+    if (implementation != null && implementation.toLowerCase(Locale.ROOT).contains("leaf")) {
+      root.put("leaf", LeafFlags.snapshot());
+    }
     root.put("java", this.java());
     root.put("jvm", this.jvm());
     root.put("cpu", this.cpu());
