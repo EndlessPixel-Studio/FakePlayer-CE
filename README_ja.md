@@ -40,7 +40,7 @@
 - [プレースホルダー変数](#プレースホルダー変数)
 - [翻訳のカスタマイズ](#翻訳のカスタマイズ)
 - [ログインプラグイン互換とチャットイベント](#ログインプラグイン互換とチャットイベント)
-- [FAQ](#faq)
+- [FAQ](website/fqa.html)
   - [プレイヤーが切断される：「PacketEvents 2.0 failed to inject」](#プレイヤーが切断されるpacketevents-20-failed-to-inject)
   - [偽プレイヤーがモブに攻撃されない](#偽プレイヤーがモブに攻撃されない)
   - [しばらくすると偽プレイヤーがキックされる](#しばらくすると偽プレイヤーがキックされる)
@@ -82,6 +82,7 @@
 ## 設定ファイル
 
 初回起動時に `config.yml` が自動生成されるため、そのファイルを直接編集してください。後続バージョンで追加されたキーは起動/リロード時に `.bak` バックアップ付きで追記されます。記入例は [config.yml](fakeplayer-core/src/main/resources/config.yml) を参照してください。
+各設定項目のクリックで展開できる解説は [website/config.html](website/config.html) にあります。
 
 **権限別の生成上限**：`spawn-limit` にたとえば `vip: 10` を追加し、`fakeplayer.spawn.limit.vip` 権限を付与してください。複数一致した場合は最大値を採用し、OP は上限の対象外です。
 
@@ -231,17 +232,7 @@ AuthMe / CatSeedLogin / LibreLogin が導入されている場合、偽プレイ
 
 ## FAQ
 
-### プレイヤーが切断される：「PacketEvents 2.0 failed to inject」
-
-`config.yml` に `prevent-kicking: ALWAYS` を設定してください。
-
-### 偽プレイヤーがモブに攻撃されない
-
-偽プレイヤーは無敵モードで生成されます。`/fp config set invulnerable false` を実行するとダメージを受けるようになります。
-
-### しばらくすると偽プレイヤーがキックされる
-
-多くは未ログインをキックするログインプラグインが原因です。上記 3 つは自動対応しています。それ以外では `auto-login.command` テンプレートを利用してください。
+よくある質問は [website/fqa.html](website/fqa.html) に移動しました。
 
 ## スター履歴
 

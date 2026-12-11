@@ -40,7 +40,7 @@
 - [Java API](#java-api)
 - [自定义本地化翻译](#自定义本地化翻译)
 - [登录插件兼容与聊天事件](#登录插件兼容与聊天事件)
-- [常见问题](#常见问题)
+- [常见问题](website/fqa.html)
   - [断开连接：PacketEvents 2.0 failed to inject](#断开连接packetevents-20-failed-to-inject)
   - [假人不被怪物攻击](#假人不被怪物攻击)
   - [假人一段时间后自动掉线](#假人一段时间后自动掉线)
@@ -82,6 +82,7 @@
 ## 配置文件说明
 
 首次启动会自动生成 `config.yml`，直接编辑即可；后续版本新增的配置项会在启动/重载时自动补齐，并保留 `.bak` 备份。示例见 [config.yml](fakeplayer-core/src/main/resources/config.yml)。
+每个配置项的展开说明见 [website/config.html](website/config.html)。
 
 **按权限设置假人上限**：在 `spawn-limit` 下配置如 `vip: 10`，并给玩家 `fakeplayer.spawn.limit.vip` 权限；命中多个权限时取最大值，OP 不受限。
 
@@ -231,17 +232,7 @@ if (FakeplayerAPI.isAvailable() && FakeplayerAPI.get().isFake(player)) {
 
 ## 常见问题
 
-### 断开连接：PacketEvents 2.0 failed to inject
-
-在 `config.yml` 设置 `prevent-kicking: ALWAYS`。
-
-### 假人不被怪物攻击
-
-假人默认无敌。执行 `/fp config set invulnerable false` 后才会受伤。
-
-### 假人一段时间后自动掉线
-
-通常是登录插件在踢未登录玩家。上面三个插件已内置兼容；其他插件可用 `auto-login.command` 命令模板兜底。
+完整问答已迁移到 [website/fqa.html](website/fqa.html)。
 
 ## Star 趋势
 

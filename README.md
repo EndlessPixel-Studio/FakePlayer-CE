@@ -40,7 +40,7 @@ English | [简体中文](README_zh.md) | [繁體中文](README_zh_TW.md) | [日�
 - [Java API](#java-api)
 - [Custom Translation](#custom-translation)
 - [Login plugin compatibility & chat events](#login-plugin-compatibility--chat-events)
-- [FAQ](#faq)
+- [FAQ](website/fqa.html)
   - [Player disconnected: "PacketEvents 2.0 failed to inject"](#player-disconnected-packetevents-20-failed-to-inject)
   - [Fake players are not attacked by mobs](#fake-players-are-not-attacked-by-mobs)
   - [Fake players get kicked after a while](#fake-players-get-kicked-after-a-while)
@@ -82,6 +82,7 @@ English | [简体中文](README_zh.md) | [繁體中文](README_zh_TW.md) | [日�
 ## Config File
 
 On first launch `config.yml` is generated automatically; edit that file directly. Missing keys added in later builds are appended with a `.bak` backup. See the [sample config](fakeplayer-core/src/main/resources/config.yml).
+A visual, click-to-expand explanation of every key is available at [website/config.html](website/config.html).
 
 **Per-permission spawn limits:** set entries under `spawn-limit` (for example `vip: 10`) and grant `fakeplayer.spawn.limit.vip`. OPs are not limited.
 
@@ -231,17 +232,7 @@ Fake players are marked as logged in when AuthMe, CatSeedLogin or LibreLogin is 
 
 ## FAQ
 
-### Player disconnected: "PacketEvents 2.0 failed to inject"
-
-Set `prevent-kicking: ALWAYS` in `config.yml`.
-
-### Fake players are not attacked by mobs
-
-They spawn invincible. Run `/fp config set invulnerable false` to let them take damage.
-
-### Fake players get kicked after a while
-
-Usually a login plugin kicking unauthenticated players. Built-in compatibility covers AuthMe / CatSeedLogin / LibreLogin; otherwise use the `auto-login.command` templates.
+Full FAQ moved to [website/fqa.html](website/fqa.html).
 
 ## Star History
 

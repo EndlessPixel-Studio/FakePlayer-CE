@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>常见问题 · FakePlayer CE</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #0b0e14;
+      --panel: rgba(18, 24, 38, 0.72);
+      --line: rgba(110, 150, 255, 0.16);
+      --text: #e6e9f0;
+      --muted: #93a5c4;
+      --blue: #7d9eff;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 15% 10%, rgba(80, 130, 255, 0.15), transparent 45%),
+        radial-gradient(circle at 85% 25%, rgba(180, 110, 255, 0.1), transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+      padding: 1.2rem 0;
+      border-bottom: 1px solid rgba(120, 150, 220, 0.14);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      font-weight: 650;
+    }
+
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      object-fit: contain;
+    }
+
+    .nav-links {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 1.4rem;
+      font-size: 0.82rem;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      transition: color 0.18s;
+    }
+
+    .nav-links a:hover,
+    .nav-links a.active {
+      color: #fff;
+    }
+
+    .hero {
+      padding: 4.5rem 0 2.5rem;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--blue);
+      font-size: 0.76rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: '';
+      width: 28px;
+      height: 1px;
+      background: var(--blue);
+    }
+
+    h1 {
+      margin-top: 0.8rem;
+      font-size: clamp(2.2rem, 5vw, 3.4rem);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #fff, #b0c4ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .lead {
+      margin-top: 1rem;
+      color: var(--muted);
+      max-width: 680px;
+      font-size: 0.98rem;
+    }
+
+    .langs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 1.8rem;
+    }
+
+    .lang-btn {
+      background: rgba(100, 150, 255, 0.08);
+      border: 1px solid rgba(120, 160, 255, 0.28);
+      color: #b8c9ea;
+      border-radius: 30px;
+      padding: 6px 14px;
+      font-size: 0.76rem;
+      cursor: pointer;
+      transition: background 0.18s, color 0.18s;
+    }
+
+    .lang-btn:hover {
+      background: rgba(100, 150, 255, 0.2);
+      color: #fff;
+    }
+
+    .lang-btn.active {
+      background: linear-gradient(135deg, #a9c0ff, #7d9eff);
+      color: #07101f;
+      font-weight: 600;
+    }
+
+    .faq-section {
+      margin-top: 1.8rem;
+    }
+
+    .faq-section[hidden] {
+      display: none;
+    }
+
+    details {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      margin-bottom: 12px;
+      overflow: hidden;
+      transition: border-color 0.18s;
+    }
+
+    details[open] {
+      border-color: rgba(120, 170, 255, 0.38);
+    }
+
+    summary {
+      padding: 1rem 1.2rem;
+      cursor: pointer;
+      font-weight: 600;
+      color: #dbe6ff;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    summary::-webkit-details-marker {
+      display: none;
+    }
+
+    summary::before {
+      content: '+';
+      color: var(--blue);
+      font-weight: 700;
+      width: 16px;
+    }
+
+    details[open] summary::before {
+      content: '−';
+    }
+
+    .answer {
+      padding: 0 1.2rem 1.1rem 2.46rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    code {
+      color: #79c0ff;
+      background: #111827;
+      border: 1px solid #22304a;
+      border-radius: 5px;
+      padding: 1px 5px;
+      font-family: 'SF Mono', 'Fira Code', ui-monospace, monospace;
+      font-size: 0.84em;
+    }
+
+    .back {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 2rem;
+      color: #b8c9ea;
+      font-size: 0.84rem;
+      border: 1px solid rgba(120, 160, 255, 0.3);
+      border-radius: 30px;
+      padding: 8px 16px;
+      background: rgba(100, 150, 255, 0.08);
+    }
+
+    .back:hover {
+      background: rgba(100, 150, 255, 0.2);
+      color: #fff;
+    }
+
+    footer {
+      margin-top: 4rem;
+      padding: 2rem 0 3rem;
+      border-top: 1px solid rgba(120, 150, 220, 0.14);
+      color: #6f84aa;
+      font-size: 0.78rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    footer a:hover {
+      color: #cfe0ff;
+    }
+
+    @media (max-width: 720px) {
+      .nav-links {
+        gap: 0.8rem;
+        font-size: 0.75rem;
+      }
+
+      .nav-links a:not(:last-child) {
+        display: none;
+      }
+
+      .answer {
+        padding-left: 1.2rem;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <nav class="nav">
+      <a class="brand" href="index.html">
+        <img src="../.github/assets/logo.png" alt="FakePlayer CE">
+        <span>FakePlayer CE</span>
+      </a>
+      <div class="nav-links">
+        <a href="index.html">首页</a>
+        <a href="install.html">部署指南</a>
+        <a href="config.html">config.yml</a>
+        <a class="active" href="fqa.html">FAQ</a>
+        <a href="https://github.com/EndlessPixel-Studio/FakePlayer-CE">GitHub</a>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div class="eyebrow">FAQ</div>
+      <h1>常见问题</h1>
+      <p class="lead">从 README 迁移的常见问题。选择语言查看；内容仍然围绕部署、兼容性和假人行为。</p>
+      <div class="langs">
+        <button class="lang-btn active" type="button" data-lang="zh">简体中文</button>
+        <button class="lang-btn" type="button" data-lang="en">English</button>
+        <button class="lang-btn" type="button" data-lang="tw">繁體中文</button>
+        <button class="lang-btn" type="button" data-lang="ja">日本語</button>
+      </div>
+    </header>
+
+    <section class="faq-section" data-lang="zh">
+      <details open>
+        <summary>断开连接：PacketEvents 2.0 failed to inject</summary>
+        <div class="answer">在 <code>config.yml</code> 设置 <code>prevent-kicking: ALWAYS</code>。</div>
+      </details>
+      <details>
+        <summary>假人不被怪物攻击</summary>
+        <div class="answer">假人默认无敌。执行 <code>/fp config set invulnerable false</code> 后才会受伤。</div>
+      </details>
+      <details>
+        <summary>假人一段时间后自动掉线</summary>
+        <div class="answer">通常是登录插件在踢未登录玩家。上面三个插件已内置兼容；其他插件可用 <code>auto-login.command</code> 命令模板兜底。</div>
+      </details>
+          <details>
+        <summary>如何限制假人数量？</summary>
+        <div class="answer"><code>server-limit</code> 限制全服总数，<code>player-limit</code> 限制每位玩家；<code>spawn-limit</code> 可按权限给更高上限，权限为 <code>fakeplayer.spawn.limit.&lt;名称&gt;</code>。OP 不受限制。</div>
+      </details>
+      <details>
+        <summary>假人名称可以自定义吗？</summary>
+        <div class="answer"><code>name-template</code>、<code>name-prefix</code>、<code>name-suffix</code> 可设置默认名称；自定义名称需要 <code>fakeplayer.spawn.name</code> 权限，并匹配 <code>name-pattern</code>。名称总长不超过 16，且只应使用字母、数字和下划线。</div>
+      </details>
+      <details>
+        <summary>重启后假人还在吗？</summary>
+        <div class="answer">默认不会自动恢复。开启 <code>restore-on-start: true</code> 后会记录在线假人，并在下次启动时恢复位置和创建者；<code>persistent-data</code> 决定背包等数据是否保存。</div>
+      </details>
+      <details>
+        <summary>为什么假人不会被怪物攻击？</summary>
+        <div class="answer"><code>default-features.invulnerable</code> 默认为 <code>true</code>，假人免疫一切伤害。执行 <code>/fp config set invulnerable false</code> 可让已存在的假人立即受伤。</div>
+      </details>
+      <details>
+        <summary>HTTP 接口怎么保证安全？</summary>
+        <div class="answer">最安全的方式是保持 <code>http-admin.enabled: false</code>。启用后请设置足够长的随机 <code>token</code>，通过 <code>Authorization</code> 请求头传递；不要把 <code>host</code> 设为 <code>0.0.0.0</code>，并配置 <code>allowed-hosts</code>、<code>cors.allowed-origins</code>，按需关闭 <code>allow-get</code> 和不需要的 <code>interface</code> 项。</div>
+      </details>
+      <details>
+        <summary>更新检查和自动下载有什么区别？</summary>
+        <div class="answer"><code>check-for-updates</code> 只负责提示；<code>update-download</code> 才会把新 jar 下载到 <code>plugins/update</code>。只有 Paper 系核心会自动替换，CraftBukkit / Spigot 需要手动移动。</div>
+      </details>
+      <details>
+        <summary>为什么动作执行变慢或被延后？</summary>
+        <div class="answer"><code>action-per-tick-limit</code> 默认为 200，每 tick 超出预算的动作会顺延到后续 tick。设为 0 或负数可取消限制，但大量 <code>interval=1</code> 动作可能占满主线程。</div>
+      </details>
+      <details>
+        <summary>非 OP 能查看假人背包吗？</summary>
+        <div class="answer">默认不能。把 <code>allow-non-op-open-inv</code> 设为 <code>true</code> 即可；<code>invsee-implement: AUTO</code> 会自动使用 OpenInv，<code>SIMPLE</code> 是内置实现但看不到装备栏。</div>
+      </details>
+      <details>
+        <summary>登录插件兼容怎么配置？</summary>
+        <div class="answer">装有 AuthMe / CatSeedLogin / LibreLogin / LibreLoginNext 时会自动免登录，无需配置。其它登录插件可开启 <code>auto-login.command.enabled</code>，并按需修改 register / login 命令模板。</div>
+      </details>
+      <details>
+        <summary>AI 聊天怎么启用？</summary>
+        <div class="answer">在 <code>ai-chat.yml</code> 填写 <code>api</code> 和 <code>api-key</code>（或 <code>api-key-env</code> 指定的环境变量），把 <code>enabled</code> 设为 <code>true</code>，执行 <code>/fp reload</code> 后用 <code>/fp aichat</code>。完整配置项可在配置讲解页的 ai-chat.yml 标签查看。</div>
+      </details>
+      <details>
+        <summary>auto-reply 和 continuous 有什么区别？</summary>
+        <div class="answer"><code>auto-reply</code> 是玩家说了像样的话后按概率、冷却和长度过滤自动接一句；<code>continuous</code> 是假人按时主动发言，会持续消耗 token，默认关闭。</div>
+      </details>
+</section>
+
+    <section class="faq-section" data-lang="en" hidden>
+      <details open>
+        <summary>Player disconnected: "PacketEvents 2.0 failed to inject"</summary>
+        <div class="answer">Set <code>prevent-kicking: ALWAYS</code> in <code>config.yml</code>.</div>
+      </details>
+      <details>
+        <summary>Fake players are not attacked by mobs</summary>
+        <div class="answer">They spawn invincible. Run <code>/fp config set invulnerable false</code> to let them take damage.</div>
+      </details>
+      <details>
+        <summary>Fake players get kicked after a while</summary>
+        <div class="answer">Usually a login plugin kicking unauthenticated players. Built-in compatibility covers AuthMe / CatSeedLogin / LibreLogin; otherwise use the <code>auto-login.command</code> templates.</div>
+      </details>
+          <details>
+        <summary>How do I limit the number of fake players?</summary>
+        <div class="answer"><code>server-limit</code> caps the whole server and <code>player-limit</code> caps each player. <code>spawn-limit</code> grants higher limits by permission: <code>fakeplayer.spawn.limit.&lt;name&gt;</code>. OPs are never limited.</div>
+      </details>
+      <details>
+        <summary>Can I customize fake player names?</summary>
+        <div class="answer"><code>name-template</code>, <code>name-prefix</code> and <code>name-suffix</code> set generated names. A custom name requires <code>fakeplayer.spawn.name</code> and must match <code>name-pattern</code>. Keep it within 16 characters and use only letters, digits and underscores.</div>
+      </details>
+      <details>
+        <summary>Do fake players survive a restart?</summary>
+        <div class="answer">Not by default. Set <code>restore-on-start: true</code> to record online fake players and restore their position and creator on the next start. <code>persistent-data</code> controls whether inventories and other data are saved.</div>
+      </details>
+      <details>
+        <summary>Why are fake players not attacked by mobs?</summary>
+        <div class="answer"><code>default-features.invulnerable</code> defaults to <code>true</code>, making fake players immune to all damage. Run <code>/fp config set invulnerable false</code> to make existing fake players take damage.</div>
+      </details>
+      <details>
+        <summary>How do I keep the HTTP API secure?</summary>
+        <div class="answer">The safest option is leaving <code>http-admin.enabled: false</code>. When enabled, use a long random <code>token</code> sent in the <code>Authorization</code> header, avoid <code>host: 0.0.0.0</code>, configure <code>allowed-hosts</code> and <code>cors.allowed-origins</code>, and disable <code>allow-get</code> or unused <code>interface</code> entries.</div>
+      </details>
+      <details>
+        <summary>What is the difference between update checking and downloading?</summary>
+        <div class="answer"><code>check-for-updates</code> only announces new versions. <code>update-download</code> places the new jar in <code>plugins/update</code>. Only Paper-family cores swap it automatically; CraftBukkit / Spigot need a manual move.</div>
+      </details>
+      <details>
+        <summary>Why are actions slowed down or delayed?</summary>
+        <div class="answer"><code>action-per-tick-limit</code> defaults to 200. Actions above the per-tick budget run on later ticks. Set it to 0 or a negative number for no limit, but many <code>interval=1</code> actions can saturate the main thread.</div>
+      </details>
+      <details>
+        <summary>Can non-OP players open fake inventories?</summary>
+        <div class="answer">Not by default. Set <code>allow-non-op-open-inv: true</code>. <code>invsee-implement: AUTO</code> uses OpenInv when available; <code>SIMPLE</code> is built in but cannot show equipment.</div>
+      </details>
+      <details>
+        <summary>How do I configure login-plugin compatibility?</summary>
+        <div class="answer">AuthMe, CatSeedLogin, LibreLogin and LibreLoginNext are detected automatically. For other plugins, enable <code>auto-login.command.enabled</code> and adjust the register / login templates.</div>
+      </details>
+      <details>
+        <summary>How do I enable AI chat?</summary>
+        <div class="answer">Set <code>api</code> and <code>api-key</code> (or the variable named by <code>api-key-env</code>) in <code>ai-chat.yml</code>, set <code>enabled: true</code>, run <code>/fp reload</code>, then use <code>/fp aichat</code>. All keys are listed under the ai-chat.yml tab of the config guide.</div>
+      </details>
+      <details>
+        <summary>What is the difference between auto-reply and continuous?</summary>
+        <div class="answer"><code>auto-reply</code> makes a fake player occasionally answer a sensible player message, with chance, cooldown and length filters. <code>continuous</code> makes it talk on a timer and keeps spending tokens; it is off by default.</div>
+      </details>
+</section>
+
+    <section class="faq-section" data-lang="tw" hidden>
+      <details open>
+        <summary>斷開連線：PacketEvents 2.0 failed to inject</summary>
+        <div class="answer">在 <code>config.yml</code> 設定 <code>prevent-kicking: ALWAYS</code>。</div>
+      </details>
+      <details>
+        <summary>假人不被怪物攻擊</summary>
+        <div class="answer">假人預設無敵。執行 <code>/fp config set invulnerable false</code> 後才會受傷。</div>
+      </details>
+      <details>
+        <summary>假人一段時間後自動掉線</summary>
+        <div class="answer">通常是登入插件在踢未登入玩家。上面三個插件已內建相容；其他插件可用 <code>auto-login.command</code> 指令模板兜底。</div>
+      </details>
+          <details>
+        <summary>如何限制假人數量？</summary>
+        <div class="answer"><code>server-limit</code> 限制全服總數，<code>player-limit</code> 限制每位玩家；<code>spawn-limit</code> 可依權限給更高上限，權限為 <code>fakeplayer.spawn.limit.&lt;名稱&gt;</code>。OP 不受限制。</div>
+      </details>
+      <details>
+        <summary>假人名稱可以自訂嗎？</summary>
+        <div class="answer"><code>name-template</code>、<code>name-prefix</code>、<code>name-suffix</code> 可設定預設名稱；自訂名稱需要 <code>fakeplayer.spawn.name</code> 權限，並符合 <code>name-pattern</code>。名稱總長不超過 16，且只應使用字母、數字與底線。</div>
+      </details>
+      <details>
+        <summary>重啟後假人還在嗎？</summary>
+        <div class="answer">預設不會自動恢復。開啟 <code>restore-on-start: true</code> 後會記錄線上假人，並在下次啟動時恢復位置與建立者；<code>persistent-data</code> 決定背包等資料是否保存。</div>
+      </details>
+      <details>
+        <summary>為什麼假人不會被怪物攻擊？</summary>
+        <div class="answer"><code>default-features.invulnerable</code> 預設為 <code>true</code>，假人免疫一切傷害。執行 <code>/fp config set invulnerable false</code> 可讓已存在的假人立即受傷。</div>
+      </details>
+      <details>
+        <summary>HTTP 介面如何確保安全？</summary>
+        <div class="answer">最安全的方式是保持 <code>http-admin.enabled: false</code>。啟用後請設定足夠長的隨機 <code>token</code>，透過 <code>Authorization</code> 請求標頭傳遞；不要把 <code>host</code> 設為 <code>0.0.0.0</code>，並設定 <code>allowed-hosts</code>、<code>cors.allowed-origins</code>，視需要關閉 <code>allow-get</code> 與不需要的 <code>interface</code> 項目。</div>
+      </details>
+      <details>
+        <summary>更新檢查與自動下載有什麼差別？</summary>
+        <div class="answer"><code>check-for-updates</code> 只負責提示；<code>update-download</code> 才會把新 jar 下載到 <code>plugins/update</code>。只有 Paper 系核心會自動替換，CraftBukkit / Spigot 需手動移動。</div>
+      </details>
+      <details>
+        <summary>為什麼動作執行變慢或被延後？</summary>
+        <div class="answer"><code>action-per-tick-limit</code> 預設為 200，每 tick 超出預算的動作會順延。設為 0 或負數可取消限制，但大量 <code>interval=1</code> 動作可能佔滿主執行緒。</div>
+      </details>
+      <details>
+        <summary>非 OP 能查看假人背包嗎？</summary>
+        <div class="answer">預設不能。把 <code>allow-non-op-open-inv</code> 設為 <code>true</code> 即可；<code>invsee-implement: AUTO</code> 會自動使用 OpenInv，<code>SIMPLE</code> 是內建實作但看不到裝備欄。</div>
+      </details>
+      <details>
+        <summary>登入外掛相容要怎麼設定？</summary>
+        <div class="answer">安裝 AuthMe / CatSeedLogin / LibreLogin / LibreLoginNext 時會自動免登入，無需設定。其它外掛可開啟 <code>auto-login.command.enabled</code>，並依需求修改 register / login 指令模板。</div>
+      </details>
+      <details>
+        <summary>AI 聊天要怎麼啟用？</summary>
+        <div class="answer">在 <code>ai-chat.yml</code> 填入 <code>api</code> 與 <code>api-key</code>（或 <code>api-key-env</code> 指定的環境變數），將 <code>enabled</code> 設為 <code>true</code>，執行 <code>/fp reload</code> 後使用 <code>/fp aichat</code>。完整設定項可在設定講解頁的 ai-chat.yml 標籤查看。</div>
+      </details>
+      <details>
+        <summary>auto-reply 與 continuous 有什麼差別？</summary>
+        <div class="answer"><code>auto-reply</code> 會在玩家說了合適的話後依機率、冷卻與長度過濾自動接話；<code>continuous</code> 是假人依時間主動發言，會持續消耗 token，預設關閉。</div>
+      </details>
+</section>
+
+    <section class="faq-section" data-lang="ja" hidden>
+      <details open>
+        <summary>プレイヤーが切断される：「PacketEvents 2.0 failed to inject」</summary>
+        <div class="answer"><code>config.yml</code> に <code>prevent-kicking: ALWAYS</code> を設定してください。</div>
+      </details>
+      <details>
+        <summary>偽プレイヤーがモブに攻撃されない</summary>
+        <div class="answer">偽プレイヤーは無敵モードで生成されます。<code>/fp config set invulnerable false</code> を実行するとダメージを受けるようになります。</div>
+      </details>
+      <details>
+        <summary>しばらくすると偽プレイヤーがキックされる</summary>
+        <div class="answer">多くは未ログインをキックするログインプラグインが原因です。上記 3 つは自動対応しています。それ以外では <code>auto-login.command</code> テンプレートを利用してください。</div>
+      </details>
+          <details>
+        <summary>假人の数を制限するには？</summary>
+        <div class="answer"><code>server-limit</code> はサーバー全体、<code>player-limit</code> はプレイヤーごとの上限です。<code>spawn-limit</code> で権限ごとに高い上限を設定できます（<code>fakeplayer.spawn.limit.&lt;名前&gt;</code>）。OP は制限されません。</div>
+      </details>
+      <details>
+        <summary>假人の名前をカスタマイズできますか？</summary>
+        <div class="answer"><code>name-template</code>、<code>name-prefix</code>、<code>name-suffix</code> で既定名を設定できます。カスタム名には <code>fakeplayer.spawn.name</code> 権限が必要で、<code>name-pattern</code> に一致する必要があります。16 文字以内で英数字とアンダースコアのみ使用してください。</div>
+      </details>
+      <details>
+        <summary>再起動後も假人は残りますか？</summary>
+        <div class="answer">既定では復元されません。<code>restore-on-start: true</code> にするとオンラインの假人を記録し、次回起動時に位置と作成者を復元します。<code>persistent-data</code> はインベントリなどの保存を制御します。</div>
+      </details>
+      <details>
+        <summary>なぜ假人はモブに攻撃されないのですか？</summary>
+        <div class="answer"><code>default-features.invulnerable</code> は既定で <code>true</code> で、假人はすべてのダメージを無効化します。<code>/fp config set invulnerable false</code> を実行すると既存の假人もダメージを受けるようになります。</div>
+      </details>
+      <details>
+        <summary>HTTP API を安全に使うには？</summary>
+        <div class="answer">最も安全なのは <code>http-admin.enabled: false</code> のままにすることです。有効にする場合は長いランダムな <code>token</code> を <code>Authorization</code> ヘッダーで送り、<code>host: 0.0.0.0</code> を避け、<code>allowed-hosts</code> と <code>cors.allowed-origins</code> を設定してください。不要な <code>allow-get</code> や <code>interface</code> は無効化できます。</div>
+      </details>
+      <details>
+        <summary>更新チェックと自動ダウンロードの違いは？</summary>
+        <div class="answer"><code>check-for-updates</code> は通知のみです。<code>update-download</code> を有効にすると新しい jar を <code>plugins/update</code> に保存します。自動差し替えは Paper 系コアのみで、CraftBukkit / Spigot は手動で移動してください。</div>
+      </details>
+      <details>
+        <summary>アクションが遅れたり延後されたりする理由は？</summary>
+        <div class="answer"><code>action-per-tick-limit</code> は既定で 200 です。予算を超えたアクションは後の tick に回されます。0 または負数で無制限になりますが、<code>interval=1</code> のアクションが多いとメインスレッドを占有します。</div>
+      </details>
+      <details>
+        <summary>OP 以外が假人のインベントリを見られますか？</summary>
+        <div class="answer">既定ではできません。<code>allow-non-op-open-inv: true</code> に設定してください。<code>invsee-implement: AUTO</code> は OpenInv を自動利用し、<code>SIMPLE</code> は内蔵実装ですが装備欄は表示できません。</div>
+      </details>
+      <details>
+        <summary>ログインプラグイン連携の設定は？</summary>
+        <div class="answer">AuthMe / CatSeedLogin / LibreLogin / LibreLoginNext は自動的に検出され、設定不要です。それ以外では <code>auto-login.command.enabled</code> を有効にし、register / login のテンプレートを調整してください。</div>
+      </details>
+      <details>
+        <summary>AI チャットを有効にするには？</summary>
+        <div class="answer"><code>ai-chat.yml</code> で <code>api</code> と <code>api-key</code>（または <code>api-key-env</code> の環境変数）を設定し、<code>enabled: true</code> にして <code>/fp reload</code> を実行し、<code>/fp aichat</code> を使います。全項目は設定ガイドの ai-chat.yml タブにあります。</div>
+      </details>
+      <details>
+        <summary>auto-reply と continuous の違いは？</summary>
+        <div class="answer"><code>auto-reply</code> はプレイヤーの適切な発言に対して確率・クールダウン・長さでフィルタして返信します。<code>continuous</code> は時間ごとに主动発言し、token を消費し続けるため既定では無効です。</div>
+      </details>
+</section>
+
+    <a class="back" href="index.html">← 返回首页</a>
+
+    <footer>
+      <span>FakePlayer CE · Community Edition</span>
+      <a href="../README.md">README</a>
+      <a href="../CHANGELOG.md">Changelog</a>
+      <a href="install.html">部署指南</a>
+      <a href="config.html">config.yml</a>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var buttons = document.querySelectorAll('.lang-btn');
+      var sections = document.querySelectorAll('.faq-section');
+      buttons.forEach(function (button) {
+        button.addEventListener('click', function () {
+          var lang = button.dataset.lang;
+          buttons.forEach(function (item) { item.classList.toggle('active', item === button); });
+          sections.forEach(function (section) { section.hidden = section.dataset.lang !== lang; });
+        });
+      });
+    })();
+  </script>
+</body>
+
+</html>

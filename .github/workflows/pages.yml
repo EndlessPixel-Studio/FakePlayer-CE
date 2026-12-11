@@ -1,0 +1,63 @@
+name: Deploy website
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'website/**'
+      - 'docs/**'
+      - '.github/assets/**'
+      - '.github/workflows/pages.yml'
+      - 'README*.md'
+      - 'CHANGELOG.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build site
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Prepare site
+        run: |
+          mkdir -p dist/docs dist/.github/assets
+          cp -R website/. dist/website/
+          cp README.md README_zh.md README_zh_TW.md README_ja.md CHANGELOG.md dist/
+          cp -R docs/. dist/docs/
+          cp .github/assets/logo.png dist/.github/assets/
+          printf '%s\n' '<!doctype html>' '<html lang="zh-CN"><head><meta charset="utf-8">' '<meta http-equiv="refresh" content="0;url=website/">' '<link rel="canonical" href="website/">' '<title>FakePlayer CE</title></head>' '<body><a href="website/">正在跳转到 FakePlayer CE 文档站…</a></body></html>' > dist/index.html
+          touch dist/.nojekyll
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

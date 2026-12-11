@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FakePlayer CE · 首页</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --bg: #0b0e14;
+      --panel: rgba(18, 24, 38, 0.72);
+      --line: rgba(110, 150, 255, 0.16);
+      --text: #e6e9f0;
+      --muted: #93a5c4;
+      --blue: #7d9eff;
+      --green: #7ee787;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at 12% 8%, rgba(80, 130, 255, 0.16) 0%, transparent 42%),
+        radial-gradient(circle at 88% 22%, rgba(170, 110, 255, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 50% 100%, rgba(60, 170, 140, 0.08) 0%, transparent 55%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+      padding: 1.2rem 0;
+      border-bottom: 1px solid rgba(120, 150, 220, 0.14);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      font-weight: 650;
+      letter-spacing: -0.01em;
+    }
+
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      object-fit: contain;
+    }
+
+    .brand span {
+      font-size: 1.05rem;
+    }
+
+    .nav-links {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 1.4rem;
+      font-size: 0.82rem;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.18s;
+    }
+
+    .nav-links a:hover,
+    .nav-links a.active {
+      color: #fff;
+    }
+
+    .nav-cta {
+      padding: 6px 14px;
+      border: 1px solid rgba(120, 160, 255, 0.35);
+      border-radius: 30px;
+      color: #cfe0ff !important;
+      background: rgba(100, 150, 255, 0.08);
+    }
+
+    .nav-cta:hover {
+      background: rgba(100, 150, 255, 0.2);
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.75fr);
+      gap: 2.5rem;
+      align-items: center;
+      padding: 5rem 0 3.5rem;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--blue);
+      font-size: 0.78rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+
+    .eyebrow::before {
+      content: '';
+      width: 28px;
+      height: 1px;
+      background: var(--blue);
+    }
+
+    .hero h1 {
+      font-size: clamp(2.6rem, 5vw, 4.2rem);
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      font-weight: 650;
+      background: linear-gradient(135deg, #fff 0%, #b0c4ff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero .lead {
+      margin-top: 1.1rem;
+      max-width: 680px;
+      color: #a9bad6;
+      font-size: 1.05rem;
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 1.6rem;
+    }
+
+    .badge {
+      border: 1px solid var(--line);
+      background: rgba(30, 42, 68, 0.6);
+      color: #b8c9ea;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.74rem;
+    }
+
+    .badge.green {
+      color: var(--green);
+      border-color: rgba(126, 231, 135, 0.28);
+      background: rgba(40, 90, 60, 0.25);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 2rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 30px;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: transform 0.18s, background 0.18s, border-color 0.18s;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-primary {
+      color: #07101f;
+      background: linear-gradient(135deg, #a9c0ff, #7d9eff);
+      box-shadow: 0 12px 28px -14px #7d9eff;
+    }
+
+    .btn-ghost {
+      color: #cfe0ff;
+      border: 1px solid rgba(120, 160, 255, 0.32);
+      background: rgba(100, 150, 255, 0.08);
+    }
+
+    .btn-ghost:hover {
+      background: rgba(100, 150, 255, 0.2);
+    }
+
+    .hero-card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 1.4rem;
+      box-shadow: 0 30px 60px -30px #000;
+      backdrop-filter: blur(12px);
+    }
+
+    .hero-card-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 1rem;
+      color: #8fa6cc;
+      font-size: 0.78rem;
+    }
+
+    .hero-card-head .pill {
+      margin-left: auto;
+      background: rgba(126, 231, 135, 0.12);
+      color: var(--green);
+      border: 1px solid rgba(126, 231, 135, 0.25);
+      border-radius: 20px;
+      padding: 2px 10px;
+      font-size: 0.68rem;
+    }
+
+    .mini-console {
+      background: #080b11;
+      border: 1px solid #263351;
+      border-radius: 14px;
+      padding: 14px;
+      font-family: 'SF Mono', 'Fira Code', ui-monospace, monospace;
+      font-size: 0.72rem;
+      color: #c7d6f0;
+      min-height: 220px;
+    }
+
+    .mini-console div {
+      padding: 2px 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mini-console .ok {
+      color: var(--green);
+    }
+
+    .mini-console .info {
+      color: #8fb4ff;
+    }
+
+    .section {
+      margin-top: 4rem;
+    }
+
+    .section-head {
+      margin-bottom: 1.6rem;
+    }
+
+    .section-head h2 {
+      font-size: 1.8rem;
+      letter-spacing: -0.02em;
+      font-weight: 600;
+    }
+
+    .section-head p {
+      color: var(--muted);
+      margin-top: 0.5rem;
+      font-size: 0.92rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 1.4rem;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .card:hover {
+      border-color: rgba(120, 170, 255, 0.42);
+      transform: translateY(-3px);
+    }
+
+    .card .icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      background: rgba(100, 150, 255, 0.12);
+      border: 1px solid rgba(120, 160, 255, 0.22);
+      color: #cfe0ff;
+      font-size: 1rem;
+      margin-bottom: 0.9rem;
+    }
+
+    .card h3 {
+      font-size: 1.02rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 0.86rem;
+    }
+
+    .start {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+      gap: 2rem;
+      align-items: start;
+      padding: 2rem;
+      border-radius: 24px;
+      border: 1px solid var(--line);
+      background: linear-gradient(135deg, rgba(24, 34, 56, 0.85), rgba(14, 20, 32, 0.85));
+    }
+
+    .steps {
+      list-style: none;
+      counter-reset: step;
+    }
+
+    .steps li {
+      position: relative;
+      padding: 0 0 1.1rem 3rem;
+      color: #cbd8ef;
+      font-size: 0.9rem;
+    }
+
+    .steps li::before {
+      counter-increment: step;
+      content: counter(step);
+      position: absolute;
+      left: 0;
+      top: -2px;
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: rgba(100, 150, 255, 0.14);
+      border: 1px solid rgba(120, 160, 255, 0.25);
+      color: #cfe0ff;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .code {
+      background: #070a10;
+      border: 1px solid #263351;
+      border-radius: 16px;
+      padding: 1.1rem 1.2rem;
+      font-family: 'SF Mono', 'Fira Code', ui-monospace, monospace;
+      font-size: 0.78rem;
+      color: #c7d6f0;
+      overflow-x: auto;
+    }
+
+    .code .cmd {
+      color: var(--green);
+    }
+
+    .guide {
+      display: flex;
+      align-items: center;
+      gap: 1.4rem;
+      padding: 1.8rem 2rem;
+      border-radius: 24px;
+      border: 1px solid rgba(120, 170, 255, 0.3);
+      background: linear-gradient(120deg, rgba(30, 48, 82, 0.7), rgba(18, 24, 38, 0.7));
+    }
+
+    .guide h3 {
+      font-size: 1.25rem;
+      margin-bottom: 0.35rem;
+    }
+
+    .guide p {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .guide .btn {
+      margin-left: auto;
+      white-space: nowrap;
+    }
+
+    footer {
+      margin-top: 4rem;
+      padding: 2rem 0 3rem;
+      border-top: 1px solid rgba(120, 150, 220, 0.14);
+      color: #6f84aa;
+      font-size: 0.78rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    footer a:hover {
+      color: #cfe0ff;
+    }
+
+    @media (max-width: 860px) {
+      .hero,
+      .start {
+        grid-template-columns: minmax(0, 1fr);
+        padding-top: 3rem;
+      }
+
+      .nav-links {
+        gap: 0.8rem;
+        font-size: 0.75rem;
+      }
+
+      .nav-links a:not(.nav-cta) {
+        display: none;
+      }
+
+      .guide {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .guide .btn {
+        margin-left: 0;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <nav class="nav">
+      <a class="brand" href="index.html">
+        <img src="../.github/assets/logo.png" alt="FakePlayer CE">
+        <span>FakePlayer CE</span>
+      </a>
+      <div class="nav-links">
+        <a class="active" href="index.html">首页</a>
+        <a href="install.html">部署指南</a>
+        <a href="config.html">config.yml</a>
+        <a href="fqa.html">FAQ</a>
+        <a href="https://github.com/EndlessPixel-Studio/FakePlayer-CE">GitHub</a>
+        <a href="https://hangar.papermc.io/EndlessPixel/FakePlayer-CE">Hangar</a>
+        <a class="nav-cta" href="install.html">开始部署 →</a>
+      </div>
+    </nav>
+
+    <header class="hero">
+      <div>
+        <div class="eyebrow">Community Edition</div>
+        <h1>让假人像真实玩家一样运转</h1>
+        <p class="lead">
+          FakePlayer CE 是一个社区维护的 Minecraft 服务端插件。一个 Jar 覆盖
+          <strong>1.20.1 ~ 26.3</strong>，提供可脚本化的假人、完整动作系统、事件与 HTTP API，
+          让挂机、区块加载和自动化验证变得简单。
+        </p>
+        <div class="badges">
+          <span class="badge green">当前演示 · fp.build25</span>
+          <span class="badge">Minecraft 1.20.1 ~ 26.3</span>
+          <span class="badge">Paper / Spigot / Purpur / Leaf / Folia</span>
+          <span class="badge">JDK 25</span>
+          <span class="badge">Apache-2.0</span>
+        </div>
+        <div class="actions">
+          <a class="btn btn-primary" href="install.html">查看三步部署指南 →</a>
+          <a class="btn btn-ghost" href="https://github.com/EndlessPixel-Studio/FakePlayer-CE">GitHub 仓库</a>
+          <a class="btn btn-ghost" href="https://github.com/EndlessPixel-Studio/FakePlayer-CE/releases">下载稳定版</a>
+        </div>
+      </div>
+      <aside class="hero-card">
+        <div class="hero-card-head">
+          <span>server console</span>
+          <span class="pill">Ready</span>
+        </div>
+        <div class="mini-console" aria-label="控制台状态示意">
+          <div class="info">[ServerMain/INFO]: Loading server software for Minecraft 26.3</div>
+          <div class="info">[PluginInitializerManager/INFO]: Initialized plugins</div>
+          <div>[CommandAPI/INFO]: Loaded version PaperNMS_26_3</div>
+          <div class="info">[FakePlayer-CE/INFO]: Enabling FakePlayer-CE vfp.build25</div>
+          <div>[FakePlayer-CE/INFO]: Using simple invsee implement</div>
+          <div class="ok">[FakePlayer-CE/INFO]: Enabled in 1284 ms</div>
+          <div class="ok">[Server thread/INFO]: Done (5.642s)! For help, type "help"</div>
+          <div>&gt; fp spawn builder</div>
+          <div class="ok">[Not Secure] builder joined the game</div>
+          <div>&gt;</div>
+        </div>
+      </aside>
+    </header>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>为服主和开发者准备</h2>
+        <p>从「放进去就能用」到「可被其他插件集成」，核心能力都在一个 Jar 里。</p>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <div class="icon">◇</div>
+          <h3>单 Jar 跨版本</h3>
+          <p>NMS 代码按版本隔离，一份构建覆盖 1.20.1 到 26.3，不再为每个服务端版本翻包。</p>
+        </article>
+        <article class="card">
+          <div class="icon">↻</div>
+          <h3>完整动作系统</h3>
+          <p>移动、跳跃、攻击、挖掘与周期动作；内置动作也可通过 ActionRegistry 注册自定义动作。</p>
+        </article>
+        <article class="card">
+          <div class="icon">⌁</div>
+          <h3>插件 API 与事件</h3>
+          <p>生命周期事件、只读 Java API 与可扩展动作工厂，方便登录、统计或自动化插件接入。</p>
+        </article>
+        <article class="card">
+          <div class="icon">⌘</div>
+          <h3>HTTP Admin API</h3>
+          <p>远程查询状态、生成或移除假人，并驱动动作、视角、物品栏与命令执行。</p>
+        </article>
+        <article class="card">
+          <div class="icon">%</div>
+          <h3>PlaceholderAPI</h3>
+          <p>内置 <code>fakeplayer_</code> 前缀变量，可直接展示假人数量、列表、坐标、动作等状态。</p>
+        </article>
+        <article class="card">
+          <div class="icon">✓</div>
+          <h3>登录插件兼容</h3>
+          <p>AuthMe、CatSeedLogin、LibreLogin 等无需额外配置即可识别假人。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>四步开始</h2>
+        <p>详细演示和逐帧动画在第二页；这里只保留最短路径。</p>
+      </div>
+      <div class="start">
+        <ol class="steps">
+          <li>安装 CommandAPI（MC 26.3 需要 12.1.0 或更新，避免使用 10.0.0）。</li>
+          <li>从 Releases 下载 <code>fakeplayer-fp.buildX.jar</code>，放进 <code>plugins/</code>。</li>
+          <li>启动一次服务器，自动生成 <code>config.yml</code>。</li>
+          <li>执行 <code>/fp spawn</code>，开始你的第一个假人。</li>
+        </ol>
+        <div class="code">
+          <span class="cmd">plugins/</span><br>
+          ├── CommandAPI-12.1.0-Paper.jar<br>
+          └── fakeplayer-fp.build25.jar<br><br>
+          <span class="cmd">&gt;</span> fp spawn builder<br>
+          <span class="cmd">&gt;</span> fp action once jump builder
+        </div>
+      </div>
+    </section>
+
+    <section class="section guide">
+      <div>
+        <h3>想看完整安装过程？</h3>
+        <p>第二页用连贯动画演示下载、拖入 plugins、重启验证，并支持一键重播。</p>
+      </div>
+      <a class="btn btn-primary" href="install.html">打开部署指南 →</a>
+    </section>
+
+    <footer>
+      <span>FakePlayer CE · Community Edition</span>
+      <a href="fqa.html">FAQ</a>
+      <a href="config.html">config.yml</a>
+      <a href="../README.md">README</a>
+      <a href="../CHANGELOG.md">Changelog</a>
+      <a href="../docs/BUILD.md">构建文档</a>
+      <a href="https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues">Issues</a>
+    </footer>
+  </div>
+</body>
+
+</html>
