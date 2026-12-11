@@ -23,6 +23,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **Rejected non-compound SNBT before spawning (`#206`).** A trailing SNBT argument must be a compound; invalid input is reported before any fake player is created.
 - **Fixed auto-generated help descriptions being shown as command usage (`#207`).** The help command no longer mixes short descriptions into usage lines.
 - **Fixed Folia spawn and teleport thread safety (`#202`).** Fake player placement, preparing events and goto lookups now run on the owning region/entity thread; teleports use the region scheduler.
+- **Added `/fp update downloads` and `/fp update changelog` (`#203`).** Admins can inspect the latest release's per-asset download counts and its changelog in game; release data is shared through a 5-minute cache to avoid repeated GitHub API calls.
 
 ### 中文
 - **帮助文本现在按配置语言显示。** 消息包原先最后才加载英文基础包，覆盖了所有翻译；现在按基础包、语言包、地区包的顺序加载。
@@ -36,6 +37,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **生成前拒绝非 compound 的 SNBT（#206）。** `/fp spawn` 末尾的 SNBT 必须是 compound，格式不合会在创建假人前报错。
 - **修复自动生成的帮助描述被当成命令用法显示（#207）。** 帮助命令不再把简短描述混入用法行。
 - **修复 Folia 下的生成与传送线程问题（#202）。** 假人放置、Preparing 事件与 goto 查询现在在所属区域/实体线程执行，传送改用区域调度器。
+- **新增 `/fp update downloads` 与 `/fp update changelog`（#203）。** OP 可在游戏内查看最新版本各附件的下载次数和更新日志；发布信息复用 5 分钟缓存，避免重复请求 GitHub API。
 
 ## fp.build24 - 2026-12-04
 

@@ -133,7 +133,7 @@
 | /fp rename | fakeplayer.command.rename |
 | /fp action once\|continuous\|interval\|stop <名前> <偽プレイヤー> | fakeplayer.command.action |
 | /fp reload / reload-translation / migrate-db / sysinfo / debug | OP |
-| /fp update [check\|config] | OP |
+| /fp update [check\|config\|downloads\|changelog] | OP |
 | /fp version / lang | - |
 
 ```text

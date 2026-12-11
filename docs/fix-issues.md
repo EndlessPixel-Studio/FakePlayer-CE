@@ -6,6 +6,7 @@
 - [Issue #200](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/200) 假人生命周期事件 API — CLOSED，build25 已实现
 - [Issue #201](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/201) 可扩展 ActionRegistry — CLOSED，build25 已实现
 - [PR #202](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/202) Folia 生成/传送线程修复 — MERGED，build25
+- [PR #203](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/203) `/fp update downloads` / `changelog` — MERGED，build25
 - [PR #204](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/204) i18n 语言代码/资源名修复 — MERGED，build25
 - [PR #205](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/205) LookUtils 朝向修复 — MERGED，build25
 - [PR #206](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/206) SNBT compound 校验 — MERGED，build25
