@@ -57,6 +57,27 @@ class UpdateCheckerTest {
   }
 
   @Test
+  void truncateChangelogKeepsShortBodyUnchanged() {
+    var body = "line1\nline2\nline3";
+
+    assertEquals(body, UpdateChecker.truncateChangelog(body, 40));
+  }
+
+  @Test
+  void truncateChangelogLimitsToMaxLines() {
+    var body = "1\n2\n3\n4\n5";
+
+    assertEquals("1\n2\n3", UpdateChecker.truncateChangelog(body, 3));
+  }
+
+  @Test
+  void truncateChangelogHandlesCrLfAndTrailingNewline() {
+    var body = "1\r\n2\r\n3\r\n";
+
+    assertEquals("1\n2", UpdateChecker.truncateChangelog(body, 2));
+  }
+
+  @Test
   void stripTagPrefixHandlesVAndPlain() {
     assertEquals("1.2.3", UpdateChecker.stripTagPrefix("v1.2.3"));
     assertEquals("1.2.3", UpdateChecker.stripTagPrefix("V1.2.3"));

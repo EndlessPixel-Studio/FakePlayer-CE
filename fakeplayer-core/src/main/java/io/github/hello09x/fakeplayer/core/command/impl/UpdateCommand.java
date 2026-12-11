@@ -1,5 +1,6 @@
 package io.github.hello09x.fakeplayer.core.command.impl;
 
+import static net.kyori.adventure.text.Component.empty;
 import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.Component.translatable;
 import static net.kyori.adventure.text.format.NamedTextColor.GRAY;
@@ -14,8 +15,6 @@ import io.github.hello09x.fakeplayer.core.i18n.LangUtils;
 import io.github.hello09x.fakeplayer.core.util.update.UpdateChecker;
 import io.github.hello09x.fakeplayer.core.util.update.UpdateInstaller;
 import java.time.Duration;
-import java.util.Arrays;
-import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.NotNull;
@@ -62,7 +61,7 @@ public class UpdateCommand extends AbstractCommand {
                   translatable(
                       "fakeplayer.command.update.check.download", GRAY, text(result.url())));
             }
-          } catch (Throwable e) {
+          } catch (Exception e) {
             LangUtils.send(
                 sender,
                 translatable(
@@ -116,7 +115,7 @@ public class UpdateCommand extends AbstractCommand {
                     "fakeplayer.command.update.downloads.total",
                     GRAY,
                     text(UpdateChecker.totalDownloads(release))));
-          } catch (Throwable e) {
+          } catch (Exception e) {
             LangUtils.send(
                 sender,
                 translatable(
@@ -150,20 +149,14 @@ public class UpdateCommand extends AbstractCommand {
               return;
             }
 
-            List<String> lines =
-                Arrays.stream(body.split("\\R"))
-                    .map(String::strip)
-                    .filter(line -> !line.isEmpty())
-                    .limit(MAX_CHANGELOG_LINES)
-                    .toList();
-            if (lines.isEmpty()) {
+            var changelog = UpdateChecker.truncateChangelog(body, MAX_CHANGELOG_LINES);
+            var rendered = MarkdownRenderer.toComponent(changelog);
+            if (rendered.equals(empty())) {
               LangUtils.send(
                   sender, translatable("fakeplayer.command.update.changelog.empty", GRAY));
               return;
             }
-            for (var line : lines) {
-              LangUtils.send(sender, MarkdownRenderer.toComponent(line));
-            }
+            LangUtils.send(sender, rendered);
 
             if (release.getHtmlUrl() != null) {
               LangUtils.send(
@@ -173,7 +166,7 @@ public class UpdateCommand extends AbstractCommand {
                       GRAY,
                       text(release.getHtmlUrl())));
             }
-          } catch (Throwable e) {
+          } catch (Exception e) {
             LangUtils.send(
                 sender,
                 translatable(
@@ -222,7 +215,7 @@ public class UpdateCommand extends AbstractCommand {
       if (result.changed()) {
         LangUtils.send(sender, translatable("fakeplayer.command.update.config.reload", GRAY));
       }
-    } catch (Throwable e) {
+    } catch (Exception e) {
       LangUtils.send(
           sender,
           translatable(
@@ -253,7 +246,7 @@ public class UpdateCommand extends AbstractCommand {
       if (!UpdateInstaller.isSupportedByServer()) {
         LangUtils.send(sender, translatable("fakeplayer.command.update.download.unsupported", RED));
       }
-    } catch (Throwable e) {
+    } catch (Exception e) {
       LangUtils.send(
           sender,
           translatable(
