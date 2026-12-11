@@ -2,4 +2,7 @@
 *.kt linguist-language=Kotlin linguist-detectable=true
 *.py linguist-language=Python linguist-detectable=true
 *.md linguist-language=Markdown linguist-detectable=true
+*.html linguist-language=HTML linguist-detectable=true
+*.css linguist-language=CSS linguist-detectable=true
+*.js linguist-language=JavaScript linguist-detectable=true
 docs/** linguist-documentation=true
