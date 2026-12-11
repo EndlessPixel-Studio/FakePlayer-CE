@@ -36,22 +36,6 @@ body::before {
       color: transparent;
     }
 
-    .back-home {
-      display: inline-block;
-      margin-bottom: 0.6rem;
-      color: #8fa6cc;
-      font-size: 0.75rem;
-      text-decoration: none;
-    }
-
-    .back-home:hover {
-      color: #cfe0ff;
-    }
-
-    .back-home + .back-home {
-      margin-left: 1rem;
-    }
-
     .header .sub {
       color: #8b9bb5;
       font-size: 0.9rem;

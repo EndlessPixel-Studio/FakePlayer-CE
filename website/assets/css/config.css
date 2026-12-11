@@ -9,7 +9,6 @@
     }
 
     .page { max-width: 1500px; }
-    .brand img { width: 32px; height: 32px; border-radius: 9px; }
 
 body::before {
       background: radial-gradient(circle at 10% 5%, rgba(80,130,255,.14), transparent 45%),

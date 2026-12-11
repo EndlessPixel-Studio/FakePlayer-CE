@@ -4,22 +4,6 @@ body::before {
         radial-gradient(circle at 50% 100%, rgba(60, 170, 140, 0.08) 0%, transparent 55%);
     }
 
-    .brand span {
-      font-size: 1.05rem;
-    }
-
-    .nav-cta {
-      padding: 6px 14px;
-      border: 1px solid rgba(120, 160, 255, 0.35);
-      border-radius: 30px;
-      color: #cfe0ff !important;
-      background: rgba(100, 150, 255, 0.08);
-    }
-
-    .nav-cta:hover {
-      background: rgba(100, 150, 255, 0.2);
-    }
-
     .hero {
       display: grid;
       grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.75fr);

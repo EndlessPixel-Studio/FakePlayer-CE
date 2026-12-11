@@ -1,6 +1,4 @@
     .wrap { max-width: 980px; }
-    .nav-links { gap: 1.4rem; font-size: 0.82rem; }
-
 body::before {
       background: radial-gradient(circle at 15% 10%, rgba(80, 130, 255, 0.15), transparent 45%),
         radial-gradient(circle at 85% 25%, rgba(180, 110, 255, 0.1), transparent 50%);

@@ -68,6 +68,10 @@ a {
   object-fit: contain;
 }
 
+.brand span {
+  font-size: 1.05rem;
+}
+
 .nav-links {
   margin-left: auto;
   display: flex;
