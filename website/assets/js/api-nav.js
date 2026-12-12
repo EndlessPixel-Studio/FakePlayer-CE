@@ -1,5 +1,5 @@
-// API 子站公共部分注入：顶栏路径修正、侧栏端点导航、本页 TOC、上一页/下一页、页脚。
-// 依赖 api.js 先加载（提供 FP_API_ENDPOINTS / FP_API_GROUPS）。
+// API 子站公共部分注入：侧栏端点导航、本页 TOC、上一页/下一页、代码块交互。
+// 顶栏与页脚由 nav.js 统一注入。依赖 api.js 先加载（提供 FP_API_ENDPOINTS / FP_API_GROUPS）。
 (function () {
   const PREFIX = /\/api\/[^/]*\.html$/.test(location.pathname) ? '../' : '';
 
@@ -8,18 +8,7 @@
   const slugOf = (item) => item.path.replace(/^\//, '').replace(/\//g, '-') + '.html';
   const current = document.body.dataset.endpoint || '';
 
-  // 1) 顶栏是 nav.js 按网站根路径注入的，子目录页面统一补 ../ 前缀
-  const navMount = document.getElementById('site-nav');
-  if (navMount && PREFIX) {
-    navMount.querySelectorAll('a[href], img[src]').forEach((el) => {
-      for (const attr of ['href', 'src']) {
-        const value = el.getAttribute(attr);
-        if (value && !/^(https?:|\/|#)/.test(value)) el.setAttribute(attr, PREFIX + value);
-      }
-    });
-  }
-
-  // 2) 侧栏：搜索 + 分组端点导航
+  // 1) 侧栏：搜索 + 分组端点导航
   const sidebarNav = document.getElementById('apiSidebarNav');
   if (sidebarNav && endpoints.length) {
     let html = '<a class="side-item side-home" href="' + PREFIX + 'api.html">API 索引</a>';
@@ -56,7 +45,7 @@
     }
   }
 
-  // 3) 本页 TOC：取主体里的 header/section id + 元信息
+  // 2) 本页 TOC：取主体里的 header/section id + 元信息
   const tocNav = document.getElementById('apiTocNav');
   const main = document.querySelector('.api-main');
   if (tocNav && main) {
@@ -95,7 +84,7 @@
     highlight();
   }
 
-  // 4) 上一页 / 下一页
+  // 3) 上一页 / 下一页
   const pager = document.getElementById('epPager');
   if (pager && endpoints.length) {
     const index = endpoints.findIndex((e) => slugOf(e) === current);
@@ -108,17 +97,7 @@
     }
   }
 
-  // 5) 页脚
-  const footer = document.getElementById('site-footer');
-  if (footer) {
-    footer.innerHTML =
-      '<a href="' + PREFIX + 'README.md" target="_blank" rel="noopener noreferrer">README</a>' +
-      '<a href="https://github.com/EndlessPixel-Studio/FakePlayer-CE" target="_blank" rel="noopener noreferrer">GitHub</a>' +
-      '<a href="https://hangar.papermc.io/EndlessPixel/FakePlayer-CE" target="_blank" rel="noopener noreferrer">Hangar</a>' +
-      '<span>© EndlessPixel Studio · FakePlayer CE</span>';
-  }
-
-  // 6) 代码块复制 + 本页链接复制（事件委托）
+  // 4) 代码块复制 + 本页链接复制（事件委托）
   document.addEventListener('click', (e) => {
     const btn = e.target.closest('.copy-btn');
     if (btn) {
@@ -136,7 +115,7 @@
     }
   });
 
-  // 7) 多语言示例切换
+  // 5) 多语言示例切换
   document.addEventListener('click', (e) => {
     const tab = e.target.closest('.lang-tab');
     if (!tab) return;
@@ -147,7 +126,7 @@
       p.classList.toggle('active', p.dataset.lang === tab.dataset.lang));
   });
 
-  // 8) 试试看请求栏：真发 fetch，展示响应
+  // 6) 试试看请求栏：真发 fetch，展示响应
   const tryBar = document.getElementById('tryBar');
   if (tryBar) {
     const result = tryBar.parentElement.querySelector('.try-result');

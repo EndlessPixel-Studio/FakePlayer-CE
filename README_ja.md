@@ -214,6 +214,7 @@ PlaceholderAPI を導入すると（接頭辞 `fakeplayer_`）、`total` / `list
 ## Java API
 
 他のプラグインは読み取り専用の Java API で偽プレイヤーを照会できます。例えばログインプラグインやホワイトリストが偽プレイヤーを除外できます。API クラスはリリース jar に含まれているため、jar を `compileOnly` 依存として追加し、`plugin.yml` に `softdepend: [FakePlayer-CE]` を宣言してください。
+完全な Java API ドキュメントは [website/java-api.html](website/java-api.html) を参照してください。
 
 ```java
 import io.github.hello09x.fakeplayer.api.FakeplayerAPI;

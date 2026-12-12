@@ -233,6 +233,7 @@
     out.classList.toggle('invalid', errors.length > 0);
     errBox.innerHTML = errors.map(function (e) { return '<div>' + escapeHtml(e) + '</div>'; }).join('');
     if (copyBtn) copyBtn.disabled = errors.length > 0;
+    if (window.FP_highlightCode) window.FP_highlightCode(out.parentElement);
   }
 
   function bindGenerator(cmd) {
@@ -347,6 +348,7 @@
     renderExtras(cmd, baseTokens.find(function (t) { return t.hasMore; }) ? page.querySelector('#gen-' + baseTokens.find(function (t) { return t.hasMore; }).id).value.trim() : '');
     bindGenerator(cmd);
     generateCommand(cmd);
+    if (window.FP_highlightCode) window.FP_highlightCode(page);
     highlightToc();
   }
 

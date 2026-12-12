@@ -1,0 +1,41 @@
+/* Java API 文档页补充样式 */
+
+.api-note {
+  margin: 0.8rem 0;
+  padding: 0.7rem 0.9rem;
+  border-left: 3px solid var(--blue);
+  border-radius: 0 8px 8px 0;
+  background: rgba(125, 158, 255, 0.08);
+  color: #b8d0ff;
+  font-size: 0.78rem;
+}
+
+.api-note.warn {
+  border-left-color: #f0c67e;
+  background: rgba(240, 198, 126, 0.08);
+  color: #f0d6a8;
+}
+
+.signature {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.76rem;
+  color: #cfe0ff;
+}
+
+.method-list {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.method-row {
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(14, 20, 34, 0.65);
+}
+
+.method-row p {
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.76rem;
+}

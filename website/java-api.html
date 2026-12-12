@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <title>Java API · FakePlayer CE</title>
+  <meta name="description" content="FakePlayer CE Java API：FakeplayerAPI、事件、动作注册、平台 SPI 与工具类说明。">
+  <link rel="stylesheet" href="assets/css/common.css">
+  <link rel="stylesheet" href="assets/css/api.css">
+  <link rel="stylesheet" href="assets/css/java-api.css">
+</head>
+
+<body data-page="java-api">
+
+  <div class="api-shell">
+    <aside class="api-sidebar">
+      <nav class="sidebar-nav" aria-label="Java API 导航">
+        <p class="nav-group">开始</p>
+        <a class="side-item" href="#quickstart">快速接入</a>
+        <p class="nav-group">核心 API</p>
+        <a class="side-item" href="#access">FakeplayerAPI</a>
+        <a class="side-item" href="#api">FakeplayerApi</a>
+        <a class="side-item" href="#events">事件</a>
+        <p class="nav-group">扩展</p>
+        <a class="side-item" href="#actions">动作注册</a>
+        <a class="side-item" href="#platform">平台与 SPI</a>
+        <a class="side-item" href="#utils">工具类</a>
+        <p class="nav-group">约定</p>
+        <a class="side-item" href="#rules">使用约束</a>
+      </nav>
+    </aside>
+
+    <main class="api-main">
+      <header class="api-hero" id="quickstart" data-toc="快速接入">
+        <p class="api-kicker">Java API</p>
+        <h1>从其它插件接入 FakePlayer CE</h1>
+        <p class="api-lead">
+          只读查询、生命周期事件与可扩展动作注册。API 类已经打进发布的 jar，
+          以 <code>compileOnly</code> 引入并在 <code>plugin.yml</code> 声明软依赖即可。
+        </p>
+        <div class="code-wrap"><pre>dependencies {
+  compileOnly(files("libs/fakeplayer-fp.build25.jar"))
+}</pre><button type="button" class="copy-btn">复制</button></div>
+        <div class="code-wrap"><pre>softdepend:
+  - FakePlayer-CE</pre><button type="button" class="copy-btn">复制</button></div>
+        <div class="api-note">先判断 <code>FakeplayerAPI.isAvailable()</code>。插件未安装或未启用时 <code>get()</code> 返回 <code>null</code>。</div>
+        <div class="code-wrap"><pre>import io.github.hello09x.fakeplayer.api.FakeplayerAPI;
+
+if (!FakeplayerAPI.isAvailable()) {
+    return;
+}
+var api = FakeplayerAPI.get();
+if (api != null &amp;&amp; api.isFake(player)) {
+    return; // 假人：跳过登录 / 绑定等逻辑
+}</pre><button type="button" class="copy-btn">复制</button></div>
+      </header>
+
+      <section class="overview-card" id="access" data-toc="FakeplayerAPI">
+        <h2>FakeplayerAPI</h2>
+        <p>静态门面，负责暴露当前注册的 <code>FakeplayerApi</code> 实例。</p>
+        <div class="method-list">
+          <div class="method-row"><div class="signature">static boolean isAvailable()</div><p>FakePlayer-CE 是否已注册 API 实例。</p></div>
+          <div class="method-row"><div class="signature">static &#64;Nullable FakeplayerApi get()</div><p>获取 API；不可用时返回 <code>null</code>。</p></div>
+          <div class="method-row"><div class="signature">static void register(FakeplayerApi api)</div><p>由插件内部注册实现，第三方不要调用。</p></div>
+          <div class="method-row"><div class="signature">static void unregister(FakeplayerApi api)</div><p>由插件内部注销实现，第三方不要调用。</p></div>
+        </div>
+      </section>
+
+      <section class="overview-card" id="api" data-toc="FakeplayerApi">
+        <h2>FakeplayerApi</h2>
+        <p>只读查询入口。名称解析大小写不敏感；OP / 控制台与普通玩家的可见范围由插件内部规则控制。</p>
+        <table class="api-table">
+          <thead><tr><th>方法</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>boolean isFake(Player)</code></td><td>判断 Bukkit 玩家对象是否为假人。</td></tr>
+            <tr><td><code>boolean isFake(UUID)</code></td><td>按 UUID 判断。</td></tr>
+            <tr><td><code>Player get(String name)</code></td><td>按名称获取在线假人，不存在返回 <code>null</code>。</td></tr>
+            <tr><td><code>Player get(UUID uuid)</code></td><td>按 UUID 获取在线假人。</td></tr>
+            <tr><td><code>List&lt;Player&gt; getAll()</code></td><td>全部在线假人。</td></tr>
+            <tr><td><code>int size()</code></td><td>在线假人数量。</td></tr>
+            <tr><td><code>String getCreatorName(Player fake)</code></td><td>创建者名称。</td></tr>
+            <tr><td><code>CommandSender getCreator(Player fake)</code></td><td>创建者对象；控制台创建时为控制台发送者。</td></tr>
+            <tr><td><code>CompletableFuture&lt;PlayerTextures&gt; getTextures(String name)</code></td><td>异步获取缓存皮肤纹理。</td></tr>
+            <tr><td><code>ActionRegistry getActionRegistry()</code></td><td>动作注册表，可查询或注册动作。</td></tr>
+            <tr><td><code>void executeAction(Player fake, String name, ActionSetting setting)</code></td><td>让假人执行动作；名称忽略大小写。</td></tr>
+          </tbody>
+        </table>
+        <div class="api-note warn"><code>executeAction()</code> 必须在假人所属的实体线程调用。</div>
+      </section>
+
+      <section class="overview-card" id="events" data-toc="事件">
+        <h2>事件</h2>
+        <p>事件包：<code>io.github.hello09x.fakeplayer.api.event</code>。所有事件都继承 <code>FakeplayerEvent</code>，可通过 <code>getPlayer()</code> 拿到假人。</p>
+        <table class="api-table">
+          <thead><tr><th>事件</th><th>触发阶段</th><th>可取消</th></tr></thead>
+          <tbody>
+            <tr><td><code>FakeplayerPreparingEvent</code></td><td>假人加入列表前，取消后放弃生成</td><td>是</td></tr>
+            <tr><td><code>FakeplayerConnectedEvent</code></td><td>假人连接建立</td><td>否</td></tr>
+            <tr><td><code>FakeplayerSpawnedEvent</code></td><td>假人完成生成并进入世界</td><td>否</td></tr>
+            <tr><td><code>FakeplayerSayEvent</code></td><td>假人即将发言，带 <code>getMessage()</code></td><td>是</td></tr>
+            <tr><td><code>FakeplayerQuitEvent</code></td><td>开始退出，与 <code>PlayerQuitEvent</code> 同阶段，可带原因组件</td><td>否</td></tr>
+            <tr><td><code>FakeplayerQuitedEvent</code></td><td>退出后清理完成</td><td>否</td></tr>
+            <tr><td><code>FakeplayerInteractedEvent</code></td><td>玩家右键假人，含 <code>getSource()</code> / <code>getHand()</code></td><td>否</td></tr>
+          </tbody>
+        </table>
+        <div class="code-wrap"><pre>&#64;EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+public void onSay(FakeplayerSayEvent event) {
+    if (event.getMessage().contains("spam")) {
+        event.setCancelled(true);
+    }
+}</pre><button type="button" class="copy-btn">复制</button></div>
+      </section>
+
+      <section class="overview-card" id="actions" data-toc="动作注册">
+        <h2>动作注册</h2>
+        <p><code>ActionRegistry</code> 允许注册自定义动作，内置动作也登记在同一注册表。名称不区分大小写，重复注册返回 <code>false</code>。</p>
+        <table class="api-table">
+          <thead><tr><th>方法</th><th>说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>register(name, factory)</code></td><td>注册动作。</td></tr>
+            <tr><td><code>register(name, translationKey, factory)</code></td><td>注册并指定 <code>actions_translated</code> 使用的翻译键。</td></tr>
+            <tr><td><code>get(name)</code> / <code>contains(name)</code></td><td>查询工厂 / 是否存在。</td></tr>
+            <tr><td><code>names()</code></td><td>全部已注册动作的原始名称。</td></tr>
+          </tbody>
+        </table>
+        <div class="code-wrap"><pre>var registry = FakeplayerAPI.get().getActionRegistry();
+registry.register("wave", "fakeplayer.action.wave", (fake, setting, bridge) -&gt;
+    new SimpleActionTicker(bridge, new Action() {
+        &#64;Override public boolean tick() {
+            fake.swingMainHand();
+            return true;
+        }
+        &#64;Override public void inactiveTick() {}
+        &#64;Override public void stop() {}
+    }, setting));</pre><button type="button" class="copy-btn">复制</button></div>
+        <p><code>ActionSetting</code> 提供 <code>once()</code>、<code>continuous()</code>、<code>interval(ticks)</code> 与 <code>stop()</code> 工厂；<code>message</code>、<code>targetX/Y/Z</code> 可按动作需要设置。</p>
+        <p>注册后可用 <code>/fp action once|continuous|interval|stop &lt;名称&gt; &lt;假人&gt;</code> 或 <code>executeAction()</code> 调用。</p>
+      </section>
+
+      <section class="overview-card" id="platform" data-toc="平台与 SPI">
+        <h2>平台与 SPI</h2>
+        <p>这些接口给需要跨 Paper / Spigot / Folia 的集成使用，普通插件通常不需要。</p>
+        <ul class="overview-list">
+          <li><code>ServerPlatform.detect()</code>：返回 <code>PAPER</code> 或 <code>SPIGOT</code>；Folia 归入 Paper。</li>
+          <li><code>PlatformScheduler</code>：平台中立的全局 / 实体 / 区域 / 异步调度原语。</li>
+          <li><code>TaskHandle</code>：统一的取消 / 状态查询句柄。</li>
+          <li><code>NMSBridge</code> 与 <code>AbstractActionTicker</code>：给自定义动作访问底层实体与调度的 SPI。</li>
+        </ul>
+        <div class="api-note warn">不要在 common 代码里直接 import Paper-only 类；用这些 SPI 或反射封装。</div>
+      </section>
+
+      <section class="overview-card" id="utils" data-toc="工具类">
+        <h2>工具类</h2>
+        <ul class="overview-list">
+          <li><code>Reflections.getHandle(obj)</code> / <code>getServer(obj)</code>：兼容各版本的 Bukkit → NMS 转换入口。</li>
+          <li><code>Reflections.invokePublicMethod(obj, name)</code>：版本差异下安全调用公开方法。</li>
+          <li><code>NbtApply.validate(snbt)</code>：校验 SNBT；<code>merge(saved, snbt)</code> 把 SNBT 覆盖进玩家存档。</li>
+          <li><code>ConstantPool</code>：常用字符串常量，避免各版本模块重复写死类名。</li>
+        </ul>
+      </section>
+
+      <section class="overview-card" id="rules" data-toc="使用约束">
+        <h2>使用约束</h2>
+        <ul class="overview-list">
+          <li>API 是只读查询与扩展入口，不要假设可以替换核心管理器。</li>
+          <li>所有 API 调用前先判断 <code>isAvailable()</code>。</li>
+          <li>动作执行与实体操作必须在所属实体线程。</li>
+          <li>API 类随发布 jar 提供，打包时用 <code>compileOnly</code>，不要重复 shade 进插件。</li>
+          <li><code>register()</code> / <code>unregister()</code> 属于 FakePlayer CE 内部 SPI，第三方只使用 <code>get()</code>。</li>
+        </ul>
+      </section>
+    </main>
+
+    <aside class="api-toc" aria-label="本页目录">
+      <p class="toc-title">本页目录</p>
+      <nav id="javaApiToc">
+        <a href="#quickstart">快速接入</a>
+        <a href="#access">FakeplayerAPI</a>
+        <a href="#api">FakeplayerApi</a>
+        <a href="#events">事件</a>
+        <a href="#actions">动作注册</a>
+        <a href="#platform">平台与 SPI</a>
+        <a href="#utils">工具类</a>
+        <a href="#rules">使用约束</a>
+      </nav>
+    </aside>
+  </div>
+
+  <footer id="site-footer"></footer>
+
+  <script src="assets/js/nav.js"></script>
+  <script src="assets/js/java-api.js"></script>
+</body>
+
+</html>

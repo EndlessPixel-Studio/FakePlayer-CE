@@ -141,3 +141,15 @@ footer a:hover {
     display: none;
   }
 }
+
+/* ---------- 代码高亮 ---------- */
+
+.tok.cmt { color: #6f84aa; font-style: italic; }
+.tok.key { color: #c792ea; }
+.tok.str { color: #a5d6a7; }
+.tok.num { color: #f0c67e; }
+.tok.bool { color: #f0c67e; }
+.tok.type { color: #82aaff; }
+.tok.ann { color: #f78c6c; }
+.tok.arg { color: #ffcb6b; }
+.tok.var { color: #89ddff; }

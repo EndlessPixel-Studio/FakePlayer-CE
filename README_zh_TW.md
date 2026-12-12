@@ -214,6 +214,7 @@ http-admin:
 ## Java API
 
 其他外掛可透過唯讀 Java API 查詢假人——例如登入外掛或白名單外掛可藉此跳過假人。API 類別已包含在發布的 jar 中，將它作為 `compileOnly` 依賴引入，並在 `plugin.yml` 中宣告 `softdepend: [FakePlayer-CE]`。
+完整 Java API 文件：[website/java-api.html](website/java-api.html)。
 
 ```java
 import io.github.hello09x.fakeplayer.api.FakeplayerAPI;

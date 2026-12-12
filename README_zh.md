@@ -214,6 +214,7 @@ http-admin:
 ## Java API
 
 其他插件可通过只读 Java API 查询假人——例如登录插件或白名单插件可借此跳过假人。API 类已包含在发布的 jar 中，把它作为 `compileOnly` 依赖引入，并在 `plugin.yml` 中声明 `softdepend: [FakePlayer-CE]`。
+完整 Java API 文档：[website/java-api.html](website/java-api.html)。
 
 ```java
 import io.github.hello09x.fakeplayer.api.FakeplayerAPI;

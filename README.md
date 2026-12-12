@@ -214,6 +214,7 @@ With PlaceholderAPI installed (prefix `fakeplayer_`): `total` / `list_size`, `li
 ## Java API
 
 Other plugins can query fake players through the read-only Java API — for example, a login or whitelist plugin can skip fake players. The API classes are bundled in the released jar, so add the jar as a `compileOnly` dependency and declare `softdepend: [FakePlayer-CE]` in your `plugin.yml`.
+Full Java API reference: [website/java-api.html](website/java-api.html).
 
 ```java
 import io.github.hello09x.fakeplayer.api.FakeplayerAPI;
