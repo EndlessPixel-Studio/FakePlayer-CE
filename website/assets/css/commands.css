@@ -74,3 +74,110 @@ body[data-page='commands'] {
   color: var(--muted);
   font-size: 0.8rem;
 }
+
+/* ---------- 命令生成器 ---------- */
+
+.gen-hint {
+  color: var(--muted);
+  font-size: 0.76rem;
+  margin-bottom: 0.8rem;
+}
+
+.gen-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 0.7rem;
+}
+
+.gen-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.gen-field label {
+  font-size: 0.74rem;
+  color: #b8d0ff;
+}
+
+.gen-field label small {
+  color: #6f84aa;
+  font-weight: 400;
+}
+
+.gen-field input,
+.gen-field select,
+.gen-field textarea {
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  background: #0b0e14;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  color: var(--text);
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.76rem;
+  outline: none;
+}
+
+.gen-field textarea {
+  resize: vertical;
+  min-height: 64px;
+}
+
+.gen-field input:focus,
+.gen-field select:focus,
+.gen-field textarea:focus {
+  border-color: rgba(125, 158, 255, 0.5);
+}
+
+.gen-error {
+  min-height: 0.85rem;
+  color: #ff7b72;
+  font-size: 0.68rem;
+}
+
+.gen-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+}
+
+.primary-btn {
+  padding: 0.42rem 1rem;
+  border-radius: 8px;
+  background: rgba(125, 158, 255, 0.2);
+  border: 1px solid rgba(125, 158, 255, 0.45);
+  color: #fff;
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.primary-btn:hover {
+  background: rgba(125, 158, 255, 0.32);
+}
+
+.gen-output {
+  margin-top: 0.8rem;
+  padding: 0.75rem 0.9rem;
+  background: #0b0e14;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: #cfe0ff;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.78rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.gen-output.invalid {
+  border-color: rgba(255, 123, 114, 0.55);
+  color: #ff9d97;
+}
+
+.gen-errors {
+  margin-top: 0.4rem;
+  color: #ff7b72;
+  font-size: 0.7rem;
+}
