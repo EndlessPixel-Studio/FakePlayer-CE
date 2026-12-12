@@ -7,6 +7,7 @@
     { id: 'install', label: '部署指南', href: 'install.html' },
     { id: 'config', label: 'config.yml', href: 'config.html' },
     { id: 'commands', label: '命令文档', href: 'commands.html' },
+    { id: 'compat', label: '兼容插件', href: 'compat.html' },
     { id: 'api', label: 'API 文档', href: 'api.html' },
     { id: 'fqa', label: 'FAQ', href: 'fqa.html' },
     {

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <title>兼容插件 · FakePlayer CE</title>
+  <meta name="description" content="FakePlayer CE 的必需依赖、可选增强插件与登录插件兼容说明。">
+  <link rel="stylesheet" href="assets/css/common.css">
+  <link rel="stylesheet" href="assets/css/index.css">
+  <link rel="stylesheet" href="assets/css/compat.css">
+</head>
+
+<body data-page="compat">
+  <div id="site-nav"></div>
+
+  <div class="wrap">
+    <header class="compat-hero">
+      <div class="eyebrow">Compatibility</div>
+      <h1>兼容插件与依赖</h1>
+      <p>
+        FakePlayer CE 只有一个<b>硬依赖</b>：CommandAPI。其余插件都是可选增强；没装也不会影响假人的生成与基础控制。
+        所有可选集成都在启动时自动探测，不需要在配置里填写插件名。
+      </p>
+    </header>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>必需依赖</h2>
+        <p>缺少它插件不会启用。</p>
+      </div>
+      <div class="compat-grid">
+        <article class="compat-card required">
+          <div class="compat-card-head">
+            <h3>CommandAPI</h3>
+            <span class="tag required">必需</span>
+          </div>
+          <p>提供命令注册与参数解析。支持除 <code>10.0.0</code> 以外的版本；MC 26.3 及以上请使用 <code>12.1.0</code> 或更新版本。</p>
+          <p><a href="https://commandapi.jorel.dev" target="_blank" rel="noopener noreferrer">官网 →</a></p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>可选增强</h2>
+        <p>装上即自动启用对应能力；未安装时自动回退。</p>
+      </div>
+      <div class="compat-grid">
+        <article class="compat-card">
+          <div class="compat-card-head">
+            <h3>Vault</h3>
+            <span class="tag optional">软依赖</span>
+          </div>
+          <p>配合任意 Vault 经济实现，为生成假人、公共发言和 AI 聊天计费。未安装 Vault 或经济实现时，整个 <code>economy</code> 配置块会被忽略。</p>
+          <p>计费开关在 <code>config.yml</code> 的 <code>economy</code> 段；默认全为 0，即不扣费。</p>
+        </article>
+
+        <article class="compat-card">
+          <div class="compat-card-head">
+            <h3>PlaceholderAPI</h3>
+            <span class="tag optional">软依赖</span>
+          </div>
+          <p>注册 <code>fakeplayer_</code> 前缀变量，可查询假人数量、列表、坐标、生命、动作等状态。</p>
+          <ul>
+            <li><code>%fakeplayer_total%</code> / <code>%fakeplayer_list_size%</code></li>
+            <li><code>%fakeplayer_list%</code> / <code>%fakeplayer_list_0_name%</code></li>
+            <li><code>%fakeplayer_isfake%</code> / <code>%fakeplayer_actions%</code></li>
+          </ul>
+          <p>命令钩子中的 <code>%...%</code> 变量也会以假人自身为上下文解析；未装 PAPI 时原样保留。</p>
+        </article>
+
+        <article class="compat-card">
+          <div class="compat-card-head">
+            <h3>OpenInv</h3>
+            <span class="tag optional">软依赖</span>
+          </div>
+          <p>作为 <code>/fp invsee</code> 的实现后端。安装后可以查看和操作假人的装备栏；未安装时使用内置 Simple 实现，只能打开背包。</p>
+        </article>
+
+        <article class="compat-card">
+          <div class="compat-card-head">
+            <h3>SkinsRestorer</h3>
+            <span class="tag optional">软依赖</span>
+          </div>
+          <p>让 <code>/fp skin</code> 使用服务器已有的皮肤缓存与自定义皮肤。兼容初始化失败时自动回退到 Mojang API。</p>
+        </article>
+
+        <article class="compat-card">
+          <div class="compat-card-head">
+            <h3>聊天格式化插件</h3>
+            <span class="tag optional">无需配置</span>
+          </div>
+          <p><code>/fp say</code> 与假人公共 AI 发言走正常聊天事件链，Vane 等聊天格式化插件仍然生效。26.x Paper 分支使用广播渲染结果的方式绕开签名聊天丢消息问题。</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>登录插件</h2>
+        <p>假人会被标记为已登录，避免被登录插件踢下线。</p>
+      </div>
+      <div class="compat-grid">
+        <article class="compat-card">
+          <div class="compat-card-head"><h3>AuthMe</h3><span class="tag optional">自动识别</span></div>
+          <p>通过 API / 反射标记假人已登录，无需额外配置。</p>
+        </article>
+        <article class="compat-card">
+          <div class="compat-card-head"><h3>CatSeedLogin</h3><span class="tag optional">自动识别</span></div>
+          <p>兼容原版、ReCatSeedLogin 及部分旧版 fork 的类路径差异。</p>
+        </article>
+        <article class="compat-card">
+          <div class="compat-card-head"><h3>LibreLogin</h3><span class="tag optional">自动识别</span></div>
+          <p>自动识别已登录状态，无需配置命令模板。</p>
+        </article>
+        <article class="compat-card">
+          <div class="compat-card-head"><h3>LibreLoginNext</h3><span class="tag optional">自动识别</span></div>
+          <p>与 LibreLogin 同样自动处理，无需额外设置。</p>
+        </article>
+      </div>
+      <div class="compat-note">
+        <h3>其它登录插件怎么办？</h3>
+        <p>
+          若不在上述列表中，可开启 <code>config.yml</code> 的 <code>auto-login.command.enabled</code>，
+          用注册 / 登录命令模板让假人自行完成登录。密码来自 <code>/fp password</code> 或随机生成。
+        </p>
+      </div>
+    </section>
+
+    <section class="section guide">
+      <div>
+        <h3>还想看完整配置？</h3>
+        <p>config.yml 与 ai-chat.yml 的每个键都有点击展开说明。</p>
+      </div>
+      <a class="btn btn-primary" href="config.html">打开配置讲解 →</a>
+    </section>
+
+    <footer>
+      <span>FakePlayer CE · Community Edition</span>
+      <a href="index.html">首页</a>
+      <a href="install.html">部署指南</a>
+      <a href="commands.html">命令文档</a>
+      <a href="api.html">API 文档</a>
+      <a href="fqa.html">FAQ</a>
+      <a href="../README.md">README</a>
+      <a href="https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues">Issues</a>
+    </footer>
+  </div>
+
+  <script src="assets/js/nav.js"></script>
+</body>
+
+</html>

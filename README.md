@@ -73,6 +73,7 @@ English | [简体中文](README_zh.md) | [繁體中文](README_zh_TW.md) | [日�
 
 - [Paper](https://papermc.io), [Purpur](http://purpurmc.org), Leaf, Folia or vanilla Spigot server
 - [CommandAPI](https://commandapi.jorel.dev) (any version **except** `10.0.0`; **MC 26.3 requires `12.1.0` or newer**)
+Full compatibility list: [website/compat.html](website/compat.html).
 
 ## Download
 
