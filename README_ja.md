@@ -109,6 +109,7 @@
 ## コマンド一覧
 
 偽プレイヤー名を取るコマンドは `-a` で操作可能な全員に一括適用できます。`select`、`spawn`/`spawnuuid`、`rename` は対象外です。
+完全なコマンド一覧は [website/commands.html](website/commands.html) を参照してください。
 
 | コマンド | 権限ノード |
 |------|---------|
@@ -139,6 +140,8 @@
 | /fp reload / reload-translation / migrate-db / sysinfo / debug | OP |
 | /fp update [check\|config\|downloads\|changelog] | OP |
 | /fp version / lang | - |
+
+`/fp sysinfo` は JSON 診断ファイルを出力します。Leaf では `Leaf.enableFMA`、`Leaf.disable-vanilla-profiler`、`Leaf.disable-vanilla-debug-feature`、`Leaf.enable-io-uring`、`Leaf.linear-v2-read-only`、`Leaf.enable-base64coder-warning` も記録されます。Linear v2 読み取り専用を有効にしたまま `persistent-data` / `restore-on-start` が有効だと、起動時に警告を出しますが、フラグ自体は変更しません。
 
 ```text
 /fp spawnjson {"name":"Bot_1","world":"world","x":0,"y":64,"z":0,"lifespan_seconds":600}

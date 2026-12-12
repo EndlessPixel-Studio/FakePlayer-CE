@@ -1,6 +1,7 @@
 /* HTTP API 文档页：左导航 / 中间文档 / 右侧 TOC */
 
-body[data-page='api'] {
+body[data-page='api'],
+body[data-page='commands'] {
   background:
     radial-gradient(900px 500px at 85% -10%, rgba(125, 158, 255, 0.10), transparent 60%),
     var(--bg);

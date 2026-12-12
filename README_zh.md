@@ -109,6 +109,7 @@
 ## 指令列表
 
 凡是假人名称参数都可以用 `-a` 一次操作范围内所有假人；`select`、`spawn`/`spawnuuid`、`rename` 除外。
+完整命令文档：[website/commands.html](website/commands.html)。
 
 | 指令 | 权限节点 |
 |------|---------|
@@ -139,6 +140,8 @@
 | /fp reload / reload-translation / migrate-db / sysinfo / debug | OP |
 | /fp update [check\|config\|downloads\|changelog] | OP |
 | /fp version / lang | - |
+
+`/fp sysinfo` 会生成 JSON 诊断文件。在 Leaf 上还会报告 `Leaf.enableFMA`、`Leaf.disable-vanilla-profiler`、`Leaf.disable-vanilla-debug-feature`、`Leaf.enable-io-uring`、`Leaf.linear-v2-read-only` 和 `Leaf.enable-base64coder-warning`。若开启 Linear v2 只读且 `persistent-data` / `restore-on-start` 仍开启，插件会在启动时警告，但不会擅自改动这些参数。
 
 ```text
 /fp spawnjson {"name":"Bot_1","world":"world","x":0,"y":64,"z":0,"lifespan_seconds":600}

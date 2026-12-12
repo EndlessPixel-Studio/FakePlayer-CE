@@ -1,0 +1,76 @@
+/* 命令文档页：复用 api.css 的三栏骨架，只替换命令徽章风格 */
+
+body[data-page='commands'] {
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(125, 158, 255, 0.10), transparent 60%),
+    var(--bg);
+}
+
+.cmd-badge {
+  flex: none;
+  padding: 0.05rem 0.4rem;
+  border-radius: 5px;
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #b8d0ff;
+  background: rgba(125, 158, 255, 0.14);
+  border: 1px solid rgba(125, 158, 255, 0.35);
+}
+
+.cmd-badge.big {
+  padding: 0.28rem 0.7rem;
+  font-size: 0.76rem;
+}
+
+.cmd-badge.op {
+  color: #f0c67e;
+  background: rgba(240, 198, 126, 0.12);
+  border-color: rgba(240, 198, 126, 0.3);
+}
+
+.ep-bigpath {
+  font-size: 1.45rem;
+  font-weight: 650;
+  color: #e6edf3;
+}
+
+.usage-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  padding: 0.7rem 0.9rem;
+  background: rgba(14, 20, 34, 0.85);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-bottom: 1rem;
+}
+
+.usage-bar code {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 0.82rem;
+  color: #cfe0ff;
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.usage-bar .page-copy {
+  margin-left: auto;
+}
+
+.perm-line {
+  margin-top: 0.55rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.perm-line code {
+  color: #b8d0ff;
+}
+
+.no-subs {
+  color: var(--muted);
+  font-size: 0.8rem;
+}

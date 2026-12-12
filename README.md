@@ -109,6 +109,7 @@ Multiple models can be configured under `models:`. `auto-reply` can be enabled i
 ## Commands
 
 Any command that takes a fake-player name also accepts `-a` to apply it to every fake player you can see. `select`, `spawn`/`spawnuuid` and `rename` are excluded.
+Full command reference: [website/commands.html](website/commands.html).
 
 | Command | Permission |
 |------|------|
@@ -139,6 +140,8 @@ Any command that takes a fake-player name also accepts `-a` to apply it to every
 | /fp reload / reload-translation / migrate-db / sysinfo / debug | OP |
 | /fp update [check\|config\|downloads\|changelog] | OP |
 | /fp version / lang | - |
+
+`/fp sysinfo` writes a JSON diagnostics file. On Leaf it also reports `Leaf.enableFMA`, `Leaf.disable-vanilla-profiler`, `Leaf.disable-vanilla-debug-feature`, `Leaf.enable-io-uring`, `Leaf.linear-v2-read-only` and `Leaf.enable-base64coder-warning`. If Linear v2 read-only is enabled while `persistent-data` or `restore-on-start` is on, the plugin logs a startup warning but does not change the flags.
 
 ```text
 /fp spawnjson {"name":"Bot_1","world":"world","x":0,"y":64,"z":0,"lifespan_seconds":600}

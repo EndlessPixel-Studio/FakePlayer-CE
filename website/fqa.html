@@ -84,6 +84,10 @@
         <summary>auto-reply 和 continuous 有什么区别？</summary>
         <div class="answer"><code>auto-reply</code> 是玩家说了像样的话后按概率、冷却和长度过滤自动接一句；<code>continuous</code> 是假人按时主动发言，会持续消耗 token，默认关闭。</div>
       </details>
+      <details>
+        <summary>Leaf 启动参数会影响假人吗？</summary>
+        <div class="answer"><code>/fp sysinfo</code> 在 Leaf 上会记录 FMA、分析器/调试功能、io_uring、Linear v2 只读与 Base64Coder 警告开关。插件不会修改这些参数；但若开启 <code>Leaf.linear-v2-read-only</code> 且 <code>persistent-data</code> / <code>restore-on-start</code> 仍开启，世界数据不会保存，插件会在启动时警告。</div>
+      </details>
 </section>
 
     <section class="faq-section" data-lang="en" hidden>
@@ -142,6 +146,10 @@
       <details>
         <summary>What is the difference between auto-reply and continuous?</summary>
         <div class="answer"><code>auto-reply</code> makes a fake player occasionally answer a sensible player message, with chance, cooldown and length filters. <code>continuous</code> makes it talk on a timer and keeps spending tokens; it is off by default.</div>
+      </details>
+      <details>
+        <summary>Do Leaf startup flags affect fake players?</summary>
+        <div class="answer"><code>/fp sysinfo</code> records the FMA, profiler/debug, io_uring, Linear v2 read-only and Base64Coder warning switches on Leaf. The plugin never changes these flags; if <code>Leaf.linear-v2-read-only</code> is on while <code>persistent-data</code> / <code>restore-on-start</code> is enabled, world data is not saved and the plugin logs a startup warning.</div>
       </details>
 </section>
 
@@ -202,6 +210,10 @@
         <summary>auto-reply 與 continuous 有什麼差別？</summary>
         <div class="answer"><code>auto-reply</code> 會在玩家說了合適的話後依機率、冷卻與長度過濾自動接話；<code>continuous</code> 是假人依時間主動發言，會持續消耗 token，預設關閉。</div>
       </details>
+      <details>
+        <summary>Leaf 啟動參數會影響假人嗎？</summary>
+        <div class="answer"><code>/fp sysinfo</code> 在 Leaf 上會記錄 FMA、分析器/除錯功能、io_uring、Linear v2 唯讀與 Base64Coder 警告開關。外掛不會修改這些參數；但若開啟 <code>Leaf.linear-v2-read-only</code> 且 <code>persistent-data</code> / <code>restore-on-start</code> 仍開啟，世界資料不會儲存，外掛會在啟動時警告。</div>
+      </details>
 </section>
 
     <section class="faq-section" data-lang="ja" hidden>
@@ -260,6 +272,10 @@
       <details>
         <summary>auto-reply と continuous の違いは？</summary>
         <div class="answer"><code>auto-reply</code> はプレイヤーの適切な発言に対して確率・クールダウン・長さでフィルタして返信します。<code>continuous</code> は時間ごとに主动発言し、token を消費し続けるため既定では無効です。</div>
+      </details>
+      <details>
+        <summary>Leaf の起動フラグは假人に影響しますか？</summary>
+        <div class="answer"><code>/fp sysinfo</code> は Leaf で FMA、プロファイラー/デバッグ機能、io_uring、Linear v2 読み取り専用、Base64Coder 警告の各スイッチを記録します。プラグインはフラグを変更しません。ただし <code>Leaf.linear-v2-read-only</code> が有効で <code>persistent-data</code> / <code>restore-on-start</code> も有効な場合、ワールドデータは保存されないため起動時に警告します。</div>
       </details>
 </section>
 
