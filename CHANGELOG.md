@@ -49,6 +49,12 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **新增 `/fp update downloads` 与 `/fp update changelog`（#203）。** OP 可在游戏内查看最新版本各附件的下载次数和更新日志；发布信息复用 5 分钟缓存，避免重复请求 GitHub API。
 - **HTTP 管理接口无白名单暴露时给出启动警告。** 当 `host: 0.0.0.0` / `::` 且 `allowed-hosts` 为空时，控制台会打印明确警告。
 
+## fp.build26 - (Not published | 未发布)
+
+### English
+
+### 中文
+
 ## fp.build24 - 2026-12-04
 
 ### English
