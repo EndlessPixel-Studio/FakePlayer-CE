@@ -82,6 +82,7 @@ are handled inside the version modules.
   permission changes). Build scripts, CI, refactors, dead-code cleanup and repository files are
   not changelog material.
 - One or two sentences per entry; put implementation detail in the release notes, not here.
+- Use absolute URLs for issue / PR references in CHANGELOG entries; do not write bare `#123`.
 - Unreleased work goes under `## fp.buildN - (Not published | 未发布)`; the heading becomes the
   release date when it ships.
 
@@ -99,8 +100,12 @@ are handled inside the version modules.
 ### Documentation
 
 - `README.md`, `README_zh.md`, `README_zh_TW.md` and `README_ja.md` are kept structurally
-  identical — when you add a command, a config option or a permission, update all four.
+  identical. They contain only the project intro, download links and website documentation links;
+  do not add tutorials or command / config / API / FAQ sections there — update `website/` instead.
+  Documentation links point to `https://fpce.endlesspixel.cn/website/...`, never to local `website/*.html` paths.
 - `docs/BUILD*.md` follows the same rule.
+- Website docs live in `website/`. Keep them in sync with runtime changes: HTTP Admin API → `website/api.html` and `website/api/*.html`; `config.yml` / `ai-chat.yml` keys → `website/config.html` (`assets/js/config.js`); commands and permissions → `website/commands.html` (`assets/js/commands-data.js`); PlaceholderAPI → `website/placeholder.html` (`assets/js/placeholder-data.js`); Java API and plugin compatibility → `website/java-api.html` and `website/compat.html`. Update FAQ or highlights when the change affects users.
+- Website code samples must stay copy-pasteable: keep JSON valid, update query-parameter routes, and do not hard-code one page's relative path in shared scripts.
 - Pushing `README.md` to `master` automatically republishes the Hangar project page, so keep it
   accurate.
 

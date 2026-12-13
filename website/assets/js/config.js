@@ -158,7 +158,7 @@
         '移除与死亡 / Removal': '控制假人死亡或被移除后的物品、消息和重生行为。',
         '兼容性 / Compatibility': '处理被其他插件踢出、版本不匹配和假人 UUID 共享等边界情况。排障时优先检查这一组。',
         '性能保护 / TPS protection': '在低 TPS 时自动收紧假人数量，并限制每 tick 可执行的动作数量，防止 interval=1 的动作占满主线程。',
-        '命令钩子 / Command hooks': '在假人生命周期各阶段以控制台身份执行命令。支持 %p、%u、%c 变量；安装 PlaceholderAPI 后还可用 PAPI 占位符，上下文是假人自己。',
+        '命令钩子 / Command hooks': '在假人生命周期各阶段以控制台身份执行命令。支持 %p、%u、%c 变量；安装 PlaceholderAPI 后还可用 PAPI 占位符，上下文是假人自己。完整的 fakeplayer_ 占位符见占位符文档。',
         '默认特性 / Default features': '新假人的初始开关。玩家可以用 /fp config set 修改自己的假人；这里只决定默认值。',
         '补货与工具 / Replenish': '配合 default-features.replenish 和 replace_tools 使用，分别控制工具修复阈值与替换阈值。',
         '背包查看 / Invsee': '控制右键假人打开背包的实现方式和权限范围。',

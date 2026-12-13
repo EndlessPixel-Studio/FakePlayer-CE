@@ -8,6 +8,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - 只记录影响用户 / 运行时行为的变更（新功能、修复、破坏性变更、配置或权限变化）。不写构建工具链、静态分析、死代码清理、重构等内部维护，也不写仓库文件（LICENSE、CI 脚本、README 章节）与发布渠道维护（顺带修复的功能缺陷只写修复本身）。
 - 未发布的版本写作 `## fp.buildN - (Not published | 未发布)`：版本号可在开发期预置为下一版本，发布时把标题改成发布日期。
 - 每条条目以加粗短语概括要点，中英文段落条目数量与顺序保持一致。
+- issue / PR 引用一律写绝对 URL（仓库 issue / PR 或上游 issue），不要裸写 `#123`。
 
 ## fp.build26 - (Not published | 未发布)
 
@@ -19,40 +20,40 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 
 ### English
 - **Leaf startup flags now appear in `/fp sysinfo`.** Leaf servers report the FMA, profiler/debug, io_uring, Linear v2 read-only and Base64Coder warning switches; enabling Linear v2 read-only while persistence is on logs a startup warning.
-- **Added optional Vault economy billing (#211).** Enabling `economy` charges the creator for spawning, public `/fp say` messages and AI chat (flat or per-1k tokens); without Vault the plugin behaves unchanged. `config.yml` is now version 44.
+- **Added optional Vault economy billing ([#211](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/211)).** Enabling `economy` charges the creator for spawning, public `/fp say` messages and AI chat (flat or per-1k tokens); without Vault the plugin behaves unchanged. `config.yml` is now version 44.
 - **AI chat config now carries a version.** `ai-chat.yml` uses `version: 1`; existing files are upgraded with missing keys and a `.bak` backup on load.
 - **Support for Minecraft 26.4.** A new full `fakeplayer-v26_4` module carries the 26.x NMS implementation onto 26.4, built against the Paper 26.4 dev bundle.
 - **Help text now follows the configured language.** Message bundles were loaded with the English base last, overwriting every translation; they are now loaded base, language, then locale-specific.
 - **Force rename no longer steals another fake player's identity.** The occupied name binding is released before the new name is assigned, so the renamed fake cannot reuse its UUID or migrate over its player data.
-- **MySQL unique-index creation no longer hides real errors (CE PR #192, not upstream SNBT #192).** Only "index already exists" (error 1061) is ignored; missing tables, bad columns and connection failures now surface.
+- **MySQL unique-index creation no longer hides real errors (CE PR [#192](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/192), not upstream SNBT [#192](https://github.com/tanyaofei/minecraft-fakeplayer/issues/192)).** Only "index already exists" (error 1061) is ignored; missing tables, bad columns and connection failures now surface.
 - **Fixed rapid `/fp say once` messages being dropped on 26.x Paper forks.** Fake chat now fires `AsyncChatEvent` and broadcasts the rendered result directly instead of pushing every message through the NMS signed-chat chain; chat formatting plugins still apply.
-- **Added fake player lifecycle events for other plugins (#200).** `FakeplayerPreparingEvent` / `Connected` / `Spawned` / `Quit` / `Quited` / `Interacted` live in `io.github.hello09x.fakeplayer.api.event`; the preparing event is cancellable.
-- **Added an extensible action registry (#201).** Third-party plugins can register custom actions through `FakeplayerAPI.get().getActionRegistry()` and run them via `/fp action once|continuous|interval|stop <name> <fake>`, or through `FakeplayerApi#executeAction`. Built-in actions are registered into the same registry.
-- **Fixed built-in locale codes `zh_tw`, `zh_hk` and `zh_cn` (`#204`).** Resource lookup now maps locale codes to the correctly-cased `message_zh_TW.properties` / `message_zh_HK.properties`, and `zh_cn` works as an alias of `zh`. Locale parsing is case-insensitive and accepts `-`.
-- **Fixed reversed yaw in `/fp look at|me|entity` and automatic entity watching (`#205`).** Fake players now face the target instead of turning 180° away from it.
-- **Rejected non-compound SNBT before spawning (`#206`).** A trailing SNBT argument must be a compound; invalid input is reported before any fake player is created.
-- **Fixed auto-generated help descriptions being shown as command usage (`#207`).** The help command no longer mixes short descriptions into usage lines.
-- **Fixed Folia spawn and teleport thread safety (`#202`).** Fake player placement, preparing events and goto lookups now run on the owning region/entity thread; teleports use the region scheduler.
-- **Added `/fp update downloads` and `/fp update changelog` (`#203`).** Admins can inspect the latest release's per-asset download counts and its changelog in game; release data is shared through a 5-minute cache to avoid repeated GitHub API calls.
+- **Added fake player lifecycle events for other plugins ([#200](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/200)).** `FakeplayerPreparingEvent` / `Connected` / `Spawned` / `Quit` / `Quited` / `Interacted` live in `io.github.hello09x.fakeplayer.api.event`; the preparing event is cancellable.
+- **Added an extensible action registry ([#201](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/201)).** Third-party plugins can register custom actions through `FakeplayerAPI.get().getActionRegistry()` and run them via `/fp action once|continuous|interval|stop <name> <fake>`, or through `FakeplayerApi#executeAction`. Built-in actions are registered into the same registry.
+- **Fixed built-in locale codes `zh_tw`, `zh_hk` and `zh_cn` ([#204](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/204)).** Resource lookup now maps locale codes to the correctly-cased `message_zh_TW.properties` / `message_zh_HK.properties`, and `zh_cn` works as an alias of `zh`. Locale parsing is case-insensitive and accepts `-`.
+- **Fixed reversed yaw in `/fp look at|me|entity` and automatic entity watching ([#205](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/205)).** Fake players now face the target instead of turning 180° away from it.
+- **Rejected non-compound SNBT before spawning ([#206](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/206)).** A trailing SNBT argument must be a compound; invalid input is reported before any fake player is created.
+- **Fixed auto-generated help descriptions being shown as command usage ([#207](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/207)).** The help command no longer mixes short descriptions into usage lines.
+- **Fixed Folia spawn and teleport thread safety ([#202](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/202)).** Fake player placement, preparing events and goto lookups now run on the owning region/entity thread; teleports use the region scheduler.
+- **Added `/fp update downloads` and `/fp update changelog` ([#203](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/203)).** Admins can inspect the latest release's per-asset download counts and its changelog in game; release data is shared through a 5-minute cache to avoid repeated GitHub API calls.
 - **Warn when the HTTP admin API is exposed without a host allowlist.** Starting with `host: 0.0.0.0` / `::` and an empty `allowed-hosts` now logs a clear warning.
 
 ### 中文
 - **Leaf 启动开关现在会写入 `/fp sysinfo`。** Leaf 服务端会报告 FMA、分析器/调试功能、io_uring、Linear v2 只读与 Base64Coder 警告开关；开启只读模式且假人数据持久化未关闭时会在启动时警告。
-- **新增可选的 Vault 经济计费（#211）。** 开启 `economy` 后，生成假人、公共 `/fp say` 发言与 AI 聊天（固定单价或每千 token）会向创建者扣费；未安装 Vault 时行为不变。`config.yml` 版本号升至 44。
+- **新增可选的 Vault 经济计费（[#211](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/211)）。** 开启 `economy` 后，生成假人、公共 `/fp say` 发言与 AI 聊天（固定单价或每千 token）会向创建者扣费；未安装 Vault 时行为不变。`config.yml` 版本号升至 44。
 - **AI 聊天配置新增版本号。** `ai-chat.yml` 新增 `version: 1`；旧配置会在加载时自动补齐缺失项并生成 `.bak` 备份。
 - **支持 Minecraft 26.4。** 新增完整 NMS 模块 `fakeplayer-v26_4`，适配 26.4 的 API 变更；基于 Paper 26.4 dev bundle 构建。
 - **帮助文本现在按配置语言显示。** 消息包原先最后才加载英文基础包，覆盖了所有翻译；现在按基础包、语言包、地区包的顺序加载。
 - **强制重命名不再冒用另一个假人的身份。** 分配新名称前会释放占用者的名称绑定，避免改名后的假人复用其 UUID 并迁移覆盖其玩家数据。
-- **MySQL 创建唯一索引不再吞掉真实错误（本仓 PR #192，非上游 SNBT #192）。** 只忽略「索引已存在」（错误码 1061）；表不存在、列名错误和连接失败现在都会抛出。
+- **MySQL 创建唯一索引不再吞掉真实错误（本仓 PR [#192](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/192)，非上游 SNBT [#192](https://github.com/tanyaofei/minecraft-fakeplayer/issues/192)）。** 只忽略「索引已存在」（错误码 1061）；表不存在、列名错误和连接失败现在都会抛出。
 - **修复 26.x Paper 分支上连续执行 `/fp say once` 丢消息的问题。** 假人聊天改为触发 `AsyncChatEvent` 后直接广播渲染结果，不再把每条消息都塞进 NMS 签名聊天链；聊天格式化插件仍然生效。
-- **新增供其他插件监听的假人生命周期事件（#200）。** `FakeplayerPreparingEvent` / `Connected` / `Spawned` / `Quit` / `Quited` / `Interacted` 位于 `io.github.hello09x.fakeplayer.api.event`；其中生成前置事件可取消。
-- **新增可扩展动作注册表（#201）。** 第三方插件可通过 `FakeplayerAPI.get().getActionRegistry()` 注册自定义动作，用 `/fp action once|continuous|interval|stop <名称> <假人>` 或 `FakeplayerApi#executeAction` 执行；内置动作也登记在同一注册表中。
-- **修复内置语言代码 `zh_tw` / `zh_hk` / `zh_cn` 无效（#204）。** 语言代码现在会映射到大小写正确的 `message_zh_TW.properties` / `message_zh_HK.properties`，`zh_cn` 作为 `zh` 的别名可用；语言代码不再区分大小写并接受 `-`。
-- **修复 `/fp look at|me|entity` 与自动看向实体时朝向反了 180°（#205）。** 假人现在会朝向目标，而不是背对目标。
-- **生成前拒绝非 compound 的 SNBT（#206）。** `/fp spawn` 末尾的 SNBT 必须是 compound，格式不合会在创建假人前报错。
-- **修复自动生成的帮助描述被当成命令用法显示（#207）。** 帮助命令不再把简短描述混入用法行。
-- **修复 Folia 下的生成与传送线程问题（#202）。** 假人放置、Preparing 事件与 goto 查询现在在所属区域/实体线程执行，传送改用区域调度器。
-- **新增 `/fp update downloads` 与 `/fp update changelog`（#203）。** OP 可在游戏内查看最新版本各附件的下载次数和更新日志；发布信息复用 5 分钟缓存，避免重复请求 GitHub API。
+- **新增供其他插件监听的假人生命周期事件（[#200](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/200)）。** `FakeplayerPreparingEvent` / `Connected` / `Spawned` / `Quit` / `Quited` / `Interacted` 位于 `io.github.hello09x.fakeplayer.api.event`；其中生成前置事件可取消。
+- **新增可扩展动作注册表（[#201](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/201)）。** 第三方插件可通过 `FakeplayerAPI.get().getActionRegistry()` 注册自定义动作，用 `/fp action once|continuous|interval|stop <名称> <假人>` 或 `FakeplayerApi#executeAction` 执行；内置动作也登记在同一注册表中。
+- **修复内置语言代码 `zh_tw` / `zh_hk` / `zh_cn` 无效（[#204](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/204)）。** 语言代码现在会映射到大小写正确的 `message_zh_TW.properties` / `message_zh_HK.properties`，`zh_cn` 作为 `zh` 的别名可用；语言代码不再区分大小写并接受 `-`。
+- **修复 `/fp look at|me|entity` 与自动看向实体时朝向反了 180°（[#205](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/205)）。** 假人现在会朝向目标，而不是背对目标。
+- **生成前拒绝非 compound 的 SNBT（[#206](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/206)）。** `/fp spawn` 末尾的 SNBT 必须是 compound，格式不合会在创建假人前报错。
+- **修复自动生成的帮助描述被当成命令用法显示（[#207](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/207)）。** 帮助命令不再把简短描述混入用法行。
+- **修复 Folia 下的生成与传送线程问题（[#202](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/202)）。** 假人放置、Preparing 事件与 goto 查询现在在所属区域/实体线程执行，传送改用区域调度器。
+- **新增 `/fp update downloads` 与 `/fp update changelog`（[#203](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/203)）。** OP 可在游戏内查看最新版本各附件的下载次数和更新日志；发布信息复用 5 分钟缓存，避免重复请求 GitHub API。
 - **HTTP 管理接口无白名单暴露时给出启动警告。** 当 `host: 0.0.0.0` / `::` 且 `allowed-hosts` 为空时，控制台会打印明确警告。
 
 ## fp.build24 - 2026-12-04

@@ -7,6 +7,7 @@
     { id: 'install', label: '部署指南', href: 'install.html' },
     { id: 'config', label: 'config.yml', href: 'config.html' },
     { id: 'commands', label: '命令文档', href: 'commands.html' },
+    { id: 'placeholder', label: 'PlaceholderAPI', href: 'placeholder.html' },
     { id: 'compat', label: '兼容插件', href: 'compat.html' },
     { id: 'java-api', label: 'Java API', href: 'java-api.html' },
     { id: 'api', label: 'API 文档', href: 'api.html' },
@@ -70,6 +71,7 @@
     siteLink('index.html', '首页') +
     siteLink('install.html', '部署指南') +
     siteLink('commands.html', '命令文档') +
+    siteLink('placeholder.html', 'PlaceholderAPI') +
     siteLink('java-api.html', 'Java API') +
     siteLink('api.html', 'HTTP API') +
     siteLink('compat.html', '兼容插件') +

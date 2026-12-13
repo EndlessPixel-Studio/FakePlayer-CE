@@ -63,6 +63,7 @@ fakeplayer-dist    すべてを単一の fakeplayer-fp.buildN.jar にまとめ�
 - 英語と中国語の両方を維持し、項目数と順序を一致させます。
 - サーバー管理者が認識できる変更のみを書きます（機能、修正、破壊的変更、設定・権限の変更）。ビルドスクリプト、CI、リファクタリング、デッドコード削除、リポジトリのファイルは対象外です。
 - 1 項目は 1〜2 文。実装の詳細はリリースノートに書きます。
+- issue / PR への参照は完全な URL を書き、`#123` のような裸番号は使いません。
 - 未リリースは `## fp.buildN - (Not published | 未发布)` とし、公開時に見出しを日付へ変えます。
 
 ### 設定
@@ -72,8 +73,10 @@ fakeplayer-dist    すべてを単一の fakeplayer-fp.buildN.jar にまとめ�
 
 ### ドキュメント
 
-- `README.md`、`README_zh.md`、`README_zh_TW.md`、`README_ja.md` は構成を揃えます。コマンド・設定項目・権限を追加したら 4 つとも更新してください。
+- `README.md`、`README_zh.md`、`README_zh_TW.md`、`README_ja.md` は構成を揃え、プロジェクト紹介・ダウンロードリンク・サイトへの導線だけを載せます。チュートリアルやコマンド / 設定 / API / FAQ の本文は書かず、`website/` を更新してください。ドキュメントリンクは `https://fpce.endlesspixel.cn/website/...` に統一し、ローカルの `website/*.html` パスは書かないでください。
 - `docs/BUILD*.md` も同様です。
+- サイトのドキュメントは `website/` にあります。実行時の変更は必ず同期してください。HTTP Admin API → `website/api.html` と `website/api/*.html`、`config.yml` / `ai-chat.yml` の設定項目 → `website/config.html`（`assets/js/config.js`）、コマンドと権限 → `website/commands.html`（`assets/js/commands-data.js`）、PlaceholderAPI → `website/placeholder.html`（`assets/js/placeholder-data.js`）、Java API とプラグイン互換 → `website/java-api.html` / `website/compat.html`。ユーザーに影響する変更は FAQ やトップページの紹介も更新してください。
+- サイトのコード例はコピーして使える状態を保ってください。JSON は有効にし、クエリパラメータのルートを同期し、共通スクリプトに特定ページの相対パスを直書きしないでください。
 - `README.md` を `master` へ push すると Hangar のプロジェクトページが自動更新されるため、内容は正確に保ってください。
 
 ### 権限

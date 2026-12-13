@@ -63,14 +63,14 @@ docs/              四语 BUILD / CONTRIBUTING / CODE_OF_CONDUCT / SECURITY / fi
   新增按名字找假人的代码路径必须遵循 `sender.isOp() ? manager.get(name) : manager.get(sender, name)`。
 - 大小写不敏感；带 `name` 参数的命令由 `AllTargetExpansion` 统一支持 `-a`，但 `select/spawn/spawnuuid/rename` 除外，
   新增命令还要补 TAB 补全的 `-a`。
-- 新增命令需同步 `CommandRegistry`、Permission、`plugin.yml`、5 份 `message*.properties` 与四语 README。
+- 新增命令需同步 `CommandRegistry`、Permission、`plugin.yml`、5 份 `message*.properties` 与 `website/commands.html`；README 只保留官网入口。
   带可选参数的命令不能再挂子命令（会抛 `OptionalArgumentException`）。
 
 ### 配置 / 事件 / 消息
 
 - `config.yml` 顶层 `version:` 由 `PluginConfig.isConfigFileOutOfDate()` 使用：**新增或修改配置项必须 +1**，
   CHANGELOG 顺带提一句。`/fp update config` 是文本插入补键，不能重新序列化整个文件。
-- 新增 `Feature` 要同步 `config.yml` 默认值、`version:` +1、5 份消息文件、四语 README。
+- 新增 `Feature` 要同步 `config.yml` 默认值、`version:` +1、5 份消息文件与 `website/config.html`；README 只保留官网入口。
 - 新增用户可见文案必须进全部 5 份 `message*.properties`（ASCII 转义），`./gradlew check` 的
   `verifyMessageKeys` 会校验 key 集合一致。
 - 事件 API 在 `api/event/*Event`，core 的触发点分别在 `spawnAsync`、`FakeplayerLifecycleListener`、
@@ -98,9 +98,9 @@ docs/              四语 BUILD / CONTRIBUTING / CODE_OF_CONDUCT / SECURITY / fi
 
 ## 6. 静态站点（`website/`）
 
-- 页面：`index.html` 首页、`install.html` 三步部署指南（原 `ai_edit.html`）、`fqa.html` 多语言 FAQ、
-  `config.html` VSCode 风格配置讲解、`api.html` HTTP API 文档。
-- 五页互链；Logo / favicon 走 `website/assets/logo.png`（**不要引用隐藏目录 `.github/assets`，GitHub Pages 不提供**）；
+- 页面：`index.html` 首页、`install.html` 部署指南、`fqa.html` 多语言 FAQ、`config.html` 配置讲解、
+  `commands.html` 命令文档、`placeholder.html` PlaceholderAPI 占位符、`api.html` HTTP API 文档、`java-api.html` Java API、`compat.html` 兼容插件。
+- 各页面互链；Logo / favicon 走 `website/assets/logo.png`（**不要引用隐藏目录 `.github/assets`，GitHub Pages 不提供**）；
   页脚文档链接加 `../`。
 - CSS/JS 拆在 `website/assets/css/*.css` 与 `website/assets/js/*.js`；共享 reset / 变量 / 导航 / 页脚在
   `common.css`，导航由 `nav.js` 按 `body[data-page]` 注入 `#site-nav`。
@@ -108,6 +108,8 @@ docs/              四语 BUILD / CONTRIBUTING / CODE_OF_CONDUCT / SECURITY / fi
   支持浏览器前进后退；左侧分组导航（GET 徽章 + 中文接口名）→ 端点头部 → URL 栏 + 试一试 →
   参数表 → 200/400 响应块 → cURL/Python/Go/JavaScript 快速上手。端点数据在 `assets/js/api.js`。
 - `config.html` 直接渲染当前配置文件的全部叶子键，点击键名展开说明；顶部可切 `config.yml` / `ai-chat.yml`。
+- `placeholder.html` 逐项说明 `fakeplayer_` 占位符的作用与上下文，支持 `?p=<slug>` 直达；数据在 `assets/js/placeholder-data.js`。
+- README 的文档入口统一写 `https://fpce.endlesspixel.cn/website/...`，不写仓库内 `website/*.html` 相对路径。
 - 部署在 `.github/workflows/pages.yml`：push master 或手动触发；产物把 `website/` 放到 `dist/website/`，
   复制 README/CHANGELOG/docs 到 `dist`，根 `index.html` 重定向到 `website/`；CNAME 为
   `fpce.endlesspixel.cn`。

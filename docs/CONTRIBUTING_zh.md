@@ -62,6 +62,7 @@ fakeplayer-dist    把所有东西打包成单一 fakeplayer-fp.buildN.jar
 - 中英双语，条目数量与顺序必须一致。
 - 只写服主能感知的变化（功能、修复、破坏性变更、配置或权限变更）。构建脚本、CI、重构、死代码清理、仓库文件都不写。
 - 一条一两句话；实现细节放在 Release notes 里。
+- issue / PR 引用一律写完整 URL，不要裸写 `#123`。
 - 未发布的版本写 `## fp.buildN - (Not published | 未发布)`，发布时把标题改成日期。
 
 ### 配置
@@ -71,8 +72,10 @@ fakeplayer-dist    把所有东西打包成单一 fakeplayer-fp.buildN.jar
 
 ### 文档
 
-- `README.md`、`README_zh.md`、`README_zh_TW.md`、`README_ja.md` 结构保持一致——加命令、配置项或权限时四份都要改。
+- `README.md`、`README_zh.md`、`README_zh_TW.md`、`README_ja.md` 结构保持一致，只保留项目简介、下载链接和官网文档入口；不要再写教程或命令 / 配置 / API / FAQ 正文，改动请同步到 `website/`。文档链接统一写 `https://fpce.endlesspixel.cn/website/...`，不要写本地 `website/*.html` 路径。
 - `docs/BUILD*.md` 同理。
+- 官网文档在 `website/`，运行时改动必须同步：HTTP 管理 API → `website/api.html` 与 `website/api/*.html`；`config.yml` / `ai-chat.yml` 配置项 → `website/config.html`（`assets/js/config.js`）；命令与权限 → `website/commands.html`（`assets/js/commands-data.js`）；PlaceholderAPI → `website/placeholder.html`（`assets/js/placeholder-data.js`）；Java API 与插件兼容 → `website/java-api.html`、`website/compat.html`。影响用户的改动还要同步 FAQ 或首页特性说明。
+- 官网示例代码必须可直接复制：JSON 要合法，查询参数路由要同步，公共脚本里不要写死某一页的相对路径。
 - 推 `README.md` 到 `master` 会自动同步 Hangar 项目主页，内容要保持准确。
 
 ### 权限
