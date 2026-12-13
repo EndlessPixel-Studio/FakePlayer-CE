@@ -9,7 +9,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - 未发布的版本写作 `## fp.buildN - (Not published | 未发布)`：版本号可在开发期预置为下一版本，发布时把标题改成发布日期。
 - 每条条目以加粗短语概括要点，中英文段落条目数量与顺序保持一致。
 
-## fp.build25 - (Not published | 未发布)
+## fp.build25 - 2026-12-13
 
 ### English
 - **Leaf startup flags now appear in `/fp sysinfo`.** Leaf servers report the FMA, profiler/debug, io_uring, Linear v2 read-only and Base64Coder warning switches; enabling Linear v2 read-only while persistence is on logs a startup warning.
