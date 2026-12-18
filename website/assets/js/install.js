@@ -356,7 +356,7 @@
         createPrompt('$'); await type('java -jar server.jar --nogui', fast ? 32 : 55); await delay(fast ? 180 : 350); submitPrompt();
         const bootLogs = [
           ['ServerMain', 'INFO', '[bootstrap] Running Java 25 (OpenJDK 64-Bit Server VM) on Linux (amd64)'],
-          ['ServerMain', 'INFO', '[bootstrap] Loading server software for Minecraft 26.3'],
+          ['ServerMain', 'INFO', '[bootstrap] Loading server software for Minecraft 26.4.1'],
           ['ServerMain', 'INFO', '[LeafConfig] Loading config...'],
           ['ServerMain', 'INFO', '[LeafConfig] Successfully loaded config in 128 ms.'],
           ['ServerMain', 'INFO', '[PluginInitializerManager] Initializing plugins...'],
