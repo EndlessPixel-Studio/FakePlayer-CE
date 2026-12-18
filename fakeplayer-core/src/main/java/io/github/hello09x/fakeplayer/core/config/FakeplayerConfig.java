@@ -311,6 +311,9 @@ public class FakeplayerConfig extends PluginConfig {
   /** HTTP 接口鉴权令牌, 为空时启动时随机生成 */
   private String httpAdminToken;
 
+  /** HTTP 接口的具名 API Key 列表, 每个 Key 只能访问 endpoints 内的接口 */
+  private List<HttpApiKey> httpAdminKeys = List.of();
+
   /** 是否启用 list 接口 */
   private boolean httpAdminList;
 
@@ -578,6 +581,7 @@ public class FakeplayerConfig extends PluginConfig {
     this.httpAdminHost = file.getString("http-admin.host", "0.0.0.0");
     this.httpAdminPort = file.getInt("http-admin.port", 3253);
     this.httpAdminToken = file.getString("http-admin.token", "");
+    this.httpAdminKeys = parseHttpAdminKeys(file.getMapList("http-admin.keys"));
     // 各接口的开关: 统一走 interfaceEnabled, 避免 22 次重复的长键名前缀
     this.httpAdminList = interfaceEnabled(file, "list");
     this.httpAdminSpawn = interfaceEnabled(file, "spawn");
@@ -748,6 +752,46 @@ public class FakeplayerConfig extends PluginConfig {
   /** 读取 http-admin 某个接口的开关 (默认开启) */
   private static boolean interfaceEnabled(@NotNull FileConfiguration file, @NotNull String name) {
     return file.getBoolean("http-admin.interface." + name, true);
+  }
+
+  /** 解析细粒度 API Key 列表; 缺少字段、没有 endpoints 或重复的条目会被忽略并告警 */
+  private static @NotNull List<HttpApiKey> parseHttpAdminKeys(@NotNull List<Map<?, ?>> rawKeys) {
+    var keys = new ArrayList<HttpApiKey>();
+    var names = new HashSet<String>();
+    var tokens = new HashSet<String>();
+    for (var raw : rawKeys) {
+      if (raw == null) {
+        continue;
+      }
+      var name = mapString(raw, "name");
+      var token = mapString(raw, "token");
+      if (name.isEmpty() || token.isEmpty()) {
+        log.warning("http-admin.keys: ignoring entry with blank name or token");
+        continue;
+      }
+      var endpoints = new HashSet<String>();
+      if (raw.get("endpoints") instanceof List<?> list) {
+        for (var item : list) {
+          if (item instanceof String endpoint && !endpoint.isBlank()) {
+            endpoints.add(endpoint.trim().toLowerCase(Locale.ROOT));
+          }
+        }
+      }
+      if (endpoints.isEmpty()) {
+        log.warning("http-admin.keys: ignoring key '" + name + "' without endpoints");
+        continue;
+      }
+      if (!names.add(name.toLowerCase(Locale.ROOT)) || !tokens.add(token)) {
+        log.warning("http-admin.keys: ignoring duplicate key '" + name + "'");
+        continue;
+      }
+      keys.add(new HttpApiKey(name, token, Set.copyOf(endpoints)));
+    }
+    return List.copyOf(keys);
+  }
+
+  private static @NotNull String mapString(@NotNull Map<?, ?> map, @NotNull String key) {
+    return map.get(key) instanceof String value ? value.trim() : "";
   }
 
   /** 读取字符串列表并过滤掉 null / 空白项 (allowed-hosts、cors origins 都用这个) */

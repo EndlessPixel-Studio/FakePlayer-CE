@@ -10,7 +10,7 @@
 
 # DO NOT EDIT
 # 不要修改
-version: 49
+version: 50
 
 
 # ============================================================
@@ -584,6 +584,19 @@ http-admin:
   # 建议使用足够长的随机字符串
   # Auth token; if empty, a random token is generated at startup and printed to console
   token: ""
+  # 具名的细粒度 API Key 列表 (可选): 每个 Key 只能访问 endpoints 列出的接口
+  # endpoints 使用 http-admin.interface 下的接口名 (如 list / status / info / spawn / cmd / batch), "*" 表示全部
+  # 不在白名单里的接口返回 403; 上面的 token 仍拥有全部权限; 修改后需重启生效
+  # Optional named API keys. Each key can only call the interfaces listed in endpoints.
+  # Use the interface names under http-admin.interface (e.g. list / status / info / spawn / cmd / batch), or "*" for all.
+  # Interfaces not listed return 403; the plain token above still has full access. Changes take effect after a restart.
+  keys: []
+  #  - name: "panel"
+  #    token: "a-long-random-token-for-the-panel"
+  #    endpoints: [list, status, info]
+  #  - name: "bot"
+  #    token: "a-long-random-token-for-the-bot"
+  #    endpoints: [say, aichat]
   # 是否允许 GET 请求; 关闭后仅接受 POST
   # 令牌始终通过 Authorization 请求头传递, 参数仍走 query
   # Allow GET requests; when disabled only POST is accepted
