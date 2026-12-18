@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="/assets/logo.png">
+  <title>页面不存在 · FakePlayer CE</title>
+  <meta name="description" content="FakePlayer CE 文档站没有这个页面，从这里返回首页、部署指南或接口文档。">
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="/assets/css/common.css">
+  <link rel="stylesheet" href="/assets/css/index.css">
+  <style>
+    .nf {
+      max-width: 720px;
+      margin: 88px auto;
+      padding: 0 24px;
+      text-align: center;
+    }
+
+    .nf code {
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(127, 127, 127, .16);
+      font-size: .92em;
+      word-break: break-all;
+    }
+
+    .nf-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      margin-top: 26px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="nf">
+    <p style="font-size:64px;line-height:1;margin:0 0 8px;font-weight:700;">404</p>
+    <h1 style="margin:0 0 10px;font-size:22px;">这个页面不存在</h1>
+    <p style="margin:0;opacity:.78;">
+      文档站里没有 <code id="missing">该地址</code>。可能是链接写错，或者页面已经改名。
+    </p>
+    <div class="nf-links">
+      <a class="btn btn-primary" href="/">回到首页</a>
+      <a class="btn btn-ghost" href="/install.html">部署指南</a>
+      <a class="btn btn-ghost" href="/commands.html">命令文档</a>
+      <a class="btn btn-ghost" href="/api.html">HTTP API</a>
+      <a class="btn btn-ghost" href="https://github.com/EndlessPixel-Studio/FakePlayer-CE">GitHub 仓库</a>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var el = document.getElementById('missing');
+      if (!el) return;
+      var path = decodeURI(location.pathname + location.search);
+      // 只回显路径本身，避免把任意查询串当作 HTML 写进页面
+      el.textContent = path.length > 120 ? path.slice(0, 120) + '…' : path;
+    })();
+  </script>
+
+</body>
+
+</html>

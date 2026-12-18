@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://fpce.endlesspixel.cn/</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/commands.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/compat.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/config.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/fqa.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/install.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/java-api.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/placeholder.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/action.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/aichat-stop.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/aichat.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/cmd.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/goto.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/hold.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/info.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/kick.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/kickall.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/kill.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/killall.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/list.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/look.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/reload.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/respawn.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/say.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/sayall.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/setping.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/sneak.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/spawn.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/sprint.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/status.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/stop.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/swap.html</loc></url>
+  <url><loc>https://fpce.endlesspixel.cn/api/teleport.html</loc></url>
+</urlset>
