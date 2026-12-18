@@ -45,11 +45,7 @@ public final class GotoEscapeUtils {
     if (horizontal <= 0.001) {
       return false;
     }
-    var front =
-        location
-            .clone()
-            .add(dx / horizontal * 0.7, 0, dz / horizontal * 0.7)
-            .getBlock();
+    var front = location.clone().add(dx / horizontal * 0.7, 0, dz / horizontal * 0.7).getBlock();
     if (front.getType().isSolid() && breakBlock(fake, front)) {
       return true;
     }
