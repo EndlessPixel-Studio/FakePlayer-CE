@@ -9,7 +9,7 @@
         aiItems.push({ group, path, v, t, d, n: n || '' });
       }
 
-      add('基础', 'version', 47, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
+      add('基础', 'version', 48, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
       add('语言 / Language', 'i18n.locale', 'zh', 'string', '插件消息与命令帮助使用的语言。', '可选：en、zh、zh_cn、zh_tw、zh_hk、ja。大小写不敏感，连字符也会被接受。');
       add('数量限制 / Limits', 'server-limit', 1000, 'int', '整台服务器同时存在的假人总数上限。');
       add('数量限制 / Limits', 'player-limit', 1, 'int', '每个玩家默认可召唤的假人数量上限。');
@@ -54,6 +54,9 @@
       add('性能保护 / TPS protection', 'tps-adaptive.threshold', 17.0, 'float', 'TPS 阈值；低于它每个周期降 1，恢复后每个周期升 1。');
       add('性能保护 / TPS protection', 'tps-adaptive.min-count', 1, 'int', '动态上限的最低值。');
       add('性能保护 / TPS protection', 'action-per-tick-limit', 200, 'int', '每 tick 可执行的假人动作总数上限。', '0 或负数表示不限制；大量 interval=1 动作可能占满主线程。');
+      add('GOTO 寻路 / GOTO navigation', 'goto.unstuck.teleport', true, 'bool', '假人卡住时是否允许传送到目标附近的可站立位置。', '同时受 fakeplayer.command.goto.teleport 权限控制。');
+      add('GOTO 寻路 / GOTO navigation', 'goto.unstuck.dig', false, 'bool', '假人卡住时是否允许挖掉正前方的阻挡方块。', '同时受 fakeplayer.command.goto.dig 权限控制；会触发方块破坏事件。');
+      add('GOTO 寻路 / GOTO navigation', 'goto.unreachable.dig', false, 'bool', '目标附近没有落脚点时是否允许挖掘出落脚点。', '同时受 fakeplayer.command.goto.unreachable-dig 权限控制。');
       add('命令钩子 / Command hooks', 'pre-spawn-commands', ['', ''], 'list', '创建假人之前执行的命令，可用于加白名单。');
       add('命令钩子 / Command hooks', 'post-spawn-commands', ['', ''], 'list', '假人正在加入游戏时执行的命令（PlayerJoinEvent 内）。');
       add('命令钩子 / Command hooks', 'after-spawn-commands', ['', ''], 'list', '假人创建完成后执行的命令，可用于分配权限组。');
@@ -166,6 +169,7 @@
         '移除与死亡 / Removal': '控制假人死亡或被移除后的物品、消息和重生行为。',
         '兼容性 / Compatibility': '处理被其他插件踢出、版本不匹配和假人 UUID 共享等边界情况。排障时优先检查这一组。',
         '性能保护 / TPS protection': '在低 TPS 时自动收紧假人数量，并限制每 tick 可执行的动作数量，防止 interval=1 的动作占满主线程。',
+        'GOTO 寻路 / GOTO navigation': '控制 GOTO 卡住或无路可走时的兜底行为。配置项是总开关，具体还要看执行者的细分权限。',
         '命令钩子 / Command hooks': '在假人生命周期各阶段以控制台身份执行命令。支持 %p、%u、%c 变量；安装 PlaceholderAPI 后还可用 PAPI 占位符，上下文是假人自己。完整的 fakeplayer_ 占位符见占位符文档。',
         '默认特性 / Default features': '新假人的初始开关。玩家可以用 /fp config set 修改自己的假人；这里只决定默认值。',
         '补货与工具 / Replenish': '配合 default-features.replenish 和 replace_tools 使用，分别控制工具修复阈值与替换阈值。',

@@ -108,6 +108,9 @@ public class ActionManager {
       copy.targetX = setting.targetX;
       copy.targetY = setting.targetY;
       copy.targetZ = setting.targetZ;
+      copy.gotoAllowTeleport = setting.gotoAllowTeleport;
+      copy.gotoAllowDig = setting.gotoAllowDig;
+      copy.gotoAllowUnreachableDig = setting.gotoAllowUnreachableDig;
       settings.put(entry.getKey(), copy);
     }
     return settings;

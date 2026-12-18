@@ -10,7 +10,7 @@
 
 # DO NOT EDIT
 # 不要修改
-version: 47
+version: 48
 
 
 # ============================================================
@@ -280,6 +280,27 @@ tps-adaptive:
 # Many interval=1 actions can saturate the main thread; actions beyond the budget run on later ticks. Stop actions are never limited.
 # Set to 0 or a negative value for no limit
 action-per-tick-limit: 200
+
+
+# ============================================================
+# GOTO 寻路 / GOTO navigation
+# ============================================================
+# 以下开关同时受权限控制：
+# fakeplayer.command.goto.teleport / .dig / .unreachable-dig
+# These switches are also gated by permissions:
+# fakeplayer.command.goto.teleport / .dig / .unreachable-dig
+goto:
+  unstuck:
+    # 卡住超过约 1.25 秒时，允许传送到目标附近的可站立位置
+    # Allow teleporting to a nearby stand location when stuck for about 1.25s
+    teleport: true
+    # 卡住时允许挖掉正前方的阻挡方块
+    # Allow breaking the blocking block in front when stuck
+    dig: false
+  unreachable:
+    # 目标附近没有落脚点时，允许挖掘出落脚点
+    # Allow digging out a stand location when none exists near the target
+    dig: false
 
 
 # ============================================================

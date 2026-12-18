@@ -25,6 +25,10 @@ public interface Permission {
   String select = "fakeplayer.command.select";
   String selection = "fakeplayer.command.selection";
   String goto_ = "fakeplayer.command.goto";
+  String gotoStop = "fakeplayer.command.goto.stop";
+  String gotoTeleport = "fakeplayer.command.goto.teleport";
+  String gotoDig = "fakeplayer.command.goto.dig";
+  String gotoUnreachableDig = "fakeplayer.command.goto.unreachable-dig";
 
   String kick = "fakeplayer.command.kick";
   String kill = "fakeplayer.command.kill";

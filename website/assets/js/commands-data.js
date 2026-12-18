@@ -616,15 +616,15 @@
       ]
     ],
     "subs": [],
-    "tips": [],
+    "tips": ["卡住传送、卡住挖掘、无落点挖掘分别受 fakeplayer.command.goto.teleport / .dig / .unreachable-dig 权限和 config.yml 的 goto.* 开关控制。"],
     "example": "/fp goto 0 64 0 world builder"
   },
   {
     "group": "移动与朝向",
     "slug": "gotostop",
-    "name": "gotostop 命令",
-    "desc": "gotostop 命令",
-    "perm": "—",
+    "name": "停止 GOTO 寻路",
+    "desc": "停止假人正在进行的 GOTO 寻路，不影响其它动作",
+    "perm": "fakeplayer.command.goto.stop",
     "usage": "/fp gotostop [假人]",
     "args": [
       [

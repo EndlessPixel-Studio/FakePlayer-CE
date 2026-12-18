@@ -12,6 +12,7 @@ import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerPingSetter;
 import io.github.hello09x.fakeplayer.core.manager.action.ActionManager;
 import io.github.hello09x.fakeplayer.core.platform.Platforms;
+import io.github.hello09x.fakeplayer.core.util.GotoEscapeUtils;
 import io.github.hello09x.fakeplayer.core.util.LookUtils;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import io.github.hello09x.fakeplayer.core.util.WalkUtils;
@@ -543,7 +544,25 @@ final class HttpActionHandler extends HttpSupport {
           "Target is too far away (max " + (int) MAX_GOTO_DISTANCE + " blocks)");
       return;
     }
-    var stand = WalkUtils.findStandLocation(fake, target.getBlock());
+    final Location stand;
+    try {
+      stand =
+          callOnEntity(
+              fake,
+              () -> {
+                var found = WalkUtils.findStandLocation(fake, target.getBlock());
+                if (found == null && config.isGotoUnreachableDig()) {
+                  if (!GotoEscapeUtils.tryDigForStand(fake, target.getBlock())) {
+                    return null;
+                  }
+                  found = WalkUtils.findStandLocation(fake, target.getBlock());
+                }
+                return found;
+              });
+    } catch (Exception e) {
+      sendJson(ex, 500, "failure", rootMsg(e));
+      return;
+    }
     if (stand == null) {
       sendJson(ex, 400, "failure", "This location is unreachable (no safe footing nearby)");
       return;
@@ -553,6 +572,9 @@ final class HttpActionHandler extends HttpSupport {
     setting.targetX = stand.getX();
     setting.targetY = stand.getY();
     setting.targetZ = stand.getZ();
+    setting.gotoAllowTeleport = config.isGotoUnstuckTeleport();
+    setting.gotoAllowDig = config.isGotoUnstuckDig();
+    setting.gotoAllowUnreachableDig = config.isGotoUnreachableDig();
     try {
       callOnEntity(
           fake,

@@ -123,6 +123,19 @@ permissions:
     description: 'Allow player to run /fp move'
   fakeplayer.command.goto:
     description: 'Allow player to run /fp goto'
+    children:
+      - fakeplayer.command.goto.stop
+      - fakeplayer.command.goto.teleport
+      - fakeplayer.command.goto.dig
+      - fakeplayer.command.goto.unreachable-dig
+  fakeplayer.command.goto.stop:
+    description: 'Allow player to run /fp gotostop'
+  fakeplayer.command.goto.teleport:
+    description: 'Allow GOTO to teleport a stuck fake player closer to the target'
+  fakeplayer.command.goto.dig:
+    description: 'Allow GOTO to break a blocking block when a fake player is stuck'
+  fakeplayer.command.goto.unreachable-dig:
+    description: 'Allow GOTO to dig out a stand location when the target is unreachable'
   fakeplayer.command.ride:
     description: 'Allow player to run /fp ride'
   fakeplayer.command.follow:
