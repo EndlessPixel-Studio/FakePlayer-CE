@@ -37,8 +37,7 @@ public class PacketFakeplayerManager {
   private final FakeplayerManager entityManager;
 
   @Inject
-  public PacketFakeplayerManager(
-      FakeplayerConfig config, FakeplayerManager entityManager) {
+  public PacketFakeplayerManager(FakeplayerConfig config, FakeplayerManager entityManager) {
     this.config = config;
     this.entityManager = entityManager;
     this.packets = new PacketOnlyPackets(Main.getInstance().getLogger());
@@ -92,15 +91,15 @@ public class PacketFakeplayerManager {
     }
     Schedulers.global(
         Main.getInstance(),
-        () -> Bukkit.getServer().sendMessage(
-            net.kyori.adventure.text.Component.text("<" + fake.name() + "> " + message)));
+        () ->
+            Bukkit.getServer()
+                .sendMessage(
+                    net.kyori.adventure.text.Component.text("<" + fake.name() + "> " + message)));
     return true;
   }
 
   public @NotNull List<PacketFakeplayer> getAll() {
-    return byName.values().stream()
-        .sorted(Comparator.comparing(PacketFakeplayer::name))
-        .toList();
+    return byName.values().stream().sorted(Comparator.comparing(PacketFakeplayer::name)).toList();
   }
 
   public @NotNull List<String> getNames() {

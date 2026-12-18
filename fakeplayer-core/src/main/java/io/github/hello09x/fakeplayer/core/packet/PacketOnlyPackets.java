@@ -72,7 +72,8 @@ public final class PacketOnlyPackets {
 
       var serverPlayerClass = Class.forName("net.minecraft.server.level.ServerPlayer");
       connectionField = serverPlayerClass.getField("connection");
-      var listenerClass = Class.forName("net.minecraft.server.network.ServerCommonPacketListenerImpl");
+      var listenerClass =
+          Class.forName("net.minecraft.server.network.ServerCommonPacketListenerImpl");
       sendMethod = findSendMethod(listenerClass, updatePacketClass);
       if (sendMethod == null) {
         throw new NoSuchMethodException("ServerCommonPacketListenerImpl#send(Packet)");
@@ -198,7 +199,13 @@ public final class PacketOnlyPackets {
   }
 
   private void logFailure(@NotNull String action, @NotNull Exception e) {
-    log.warning("Packet-only " + action + " failed: " + e.getClass().getSimpleName() + ": " + e.getMessage());
+    log.warning(
+        "Packet-only "
+            + action
+            + " failed: "
+            + e.getClass().getSimpleName()
+            + ": "
+            + e.getMessage());
   }
 
   private static @NotNull Constructor<?> findEntryConstructor(

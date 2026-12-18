@@ -476,8 +476,7 @@ public class FakeplayerConfig extends PluginConfig {
     this.economyAichatCompletionPer1k =
         Math.max(0, file.getDouble("economy.cost.aichat.completion-per-1k", 0));
     this.packetOnlyMax = Math.max(0, file.getInt("packet-only.max", 100));
-    this.packetOnlyLatency =
-        Math.max(0, Math.min(1000, file.getInt("packet-only.latency", 20)));
+    this.packetOnlyLatency = Math.max(0, Math.min(1000, file.getInt("packet-only.latency", 20)));
     this.selfCommands = file.getStringList("self-commands");
     this.preSpawnCommands = file.getStringList("pre-spawn-commands");
     this.postSpawnCommands = file.getStringList("post-spawn-commands");

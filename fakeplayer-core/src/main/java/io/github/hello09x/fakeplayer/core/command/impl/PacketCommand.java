@@ -7,7 +7,6 @@ import com.google.inject.Singleton;
 import dev.jorel.commandapi.executors.CommandExecutor;
 import io.github.hello09x.fakeplayer.core.i18n.LangUtils;
 import io.github.hello09x.fakeplayer.core.packet.PacketFakeplayerManager;
-import io.github.hello09x.fakeplayer.core.packet.PacketFakeplayerManager.SpawnResult;
 import net.kyori.adventure.text.Component;
 import org.jetbrains.annotations.NotNull;
 
@@ -29,8 +28,7 @@ public class PacketCommand {
       switch (result) {
         case OK -> LangUtils.send(sender, translatable("fakeplayer.packet.spawned"));
         case UNSUPPORTED -> LangUtils.send(sender, translatable("fakeplayer.packet.unsupported"));
-        case INVALID_NAME ->
-            LangUtils.send(sender, translatable("fakeplayer.packet.invalid-name"));
+        case INVALID_NAME -> LangUtils.send(sender, translatable("fakeplayer.packet.invalid-name"));
         case EXISTS -> LangUtils.send(sender, translatable("fakeplayer.packet.exists"));
         case LIMIT -> LangUtils.send(sender, translatable("fakeplayer.packet.limit"));
       }
@@ -46,8 +44,7 @@ public class PacketCommand {
       }
       LangUtils.send(sender, translatable("fakeplayer.packet.list.title"));
       for (var fake : all) {
-        sender.sendMessage(
-            Component.text("- " + fake.name() + " " + fake.uuid()));
+        sender.sendMessage(Component.text("- " + fake.name() + " " + fake.uuid()));
       }
     };
   }
