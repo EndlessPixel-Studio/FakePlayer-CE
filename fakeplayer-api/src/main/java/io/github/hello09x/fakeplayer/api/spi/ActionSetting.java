@@ -31,6 +31,15 @@ public class ActionSetting implements Cloneable {
 
   public Double targetZ;
 
+  /** GOTO 卡住时是否允许传送靠近目标，默认保持旧行为 */
+  public boolean gotoAllowTeleport = true;
+
+  /** GOTO 卡住时是否允许挖掉正前方阻挡方块 */
+  public boolean gotoAllowDig;
+
+  /** 目标附近没有落脚点时是否允许挖掘出落脚点 */
+  public boolean gotoAllowUnreachableDig;
+
   public ActionSetting(int maximum, int interval) {
     this(maximum, interval, 0);
   }

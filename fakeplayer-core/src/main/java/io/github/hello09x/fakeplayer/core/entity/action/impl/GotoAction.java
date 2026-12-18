@@ -7,6 +7,7 @@ import io.github.hello09x.fakeplayer.api.spi.ActionSetting;
 import io.github.hello09x.fakeplayer.api.spi.NMSServerPlayer;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
+import io.github.hello09x.fakeplayer.core.util.GotoEscapeUtils;
 import io.github.hello09x.fakeplayer.core.util.WalkUtils;
 import org.bukkit.Location;
 import org.bukkit.attribute.Attribute;
@@ -82,14 +83,19 @@ public class GotoAction implements Action {
     lastLocation = location.clone();
     if (stuckTick >= STUCK_TICKS) {
       stuckTick = 0;
-      var stand =
-          WalkUtils.findStandLocation(
-              player,
-              location
-                  .getWorld()
-                  .getBlockAt(targetX.intValue(), targetY.intValue(), targetZ.intValue()));
-      if (stand != null) {
-        player.teleportAsync(stand);
+      if (setting.gotoAllowDig && GotoEscapeUtils.tryDigObstacle(player, location, dx, dz)) {
+        return false;
+      }
+      if (setting.gotoAllowTeleport) {
+        var stand =
+            WalkUtils.findStandLocation(
+                player,
+                location
+                    .getWorld()
+                    .getBlockAt(targetX.intValue(), targetY.intValue(), targetZ.intValue()));
+        if (stand != null) {
+          player.teleportAsync(stand);
+        }
       }
       return false;
     }

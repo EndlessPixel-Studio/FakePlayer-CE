@@ -8,8 +8,10 @@ import io.github.hello09x.fakeplayer.api.spi.ActionSetting;
 import io.github.hello09x.fakeplayer.api.spi.ActionTicker;
 import io.github.hello09x.fakeplayer.api.spi.ActionType;
 import io.github.hello09x.fakeplayer.api.spi.NMSBridge;
+import io.github.hello09x.fakeplayer.api.spi.SimpleActionTicker;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
+import io.github.hello09x.fakeplayer.core.entity.action.impl.FollowAction;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
@@ -50,6 +52,12 @@ public class ActionManager {
           type.translationKey(),
           (fake, setting, nms) -> nms.createAction(fake, type, setting));
     }
+    registry.register(
+        "follow",
+        "fakeplayer.action.follow",
+        (fake, setting, nms) ->
+            new SimpleActionTicker(
+                nms, new FollowAction(nms.fromPlayer(fake), fake, setting), setting));
     // tick 由各假人的 FakeplayerTicker 在实体调度器上按玩家驱动 (Folia 兼容), 见 #tick(Player)
   }
 
@@ -100,6 +108,9 @@ public class ActionManager {
       copy.targetX = setting.targetX;
       copy.targetY = setting.targetY;
       copy.targetZ = setting.targetZ;
+      copy.gotoAllowTeleport = setting.gotoAllowTeleport;
+      copy.gotoAllowDig = setting.gotoAllowDig;
+      copy.gotoAllowUnreachableDig = setting.gotoAllowUnreachableDig;
       settings.put(entry.getKey(), copy);
     }
     return settings;

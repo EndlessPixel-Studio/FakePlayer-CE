@@ -6,7 +6,7 @@
 ## 1. 仓库定位
 
 FakePlayer CE 是 `tanyaofei/minecraft-fakeplayer` 的社区分支：服务端假人插件，单 jar 覆盖
-Minecraft **1.20.1 ~ 26.4**（JDK 25）。上游 issue 引用一律写绝对 URL，不要裸写 `#123`。
+Minecraft **1.20.1 ~ 26.4.1**（JDK 25）。上游 issue 引用一律写绝对 URL，不要裸写 `#123`。
 
 ```
 fakeplayer-api     SPI / 公共层：事件、ActionRegistry、反射工具、AbstractActionTicker（不依赖 NMS）

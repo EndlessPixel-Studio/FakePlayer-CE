@@ -10,7 +10,7 @@
 
 # DO NOT EDIT
 # 不要修改
-version: 44
+version: 48
 
 
 # ============================================================
@@ -43,6 +43,20 @@ spawn-limit:
 # 同一 IP 共享 player-limit (防止开小号刷假人)
 # Players sharing an IP share the player-limit
 detect-ip: true
+
+
+# ============================================================
+# 纯 packet 假人 / Packet-only fake players
+# ============================================================
+# 只存在于 Tab / 聊天层, 不生成实体、不加载区块; 用于低成本充人数
+# Tab/chat only, no entity and no chunk loading; useful for low-cost atmosphere
+packet-only:
+  # 服务器最大数量, 0 表示不限制
+  # Server-wide limit, 0 means unlimited
+  max: 100
+  # Tab 列表中显示的延迟 (ms)
+  # Latency shown in the tab list (ms)
+  latency: 20
 
 
 # ============================================================
@@ -269,6 +283,27 @@ action-per-tick-limit: 200
 
 
 # ============================================================
+# GOTO 寻路 / GOTO navigation
+# ============================================================
+# 以下开关同时受权限控制：
+# fakeplayer.command.goto.teleport / .dig / .unreachable-dig
+# These switches are also gated by permissions:
+# fakeplayer.command.goto.teleport / .dig / .unreachable-dig
+goto:
+  unstuck:
+    # 卡住超过约 1.25 秒时，允许传送到目标附近的可站立位置
+    # Allow teleporting to a nearby stand location when stuck for about 1.25s
+    teleport: true
+    # 卡住时允许挖掉正前方的阻挡方块
+    # Allow breaking the blocking block in front when stuck
+    dig: false
+  unreachable:
+    # 目标附近没有落脚点时，允许挖掘出落脚点
+    # Allow digging out a stand location when none exists near the target
+    dig: false
+
+
+# ============================================================
 # 命令钩子 / Command hooks
 # ============================================================
 # 占位符: %p 假人名称, %u 假人 UUID, %c 创建者名称
@@ -388,13 +423,37 @@ allow-non-op-open-inv: false
 # A single value is fixed; "20,50" picks a random value in that range; empty or negative disables it
 custom-ping: ''
 
-# 是否让延迟在设定值上下小幅波动 (±8ms, 看起来更自然)
-# Whether to let the ping drift slightly around the configured value (±8ms)
+# 是否让延迟在 custom-ping 配置的区间内小幅波动
+# Whether to let the ping drift within the range configured by custom-ping
 custom-ping-dynamic: false
+
+# 每次波动的最大步长 (ms), 实际会在 [-step, +step] 内随机
+# Maximum ping drift per update (ms), actual change is random in [-step, +step]
+custom-ping-dynamic-step: 2
+
+# 波动后是否立即广播给客户端, 关闭时最多要等原版下一次 TAB 刷新
+# Broadcast the new ping immediately; when disabled, TAB may refresh only after the vanilla interval
+custom-ping-dynamic-broadcast: true
 
 # 延迟波动的更新间隔 (tick)
 # Interval in ticks between dynamic ping updates
 custom-ping-dynamic-interval: 200
+
+
+# ============================================================
+# TAB 排序 / TAB sorting
+# ============================================================
+# 按 LuckPerms 分组把假人放进主计分板队伍, 使 TAB 按组排序
+# Put fake players into main-scoreboard teams by LuckPerms group to sort the tab list
+tab-sort:
+  # 是否启用 / Whether enabled
+  enabled: false
+  # 无法读取 LuckPerms 分组时使用的默认组
+  # Group used when no LuckPerms primary group is available
+  default-group: default
+  # 是否把 LuckPerms 组前缀 / 后缀显示在 TAB 中
+  # Show LuckPerms group prefix / suffix in the tab list
+  show-group-prefix: true
 
 
 # ============================================================

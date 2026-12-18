@@ -22,7 +22,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.stream.Collectors;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
@@ -55,7 +54,11 @@ final class HttpPlayerHandler extends HttpSupport {
     if (!preflight(ex, config.isHttpAdminList())) {
       return;
     }
-    var names = manager.getAll().stream().map(Player::getName).collect(Collectors.toList());
+    var names =
+        manager.getAll().stream()
+            .map(Player::getName)
+            .collect(java.util.stream.Collectors.toCollection(java.util.ArrayList::new));
+    names.addAll(Main.getInstance().getPacketFakeplayerManager().getNames());
     logCall(ex, 200, "success", names.size() + " fake player(s)");
     send(ex, 200, "application/json", "{\"fakeplayer\":" + toJsonArray(names) + "}");
   }
@@ -217,6 +220,7 @@ final class HttpPlayerHandler extends HttpSupport {
     try {
       config.reload();
       Main.getInstance().getEconomyService().reload();
+      Main.getInstance().getPacketFakeplayerManager().reload();
       pingSetter.restart();
       translator.reload();
       sendJson(

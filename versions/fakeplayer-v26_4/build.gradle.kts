@@ -15,7 +15,7 @@ dependencies {
     compileOnly(project(":fakeplayer-core"))
     compileOnly("org.projectlombok:lombok:1.18.42")
     annotationProcessor("org.projectlombok:lombok:1.18.42")
-    paperweight.paperDevBundle("26.4.build.+")
+    paperweight.paperDevBundle("26.4.1.build.+")
     compileOnly("com.github.tanyaofei.devtools:devtools-core:0.1.7-SNAPSHOT")
 }
 

@@ -75,6 +75,10 @@ public class CommandRegistry {
 
   @Inject private PasswordCommand passwordCommand;
 
+  @Inject private FollowCommand followCommand;
+
+  @Inject private PacketCommand packetCommand;
+
   @Inject private ChangepasswordCommand changepasswordCommand;
 
   @Inject private FakeplayerConfig config;
@@ -114,6 +118,29 @@ public class CommandRegistry {
                     .withShortDescription("fakeplayer.command.spawn.json.description")
                     .withArguments(new GreedyStringArgument("json"))
                     .executes(spawnJsonCommand::spawn),
+                command("packet")
+                    .withPermission(Permission.packet)
+                    .withShortDescription("fakeplayer.command.packet.description")
+                    .withSubcommands(
+                        command("spawn")
+                            .withPermission(Permission.packetSpawn)
+                            .withShortDescription("fakeplayer.command.packet.spawn.description")
+                            .withArguments(text("name"))
+                            .executes(packetCommand.spawn()),
+                        command("list")
+                            .withPermission(Permission.packetList)
+                            .withShortDescription("fakeplayer.command.packet.list.description")
+                            .executes(packetCommand.list()),
+                        command("kick")
+                            .withPermission(Permission.packetKick)
+                            .withShortDescription("fakeplayer.command.packet.kick.description")
+                            .withArguments(text("name"))
+                            .executes(packetCommand.kick()),
+                        command("say")
+                            .withPermission(Permission.packetSay)
+                            .withShortDescription("fakeplayer.command.packet.say.description")
+                            .withArguments(text("name"), new GreedyStringArgument("message"))
+                            .executes(packetCommand.say())),
                 command("spawnuuid")
                     .withPermission(Permission.spawnUUID)
                     .withShortDescription("fakeplayer.command.spawnuuid.deprecated")
@@ -244,7 +271,7 @@ public class CommandRegistry {
                 // 不能做成 goto 的子命令: CommandAPI 会把父命令的 [name] 拼到子命令字面量前面,
                 // 可选参数后面跟必选字面量会在注册期抛 OptionalArgumentException (build17 启动失败即此)
                 command("gotostop")
-                    .withPermission(Permission.goto_)
+                    .withPermission(Permission.gotoStop)
                     .withShortDescription("fakeplayer.command.goto.stop.description")
                     .withRequirement(CommandSupports::hasFakeplayer)
                     .withOptionalArguments(fakeplayer("name"))
@@ -429,6 +456,32 @@ public class CommandRegistry {
                             .withOptionalArguments(fakeplayer("name"))
                             .executes(moveCommand.move(0, -1)))
                     .executes(moveCommand.move(1, 0)),
+                command("follow")
+                    .withShortDescription("fakeplayer.command.follow.description")
+                    .withPermission(Permission.follow)
+                    .withRequirement(CommandSupports::hasFakeplayer)
+                    .withArguments(text("target"))
+                    .withOptionalArguments(fakeplayer("name"))
+                    .executes(followCommand::start),
+                // follow 带可选参数, 不能再挂子命令 (OptionalArgumentException)
+                command("followstop")
+                    .withShortDescription("fakeplayer.command.followstop.description")
+                    .withPermission(Permission.follow)
+                    .withRequirement(CommandSupports::hasFakeplayer)
+                    .withOptionalArguments(fakeplayer("name"))
+                    .executes(followCommand::stop),
+                command("mount")
+                    .withShortDescription("fakeplayer.command.mount.description")
+                    .withPermission(Permission.ride)
+                    .withRequirement(CommandSupports::hasFakeplayer)
+                    .withOptionalArguments(fakeplayer("name"))
+                    .executes(rideCommand::rideVehicle),
+                command("dismount")
+                    .withShortDescription("fakeplayer.command.dismount.description")
+                    .withPermission(Permission.ride)
+                    .withRequirement(CommandSupports::hasFakeplayer)
+                    .withOptionalArguments(fakeplayer("name"))
+                    .executes(rideCommand::stopRiding),
                 command("ride")
                     .withShortDescription("fakeplayer.command.ride.description")
                     .withPermission(Permission.ride)

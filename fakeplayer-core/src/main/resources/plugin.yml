@@ -19,6 +19,7 @@ softdepend:
   - LibreLogin
   - LibreLoginNext
   - SkinsRestorer
+  - LuckPerms
 
 permissions:
   fakeplayer.command.spawn:
@@ -39,6 +40,16 @@ permissions:
   fakeplayer.command.spawn.nbt:
     description: 'Allow player to apply SNBT data when spawning a fake player'
     default: op
+  fakeplayer.command.packet:
+    description: 'Allow player to run /fp packet'
+  fakeplayer.command.packet.spawn:
+    description: 'Allow player to spawn packet-only fake players'
+  fakeplayer.command.packet.list:
+    description: 'Allow player to list packet-only fake players'
+  fakeplayer.command.packet.kick:
+    description: 'Allow player to remove packet-only fake players'
+  fakeplayer.command.packet.say:
+    description: 'Allow player to make packet-only fake players speak'
   fakeplayer.spawn.limit:
     description: 'Higher fake player limit: append .<name> from the spawn-limit config (e.g. fakeplayer.spawn.limit.vip)'
     default: false
@@ -112,8 +123,23 @@ permissions:
     description: 'Allow player to run /fp move'
   fakeplayer.command.goto:
     description: 'Allow player to run /fp goto'
+    children:
+      - fakeplayer.command.goto.stop
+      - fakeplayer.command.goto.teleport
+      - fakeplayer.command.goto.dig
+      - fakeplayer.command.goto.unreachable-dig
+  fakeplayer.command.goto.stop:
+    description: 'Allow player to run /fp gotostop'
+  fakeplayer.command.goto.teleport:
+    description: 'Allow GOTO to teleport a stuck fake player closer to the target'
+  fakeplayer.command.goto.dig:
+    description: 'Allow GOTO to break a blocking block when a fake player is stuck'
+  fakeplayer.command.goto.unreachable-dig:
+    description: 'Allow GOTO to dig out a stand location when the target is unreachable'
   fakeplayer.command.ride:
     description: 'Allow player to run /fp ride'
+  fakeplayer.command.follow:
+    description: 'Allow player to run /fp follow and /fp followstop'
   fakeplayer.command.swap:
     description: 'Allow player to run /fp swap'
   fakeplayer.command.sleep:
@@ -194,6 +220,7 @@ permissions:
       - fakeplayer.command.move
       - fakeplayer.command.goto
       - fakeplayer.command.ride
+      - fakeplayer.command.follow
       - fakeplayer.command.swap
       - fakeplayer.command.sleep
       - fakeplayer.command.wakeup

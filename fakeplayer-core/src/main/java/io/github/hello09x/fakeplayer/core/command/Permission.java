@@ -11,6 +11,12 @@ public interface Permission {
 
   String spawnJson = "fakeplayer.command.spawn.json";
 
+  String packet = "fakeplayer.command.packet";
+  String packetSpawn = "fakeplayer.command.packet.spawn";
+  String packetList = "fakeplayer.command.packet.list";
+  String packetKick = "fakeplayer.command.packet.kick";
+  String packetSay = "fakeplayer.command.packet.say";
+
   String tick = "fakeplayer.command.tick";
 
   String rename = "fakeplayer.command.rename";
@@ -19,6 +25,10 @@ public interface Permission {
   String select = "fakeplayer.command.select";
   String selection = "fakeplayer.command.selection";
   String goto_ = "fakeplayer.command.goto";
+  String gotoStop = "fakeplayer.command.goto.stop";
+  String gotoTeleport = "fakeplayer.command.goto.teleport";
+  String gotoDig = "fakeplayer.command.goto.dig";
+  String gotoUnreachableDig = "fakeplayer.command.goto.unreachable-dig";
 
   String kick = "fakeplayer.command.kick";
   String kill = "fakeplayer.command.kill";
@@ -51,6 +61,7 @@ public interface Permission {
   String turn = "fakeplayer.command.turn";
   String move = "fakeplayer.command.move";
   String ride = "fakeplayer.command.ride";
+  String follow = "fakeplayer.command.follow";
   String swap = "fakeplayer.command.swap";
   String replenish = "fakeplayer.config.replenish";
   String replenishFromChest = "fakeplayer.config.replenish.chest";
