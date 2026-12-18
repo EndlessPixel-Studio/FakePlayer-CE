@@ -7,7 +7,7 @@
 
 # DO NOT EDIT
 # 不要修改
-version: 1
+version: 2
 
 # 总开关
 # Master switch
@@ -52,6 +52,14 @@ max-tokens: 0
 # 保留多少轮上下文, 0 表示不保留历史
 # Number of turns kept as context, 0 disables history
 max-context: 20
+
+# 是否把每个假人的最近对话写入 aichat-histories.json, 重启后继续使用 (默认关闭)
+# Save each fake player's recent conversation to aichat-histories.json and restore it after restart
+history-persist:
+  enabled: false
+  # 最多保存多少轮 (一轮包含用户与助手各一条), 同时不超过 max-context
+  # Maximum turns to keep (one user message plus one assistant message), capped by max-context
+  max-turns: 20
 
 # 生成时参考最近多少条公共聊天, 0 表示不参考
 # How many recent public chat lines are given as context, 0 disables it
