@@ -13,9 +13,11 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 ## fp.build26 - (Not published | 未发布)
 
 ### English
+- **Folia command hooks now run on the owning thread.** Commands issued as a fake player are dispatched on that fake player's entity scheduler, while console hooks run on the global scheduler, avoiding cross-region access on Folia.
 - **Support for Minecraft 26.4.1.** The `fakeplayer-v26_4` module now also answers for `26.4.1` and builds against the Paper 26.4.1 dev bundle, so one module serves both 26.4 and 26.4.1.
 
 ### 中文
+- **Folia 下的命令钩子现在在所属线程执行。** 以假人身份执行的命令会调度到该假人的实体线程，控制台命令钩子改走全局调度器，避免跨区域访问。
 - **支持 Minecraft 26.4.1。** `fakeplayer-v26_4` 模块现在同时匹配 `26.4.1`，编译目标切换为 Paper 26.4.1 dev bundle，同一个模块同时服务 26.4 与 26.4.1。
 
 ## fp.build25 - 2026-12-13

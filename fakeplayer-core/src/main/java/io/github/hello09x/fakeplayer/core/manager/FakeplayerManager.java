@@ -918,13 +918,21 @@ public class FakeplayerManager {
     var p = target.getName();
     var u = target.getUniqueId().toString();
     var c = Objects.requireNonNull(this.getCreatorName(target));
-    for (var cmd : Commands.formatCommands(target, commands, "%p", p, "%u", u, "%c", c)) {
-      if (!target.performCommand(cmd)) {
-        log.warning(target.getName() + " failed to execute command: " + cmd);
-      } else {
-        log.info(target.getName() + " issued command: " + cmd);
-      }
-    }
+    Schedulers.runFor(
+        Main.getInstance(),
+        target,
+        () -> {
+          if (!target.isValid()) {
+            return;
+          }
+          for (var cmd : Commands.formatCommands(target, commands, "%p", p, "%u", u, "%c", c)) {
+            if (!target.performCommand(cmd)) {
+              log.warning(target.getName() + " failed to execute command: " + cmd);
+            } else {
+              log.info(target.getName() + " issued command: " + cmd);
+            }
+          }
+        });
   }
 
   public void dispatchCommandsEarly(@NotNull Fakeplayer fp, @NotNull List<String> commands) {
@@ -957,20 +965,24 @@ public class FakeplayerManager {
       return;
     }
 
-    var server = Bukkit.getServer();
-    var sender = Bukkit.getConsoleSender();
+    Schedulers.global(
+        Main.getInstance(),
+        () -> {
+          var server = Bukkit.getServer();
+          var sender = Bukkit.getConsoleSender();
 
-    var p = args.fakeplayerName;
-    var u = args.fakeplayerUUID;
-    var c = args.creatorName;
-    var target = Bukkit.getOfflinePlayer(UUID.fromString(u));
-    for (var cmd : Commands.formatCommands(target, commands, "%p", p, "%u", u, "%c", c)) {
-      if (!server.dispatchCommand(sender, cmd)) {
-        log.warning("Failed to execute command for %s: ".formatted(p) + cmd);
-      } else {
-        log.info("Dispatched command: " + cmd);
-      }
-    }
+          var p = args.fakeplayerName;
+          var u = args.fakeplayerUUID;
+          var c = args.creatorName;
+          var target = Bukkit.getOfflinePlayer(UUID.fromString(u));
+          for (var cmd : Commands.formatCommands(target, commands, "%p", p, "%u", u, "%c", c)) {
+            if (!server.dispatchCommand(sender, cmd)) {
+              log.warning("Failed to execute command for %s: ".formatted(p) + cmd);
+            } else {
+              log.info("Dispatched command: " + cmd);
+            }
+          }
+        });
   }
 
   /**
