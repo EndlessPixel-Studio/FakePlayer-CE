@@ -105,6 +105,9 @@ public class FakeplayerPlaceholderExpansionImpl extends PlaceholderExpansion
         return params;
       }
       var all = manager.getAll();
+      if (index < 0) {
+        return "";
+      }
       if (index < all.size()) {
         return Optional.ofNullable(attribute(all.get(index), attribute)).orElse(params);
       }

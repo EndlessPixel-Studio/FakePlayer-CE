@@ -82,10 +82,11 @@ public class PacketFakeplayerManager {
   }
 
   public @Nullable PacketFakeplayer remove(@NotNull String name) {
-    var fake = byName.remove(name);
+    var fake = find(name);
     if (fake == null) {
       return null;
     }
+    byName.remove(fake.name(), fake);
     byUuid.remove(fake.uuid(), fake);
     Schedulers.global(Main.getInstance(), () -> packets.remove(List.of(fake.uuid())));
     tabTeamManager.unassign(fake.name(), fake.uuid());
@@ -93,7 +94,7 @@ public class PacketFakeplayerManager {
   }
 
   public boolean say(@NotNull String name, @NotNull String message) {
-    var fake = byName.get(name);
+    var fake = find(name);
     if (fake == null || message.isBlank()) {
       return false;
     }
@@ -115,7 +116,7 @@ public class PacketFakeplayerManager {
   }
 
   public boolean isFake(@NotNull String name) {
-    return byName.containsKey(name);
+    return find(name) != null;
   }
 
   public boolean isFake(@NotNull UUID uuid) {
@@ -151,12 +152,24 @@ public class PacketFakeplayerManager {
   }
 
   private boolean nameExists(@NotNull String name) {
-    if (byName.containsKey(name)) {
+    if (find(name) != null) {
       return true;
     }
     if (Bukkit.getPlayerExact(name) != null) {
       return true;
     }
     return entityManager.getAll().stream().anyMatch(p -> p.getName().equalsIgnoreCase(name));
+  }
+
+  /** 按名称查找: 与 Bukkit/实体假人一致, 玩家名不区分大小写。 */
+  private @Nullable PacketFakeplayer find(@NotNull String name) {
+    var fake = byName.get(name);
+    if (fake != null) {
+      return fake;
+    }
+    return byName.values().stream()
+        .filter(p -> p.name().equalsIgnoreCase(name))
+        .findFirst()
+        .orElse(null);
   }
 }
