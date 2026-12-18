@@ -92,7 +92,8 @@ public class FollowAction implements Action {
     var stepZ = horizontal > 0.001 ? dz / horizontal : 0;
     var front = location.clone().add(stepX * 0.7, 0, stepZ * 0.7);
     var obstacle =
-        front.getBlock().getType().isSolid() && front.clone().add(0, 1, 0).getBlock().isAir();
+        front.getBlock().getType().isSolid()
+            && front.clone().add(0, 1, 0).getBlock().getType().isAir();
 
     if (obstacle && nms.onGround()) {
       nms.jumpFromGround();
