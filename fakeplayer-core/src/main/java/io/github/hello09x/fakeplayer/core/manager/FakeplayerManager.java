@@ -42,6 +42,9 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Predicate;
 import java.util.logging.Logger;
@@ -73,6 +76,16 @@ public class FakeplayerManager {
   private final FakeplayerSkinRepository skinRepository;
   private final TpsAdaptiveLimitManager tpsLimiter;
   private final EconomyService economy;
+
+  /** 名称解析 (JDBC / usercache 查询) 专用单线程, 顺延主线程并串行化名称分配 (#198) */
+  private final ExecutorService nameResolver =
+      Executors.newSingleThreadExecutor(
+          runnable -> {
+            var thread = new Thread(runnable, "FakePlayer-CE NameResolver");
+            thread.setDaemon(true);
+            return thread;
+          });
+
   private volatile boolean stopping;
 
   private volatile @Nullable Method removeMethod;
@@ -139,20 +152,90 @@ public class FakeplayerManager {
       @Nullable UUID uuid,
       @Nullable String snbt) {
     var destination = spawnAt.clone();
-    final SequenceName sn;
+    var result = new CompletableFuture<Player>();
+    // 名称解析包含 JDBC 与 usercache 查询, 放到专用线程串行执行, 不阻塞主线程 (#198)
+    CompletableFuture.supplyAsync(() -> this.resolveSequenceName(creator, name, uuid), nameResolver)
+        .whenComplete(
+            (sn, error) -> {
+              if (error != null) {
+                result.completeExceptionally(unwrap(error));
+                return;
+              }
+              try {
+                Schedulers.global(
+                    Main.getInstance(),
+                    () -> this.continueSpawn(creator, sn, destination, lifespan, snbt, result));
+              } catch (RuntimeException scheduleError) {
+                this.nameManager.unregister(sn);
+                result.completeExceptionally(scheduleError);
+              }
+            });
+    return result;
+  }
+
+  /** 名称解析完成后回到全局线程真正生成假人, 并把结果接到调用方拿到的 future 上 */
+  private void continueSpawn(
+      @NotNull CommandSender creator,
+      @NotNull SequenceName sn,
+      @NotNull Location destination,
+      long lifespan,
+      @Nullable String snbt,
+      @NotNull CompletableFuture<Player> result) {
+    if (result.isCancelled()) {
+      this.nameManager.unregister(sn);
+      return;
+    }
+    final CompletableFuture<Player> future;
+    try {
+      future = this.spawnResolved(creator, sn, destination, lifespan, snbt);
+    } catch (RuntimeException spawnError) {
+      result.completeExceptionally(spawnError);
+      return;
+    }
+    result.whenComplete(
+        (ignored, cancelError) -> {
+          if (result.isCancelled()) {
+            future.cancel(true);
+          }
+        });
+    future.whenComplete(
+        (player, spawnError) -> {
+          if (spawnError != null) {
+            result.completeExceptionally(unwrap(spawnError));
+          } else {
+            result.complete(player);
+          }
+        });
+  }
+
+  private @NotNull SequenceName resolveSequenceName(
+      @NotNull CommandSender creator, @Nullable String name, @Nullable UUID uuid) {
     synchronized (playerList) {
       if (stopping) {
-        return CompletableFuture.failedFuture(new IllegalStateException("Plugin is disabled"));
+        throw new IllegalStateException("Plugin is disabled");
       }
       this.checkLimit(creator);
 
-      sn =
-          uuid != null && name != null
-              ? nameManager.getSpecifiedName(creator, name, uuid)
-              : name == null
-                  ? nameManager.getRegularName(creator)
-                  : nameManager.getSpecifiedName(creator, name);
+      return uuid != null && name != null
+          ? nameManager.getSpecifiedName(creator, name, uuid)
+          : name == null
+              ? nameManager.getRegularName(creator)
+              : nameManager.getSpecifiedName(creator, name);
     }
+  }
+
+  private static @NotNull Throwable unwrap(@NotNull Throwable error) {
+    return error instanceof CompletionException && error.getCause() != null
+        ? error.getCause()
+        : error;
+  }
+
+  private @NotNull CompletableFuture<Player> spawnResolved(
+      @NotNull CommandSender creator,
+      @NotNull SequenceName sn,
+      @NotNull Location destination,
+      long lifespan,
+      @Nullable String snbt) {
     log.info("UUID of fake player %s is %s".formatted(sn.name(), sn.uuid()));
     Fakeplayer fp;
     try {

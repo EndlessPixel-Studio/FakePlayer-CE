@@ -94,6 +94,9 @@ public class FakeplayerConfig extends PluginConfig {
   /** 每 tick 假人动作执行次数上限, 0 或负数表示不限制 */
   private int actionPerTickLimit;
 
+  /** 每 tick 最多执行实体运算 (doTick) 的假人数, 0 表示不限制 */
+  private int entityTickPerTickLimit;
+
   /** GOTO 卡住时是否允许传送靠近目标 */
   private boolean gotoUnstuckTeleport;
 
@@ -490,6 +493,7 @@ public class FakeplayerConfig extends PluginConfig {
         file.getDouble("tps-adaptive.threshold", legacyTps > 0 ? legacyTps : 17.0D);
     this.tpsAdaptiveMinCount = Math.max(0, file.getInt("tps-adaptive.min-count", 1));
     this.actionPerTickLimit = maxIfZero(file.getInt("action-per-tick-limit", 200));
+    this.entityTickPerTickLimit = Math.max(0, file.getInt("entity-tick-per-tick-limit", 0));
     this.gotoUnstuckTeleport = file.getBoolean("goto.unstuck.teleport", true);
     this.gotoUnstuckDig = file.getBoolean("goto.unstuck.dig", false);
     this.gotoUnreachableDig = file.getBoolean("goto.unreachable.dig", false);

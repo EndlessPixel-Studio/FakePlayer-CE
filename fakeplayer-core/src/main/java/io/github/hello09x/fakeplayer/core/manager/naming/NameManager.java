@@ -4,6 +4,8 @@ import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.Component.translatable;
 import static net.kyori.adventure.text.format.NamedTextColor.*;
 
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import io.github.hello09x.fakeplayer.core.Main;
@@ -15,6 +17,7 @@ import io.github.hello09x.fakeplayer.core.repository.FakeplayerProfileRepository
 import io.github.hello09x.fakeplayer.core.repository.UsedIdRepository;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -39,6 +42,13 @@ public class NameManager {
   private final FakeplayerProfileRepository profileRepository;
   private final FakeplayerConfig config;
   private final Map<String, NameSource> nameSources = new ConcurrentHashMap<>();
+
+  /** 名称 -> 已绑定 UUID 的缓存, 减少重复生成 / 查询同一名称时的 JDBC 查询 (#198) */
+  private final Cache<String, UUID> boundUuidCache =
+      CacheBuilder.newBuilder()
+          .maximumSize(10_000)
+          .expireAfterAccess(Duration.ofMinutes(10))
+          .build();
 
   private final String serverId;
 
@@ -81,6 +91,22 @@ public class NameManager {
     return serverId.isBlank() ? null : serverId;
   }
 
+  private @Nullable UUID findBoundUuid(@NotNull String name) {
+    var cached = this.boundUuidCache.getIfPresent(name);
+    if (cached != null) {
+      return cached;
+    }
+    var uuid = this.profileRepository.selectUUIDByName(name);
+    if (uuid != null) {
+      this.boundUuidCache.put(name, uuid);
+    }
+    return uuid;
+  }
+
+  private void rememberBoundUuid(@NotNull String name, @NotNull UUID uuid) {
+    this.boundUuidCache.put(name, uuid);
+  }
+
   /**
    * 通过名称生成 UUID
    *
@@ -89,7 +115,7 @@ public class NameManager {
    */
   private @NotNull UUID getUUIDFromName(@NotNull String name) {
     {
-      var uuid = profileRepository.selectUUIDByName(name);
+      var uuid = this.findBoundUuid(name);
       if (uuid != null) {
         return uuid;
       }
@@ -99,6 +125,7 @@ public class NameManager {
     if (config.isShareFakeplayer()) {
       var uuid = UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8));
       profileRepository.insert(name, uuid);
+      this.rememberBoundUuid(name, uuid);
       return uuid;
     }
 
@@ -109,6 +136,7 @@ public class NameManager {
       if (legacyUsedIdRepository.contains(legacyUUID)) {
         profileRepository.insert(name, legacyUUID);
         legacyUsedIdRepository.remove(legacyUUID);
+        this.rememberBoundUuid(name, legacyUUID);
         return legacyUUID;
       }
     }
@@ -122,6 +150,7 @@ public class NameManager {
         continue;
       }
       profileRepository.insert(name, uuid);
+      this.rememberBoundUuid(name, uuid);
       return uuid;
     }
 
@@ -155,7 +184,7 @@ public class NameManager {
     // 已绑定的名称直接复用原 UUID。
     // 不能走 Bukkit.getOfflinePlayer(name): 按名称查询未命中时服务端会往 usercache 写一条占位记录,
     // 假人登录后 usercache 里就同名出现两个 UUID (#169)
-    var boundUuid = this.profileRepository.selectUUIDByName(name);
+    var boundUuid = this.findBoundUuid(name);
     if (boundUuid != null) {
       return new SequenceName("custom", 0, boundUuid, name);
     }
@@ -198,7 +227,7 @@ public class NameManager {
               .color(RED));
     }
 
-    var boundName = this.profileRepository.selectUUIDByName(normalized);
+    var boundName = this.findBoundUuid(normalized);
     if (boundName != null && !boundName.equals(uuid)) {
       throw new IllegalCustomNameException(
           translatable(
@@ -216,6 +245,7 @@ public class NameManager {
 
     if (boundName == null) {
       this.profileRepository.insert(normalized, uuid);
+      this.rememberBoundUuid(normalized, uuid);
     }
 
     return new SequenceName("custom", 0, uuid, normalized);
@@ -228,7 +258,7 @@ public class NameManager {
    * @return 是否已绑定
    */
   public boolean isNameBound(@NotNull String name) {
-    return this.profileRepository.selectUUIDByName(this.applyDecoration(name)) != null;
+    return this.findBoundUuid(this.applyDecoration(name)) != null;
   }
 
   /**
@@ -239,6 +269,8 @@ public class NameManager {
   public void releaseName(@NotNull String name) {
     this.profileRepository.deleteByName(name);
     this.profileRepository.deleteByName(this.applyDecoration(name));
+    this.boundUuidCache.invalidate(name);
+    this.boundUuidCache.invalidate(this.applyDecoration(name));
   }
 
   /**
