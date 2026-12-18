@@ -13,8 +13,10 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 ## fp.build26 - (Not published | 未发布)
 
 ### English
+- **Support for Minecraft 26.4.1.** The `fakeplayer-v26_4` module now also answers for `26.4.1` and builds against the Paper 26.4.1 dev bundle, so one module serves both 26.4 and 26.4.1.
 
 ### 中文
+- **支持 Minecraft 26.4.1。** `fakeplayer-v26_4` 模块现在同时匹配 `26.4.1`，编译目标切换为 Paper 26.4.1 dev bundle，同一个模块同时服务 26.4 与 26.4.1。
 
 ## fp.build25 - 2026-12-13
 
