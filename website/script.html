@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <title>假人脚本 · FakePlayer CE</title>
+  <link rel="canonical" href="https://fpce.endlesspixel.cn/website/script.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="FakePlayer CE">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="假人脚本 · FakePlayer CE">
+  <meta property="og:description" content="在 script 目录放置 .fpfunction 文件，用 sleep 与 fp/fakeplayer 命令按顺序编排假人操作。">
+  <meta property="og:url" content="https://fpce.endlesspixel.cn/website/script.html">
+  <meta property="og:image" content="https://fpce.endlesspixel.cn/website/assets/logo.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="description" content="在 script 目录放置 .fpfunction 文件，用 sleep 与 fp/fakeplayer 命令按顺序编排假人操作。">
+  <link rel="stylesheet" href="assets/css/common.css">
+  <link rel="stylesheet" href="assets/css/index.css">
+  <link rel="stylesheet" href="assets/css/script.css">
+</head>
+
+<body data-page="script">
+
+  <div class="wrap script-page">
+    <header class="script-hero">
+      <div class="eyebrow">Scripting</div>
+      <h1>假人脚本 <code>.fpfunction</code></h1>
+      <p>
+        把 <code>.fpfunction</code> 文件放进插件数据目录的 <code>script/</code> 文件夹，即可用
+        <code>/fp script run &lt;名称&gt;</code> 按顺序执行假人命令，并用 <code>sleep</code> 控制每一步的间隔。
+        脚本只允许 <code>sleep</code> 与 <code>fp</code> / <code>fakeplayer</code> 命令，不是完整的 mcfunction 执行器。
+      </p>
+    </header>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>快速开始</h2>
+        <p>插件启动时会自动创建 <code>script/</code> 目录。</p>
+      </div>
+      <div class="script-grid">
+        <article class="script-card">
+          <h3>1. 放入脚本文件</h3>
+          <p>在插件数据目录下新建 <code>.fpfunction</code> 文件，通常路径为 <code>plugins/FakePlayer-CE/script/</code>：</p>
+          <pre class="script-code"><span class="c">plugins/</span>
+└── FakePlayer-CE/
+    └── script/
+        └── demo.fpfunction</pre>
+        </article>
+        <article class="script-card">
+          <h3>2. 运行脚本</h3>
+          <p>在游戏内或控制台执行：</p>
+          <pre class="script-code">/fp script list
+/fp script run demo</pre>
+          <p>
+            文件名可省略 <code>.fpfunction</code> 后缀，命令补全会自动提示 <code>script/</code> 下的脚本。
+            需要权限 <code>fakeplayer.command.script</code>（默认仅 OP）。
+          </p>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>文件格式</h2>
+        <p>每行一条指令，空行与 <code>#</code> 开头的注释行会被忽略。</p>
+      </div>
+      <div class="script-grid">
+        <article class="script-card">
+          <h3>示例：<code>script/demo.fpfunction</code></h3>
+          <pre class="script-code"><span class="c"># 生成假人，等待后让它在公屏说一句话</span>
+fp spawn Bot_1
+sleep 2s
+fp say once Bot_1 大家好</pre>
+          <p>每行开头可以带 <code>/</code>，也可以省略；<code>fp</code> 与 <code>fakeplayer</code> 等价。</p>
+        </article>
+        <article class="script-card">
+          <h3>允许的写法</h3>
+          <table class="script-table">
+            <tbody>
+              <tr>
+                <td><code>sleep &lt;tick&gt;</code></td>
+                <td>延迟下一条命令；20 tick = 1 秒，也支持 <code>20t</code>、<code>1s</code>，<code>0</code> 表示立即继续</td>
+              </tr>
+              <tr>
+                <td><code>fp ...</code></td>
+                <td>执行任意 <code>/fp</code> 子命令，例如 <code>fp spawn Bot_1</code></td>
+              </tr>
+              <tr>
+                <td><code>fakeplayer ...</code></td>
+                <td>与 <code>fp ...</code> 相同的完整命令名</td>
+              </tr>
+              <tr>
+                <td><code># ...</code></td>
+                <td>整行注释，不参与执行</td>
+              </tr>
+            </tbody>
+          </table>
+        </article>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>只允许假人命令</h2>
+        <p>出现其他命令时，整个脚本会在执行前被拒绝。</p>
+      </div>
+      <div class="script-note">
+        <p>
+          脚本不是 mcfunction 文件：<code>say</code>、<code>give</code>、<code>execute</code> 等其他命令会让整个脚本在执行前被拒绝，
+          并指出出错的行号与命令。例如：
+        </p>
+        <pre class="script-code">第 2 行包含不允许的命令“say”：这不是 mcfunction 文件，如果你需要更高级的功能请制作数据包。</pre>
+      </div>
+      <div class="script-grid">
+        <article class="script-card">
+          <h3>执行规则</h3>
+          <ul>
+            <li>文件会先整体解析校验，全部合法后才会执行第一行。</li>
+            <li>命令以执行者身份运行，权限按执行者检查（控制台拥有完整权限）。</li>
+            <li>玩家中途退出时，剩余脚本停止执行。</li>
+            <li><code>sleep</code> 使用全局调度器延后执行，不会阻塞服务器主线程。</li>
+            <li>脚本只能直接放在 <code>script/</code> 目录，不支持子目录或路径跳转。</li>
+          </ul>
+        </article>
+        <article class="script-card">
+          <h3>需要更复杂的功能？</h3>
+          <p>
+            <code>.fpfunction</code> 不是用于替代 mcfunction 的完整脚本语言；如果需要选择器、条件判断、变量、
+            循环或调用任意命令，请制作数据包，或通过其他插件提供对应命令。
+          </p>
+          <p><a href="commands.html?cmd=script">查看 /fp script 命令文档 →</a></p>
+        </article>
+      </div>
+    </section>
+  </div>
+
+  <footer id="site-footer"></footer>
+  <script src="assets/js/nav.js"></script>
+</body>
+
+</html>

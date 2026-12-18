@@ -13,6 +13,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 ## fp.build26 - (Not published | 未发布)
 
 ### English
+- **Added fake-player scripts.** Put `.fpfunction` files in the `script` folder and run them with `/fp script run <name>` or `/fp script list`; only `sleep <ticks>` (or `Ns`) and `fp`/`fakeplayer` commands are allowed, and other commands report that this is not an mcfunction file.
 - **Added configurable GOTO escapes and finer permissions.** `goto.unstuck.teleport`, `goto.unstuck.dig` and `goto.unreachable.dig` control stuck teleport, stuck digging and digging out an unreachable target; `/fp gotostop` and each escape mode now have their own permissions.
 - **Added natural ping drift and TAB group sorting.** Ping now drifts within the configured `custom-ping` range and broadcasts when enabled, while manual `/fp setping` stays locked. Optional LuckPerms-based scoreboard teams sort fake players in TAB and show group prefixes.
 - **Added follow and mount commands.** `/fp follow <player> [fake]` keeps a fake player following a target, while `/fp mount` and `/fp dismount` alias the existing ride vehicle/stop behavior.
@@ -26,8 +27,10 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **Protected fake players from PacketEvents spawn kicks.** Fake channels are registered during login and cleaned up on release, and spawn-time kicks are handled at `HIGHEST` priority (adapted from [next PR #8](https://github.com/yigemingzii/minecraft-fakeplayer-next/pull/8), thanks yigemingzii).
 - **Added an entity tick budget and asynchronous name lookup on spawn.** `entity-tick-per-tick-limit` (default 0 = unlimited) shards fake players by spawn order so at most that many run a full `ServerPlayer#doTick` per tick; name-to-UUID resolution on spawn now runs on a dedicated thread with a bound-name cache, keeping JDBC and usercache queries off the main thread. `config.yml` reaches version 49.
 - **Added optional AI chat history persistence ([#232](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/232)).** `history-persist` saves recent turns per fake player in the background, restores them on first use, clears them on removal, and bumps `ai-chat.yml` to version 2.
+- **Added fine-grained HTTP admin API keys ([#230](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/230)).** `http-admin.keys` maps tokens to an `endpoints` allowlist (`http-admin.interface.*` names, `*` for all); unlisted interfaces return 403 while the old token keeps full access.
 
 ### 中文
+- **新增假人脚本目录与 `/fp script` 命令。** 把 `.fpfunction` 文件放入 `script` 目录后可用 `/fp script run <名称>` 执行或 `/fp script list` 查看，仅允许 `sleep <tick>`（或 `Ns`）以及 `fp`/`fakeplayer` 命令，其他命令会报错提示这不是 mcfunction 文件并建议制作数据包。
 - **新增可配置的 GOTO 脱困行为与更细的权限。** `goto.unstuck.teleport`、`goto.unstuck.dig`、`goto.unreachable.dig` 分别控制卡住传送、卡住挖掘与目标无落点挖掘；`/fp gotostop` 与各脱困模式现在都有独立权限。
 - **新增自然 ping 波动与 TAB 分组排序。** 延迟现在会在 `custom-ping` 配置区间内漂移并可选即时广播，手动 `/fp setping` 不会被覆盖；可选的 LuckPerms 计分板队伍会按分组排序假人并显示组前缀。
 - **新增 follow 与 mount 命令。** `/fp follow <玩家> [假人]` 让假人持续跟随目标玩家，`/fp mount` 与 `/fp dismount` 是现有骑乘载具 / 下车行为的别名。
@@ -41,6 +44,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **避免 PacketEvents 在创建期踢出假人。** 登录阶段注册虚拟 Channel 并在清理时注销，同时以 `HIGHEST` 优先级保护生成期踢人（移植自 [next PR #8](https://github.com/yigemingzii/minecraft-fakeplayer-next/pull/8)，感谢 yigemingzii）。
 - **新增假人实体运算预算与生成时异步名称解析。** `entity-tick-per-tick-limit`（默认 0 不限制）按创建顺序分片，限制每 tick 执行完整 `ServerPlayer#doTick` 的假人数；生成假人时的名称→UUID 解析改到专用线程并缓存已绑定名称，JDBC 与 usercache 查询不再占用主线程。`config.yml` 版本升至 49。
 - **新增可选的 AI 对话历史持久化（[#232](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/232)）。** `history-persist` 开启后异步保存每个假人的最近对话到 `aichat-histories.json`，首次对话时恢复、移除假人时清理；`ai-chat.yml` 升至版本 2。
+- **HTTP 管理接口新增细粒度 API Key（[#230](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/230)）。** `http-admin.keys` 可配置具名 Key，`endpoints` 白名单沿用 `http-admin.interface.*` 接口名（`*` 表示全部），未授权接口返回 403，旧 `token` 保持全权限（`config.yml` 升至 50）。
 
 ## fp.build25 - 2026-12-13
 

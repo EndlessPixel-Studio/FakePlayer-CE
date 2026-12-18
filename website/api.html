@@ -105,6 +105,17 @@
   host: 127.0.0.1
   port: 3253
   token: "your-long-random-token"</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
+        <p>需要区分调用方时，可以在 <code>http-admin.keys</code> 配置多个具名 API Key：每个 Key 只能调用 <code>endpoints</code>
+          里列出的接口（接口名与 <code>interface.*</code> 相同，写 <code>*</code> 表示全部），调用未列出的接口返回 <code>403</code>；
+          上面的 <code>token</code> 仍保留全部权限。<code>keys</code> 修改后需重启生效。</p>
+        <div class="code-wrap"><pre>http-admin:
+  keys:
+    - name: "panel"
+      token: "long-random-token-for-panel"
+      endpoints: [list, status, info]
+    - name: "bot"
+      token: "long-random-token-for-bot"
+      endpoints: [say, aichat]</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
         <p>POST 始终可用；GET 受 <code>allow-get</code> 控制。鉴权连续失败 10 次会临时锁定来源 IP 60 秒，
           每个 IP 每分钟默认最多 120 次请求。未知端点或被 <code>interface.*</code> 关闭的接口返回 <code>404</code>。</p>
       </section>

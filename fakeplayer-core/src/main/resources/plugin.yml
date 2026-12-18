@@ -166,6 +166,9 @@ permissions:
     description: 'Allow player to run /fp password'
   fakeplayer.command.changepassword:
     description: 'Allow player to run /fp changepassword'
+  fakeplayer.command.script:
+    description: 'Allow player to run /fp script'
+    default: op
   fakeplayer.config.replenish:
     description: 'Allow player to configure fake players can replenish'
   fakeplayer.config.replenish.chest:
@@ -247,3 +250,4 @@ permissions:
       - fakeplayer.command.say
       - fakeplayer.command.password
       - fakeplayer.command.changepassword
+      - fakeplayer.command.script
