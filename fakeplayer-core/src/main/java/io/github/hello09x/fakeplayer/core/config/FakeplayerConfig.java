@@ -57,6 +57,27 @@ public class FakeplayerConfig extends PluginConfig {
   /** 假人名称后缀 */
   private String nameSuffix;
 
+  /** 是否启用内置名字池 */
+  private boolean namePoolEnabled;
+
+  /** 名字池中中文拼音名字的百分比 (0-100) */
+  private int namePoolChineseRatio;
+
+  /** 名字池 common / normal / rare 三档的抽取权重 */
+  private double namePoolCommonWeight;
+
+  private double namePoolNormalWeight;
+  private double namePoolRareWeight;
+
+  /** 名字池中可按等级追加的自定义中英文名字 */
+  private List<String> namePoolChineseCommon;
+
+  private List<String> namePoolChineseNormal;
+  private List<String> namePoolChineseRare;
+  private List<String> namePoolEnglishCommon;
+  private List<String> namePoolEnglishNormal;
+  private List<String> namePoolEnglishRare;
+
   /** 名称样式, 颜色 */
   private NamedTextColor nameStyleColor;
 
@@ -534,6 +555,22 @@ public class FakeplayerConfig extends PluginConfig {
     this.nameTemplate = getNameTemplate(file);
     this.namePrefix = file.getString("name-prefix", "");
     this.nameSuffix = file.getString("name-suffix", "");
+    this.namePoolEnabled = file.getBoolean("name-pool.enabled", false);
+    this.namePoolChineseRatio =
+        Math.max(0, Math.min(100, file.getInt("name-pool.chinese-ratio", 50)));
+    this.namePoolCommonWeight = Math.max(0, file.getDouble("name-pool.weights.common", 3));
+    this.namePoolNormalWeight = Math.max(0, file.getDouble("name-pool.weights.normal", 2));
+    this.namePoolRareWeight = Math.max(0, file.getDouble("name-pool.weights.rare", 1));
+    this.namePoolChineseCommon = nonBlankList(file, "name-pool.chinese.common");
+    this.namePoolChineseNormal = nonBlankList(file, "name-pool.chinese.normal");
+    this.namePoolChineseRare = nonBlankList(file, "name-pool.chinese.rare");
+    this.namePoolEnglishCommon = nonBlankList(file, "name-pool.english.common");
+    this.namePoolEnglishNormal = nonBlankList(file, "name-pool.english.normal");
+    this.namePoolEnglishRare = nonBlankList(file, "name-pool.english.rare");
+    if (this.namePoolEnabled
+        && this.namePoolCommonWeight + this.namePoolNormalWeight + this.namePoolRareWeight <= 0) {
+      log.warning("name-pool is enabled but all tier weights are 0; the name pool will be skipped");
+    }
     this.lifespan = getLifespan(file);
 
     this.defaultOnlineSkin = file.getBoolean("default-online-skin", false);

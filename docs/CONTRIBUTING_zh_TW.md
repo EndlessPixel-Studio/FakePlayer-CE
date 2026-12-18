@@ -90,7 +90,7 @@ op 與主控台可以依名稱操作**任意**假人；一般玩家只能操作�
 
 ## 翻譯
 
-補充或改進譯文是很合適的第一個貢獻。內建語言代碼為 `en`、`zh` / `zh_cn`、`zh_tw`、`zh_hk`、`ja`（`zh_cn` 是 `zh` 的別名），檔案在 `fakeplayer-core/src/main/resources/message/`。若要新增語言：加檔案、在 `config.yml` 的 `i18n.locale` 註解裡登記、並更新四份 README 的語言列表。
+補充或改進譯文是很合適的第一個貢獻。內建語言代碼為 `en`、`zh` / `zh_cn`、`zh_tw`、`zh_hk`、`ja`、`pt_br`（`zh_cn` 是 `zh` 的別名），檔案在 `fakeplayer-core/src/main/resources/message/`。若要新增語言：加檔案、在 `config.yml` 的 `i18n.locale` 註解裡登記、並更新四份 README 的語言列表。
 
 ## 行為準則
 

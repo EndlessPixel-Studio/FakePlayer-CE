@@ -9,8 +9,8 @@
         aiItems.push({ group, path, v, t, d, n: n || '' });
       }
 
-      add('基础', 'version', 48, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
-      add('语言 / Language', 'i18n.locale', 'zh', 'string', '插件消息与命令帮助使用的语言。', '可选：en、zh、zh_cn、zh_tw、zh_hk、ja。大小写不敏感，连字符也会被接受。');
+      add('基础', 'version', 50, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
+      add('语言 / Language', 'i18n.locale', 'zh', 'string', '插件消息与命令帮助使用的语言。', '可选：en、zh、zh_cn、zh_tw、zh_hk、ja、pt_br。大小写不敏感，连字符也会被接受。');
       add('数量限制 / Limits', 'server-limit', 1000, 'int', '整台服务器同时存在的假人总数上限。');
       add('数量限制 / Limits', 'player-limit', 1, 'int', '每个玩家默认可召唤的假人数量上限。');
       add('数量限制 / Limits', 'spawn-limit', {}, 'map', '按权限给特定玩家更高的召唤上限，键名为权限后缀。', '权限格式为 fakeplayer.spawn.limit.<名称>；拥有多个时取最大值；OP 不受限制。配置示例：vip: 10。');
@@ -26,6 +26,17 @@
       add('名称 / Naming', 'name-prefix', '', 'string', '名称前缀，自动生成和自定义名称都会加上。');
       add('名称 / Naming', 'name-suffix', '', 'string', '名称后缀，自动生成和自定义名称都会加上。', '自动生成的名称会先追加 _序号 再加后缀，总长仍不要超过 16。');
       add('名称 / Naming', 'name-pattern', '^[a-zA-Z0-9_]+$', 'regex', '自定义名称允许的字符，必须是完整匹配的正则表达式。', '自定义名称需要 fakeplayer.spawn.name 权限。');
+      add('名称 / Naming', 'name-pool.enabled', false, 'bool', '是否启用内置中英文名字池。', '默认关闭；开启后生成假人按权重从内置词库随机取名并检查在线重名，无法抽取时回退到 name-template。');
+      add('名称 / Naming', 'name-pool.chinese-ratio', 50, 'int', '中文拼音名字的抽取比例（0-100）。', '0 表示全部英文，100 表示全部中文拼音；名字池始终按权重在所选语言内抽取。');
+      add('名称 / Naming', 'name-pool.weights.common', 3, 'float', 'common 等级名字的抽取权重。', '数值越大出现越频繁；0 表示不使用该等级。');
+      add('名称 / Naming', 'name-pool.weights.normal', 2, 'float', 'normal 等级名字的抽取权重。', '数值越大出现越频繁；0 表示不使用该等级。');
+      add('名称 / Naming', 'name-pool.weights.rare', 1, 'float', 'rare 等级名字的抽取权重。', '数值越大出现越频繁；0 表示不使用该等级。');
+      add('名称 / Naming', 'name-pool.chinese.common', [], 'list', '追加到内置中文拼音词库 common 等级的自定义名字。', '只能包含字母、数字和下划线，长度 3-16。');
+      add('名称 / Naming', 'name-pool.chinese.normal', [], 'list', '追加到内置中文拼音词库 normal 等级的自定义名字。', '只能包含字母、数字和下划线，长度 3-16。');
+      add('名称 / Naming', 'name-pool.chinese.rare', [], 'list', '追加到内置中文拼音词库 rare 等级的自定义名字。', '只能包含字母、数字和下划线，长度 3-16。');
+      add('名称 / Naming', 'name-pool.english.common', [], 'list', '追加到内置英文词库 common 等级的自定义名字。', '只能包含字母、数字和下划线，长度 3-16。');
+      add('名称 / Naming', 'name-pool.english.normal', [], 'list', '追加到内置英文词库 normal 等级的自定义名字。', '只能包含字母、数字和下划线，长度 3-16。');
+      add('名称 / Naming', 'name-pool.english.rare', [], 'list', '追加到内置英文词库 rare 等级的自定义名字。', '只能包含字母、数字和下划线，长度 3-16。');
       add('名称 / Naming', 'name-style', 'gray, italic', 'string', '假人在 Tab 列表中显示的颜色与格式。', '可用颜色包括 black、gold、white 等；格式包括 bold、italic、underlined 等。');
       add('存活与存档 / Lifespan', 'lifespan', 0, 'int', '假人存活时间，单位为分钟；0 表示永久。');
       add('存活与存档 / Lifespan', 'persistent-data', true, 'bool', '是否保存假人的背包、位置等存档数据。', '关闭时建议同时开启 drop-inventory-on-quiting，避免物品丢失。');
@@ -162,10 +173,10 @@
 
       const groupDocs = {
         '基础': '配置模板自身的元信息。插件升级配置时会用它判断需要补齐哪些键。',
-        '语言 / Language': '控制插件消息、命令帮助和错误提示的语言。资源文件内置简体中文、繁体中文、香港繁体、英文和日文。',
+        '语言 / Language': '控制插件消息、命令帮助和错误提示的语言。资源文件内置简体中文、繁体中文、香港繁体、英文、日文和巴西葡语。',
         '数量限制 / Limits': '限制假人数量，避免单个玩家或整台服务器生成过多实体。权限上限优先于每人默认上限，OP 永远不受限。',
         '经济 / Economy': '通过 Vault 对假人创建者计费。未安装 Vault 或经济实现时整块静默跳过；默认所有单价都是 0，即不扣费。',
-        '名称 / Naming': '决定假人默认名称、前后缀和允许玩家自定义的字符范围。名称会参与许多原版和第三方命令，因此务必保持合法。',
+        '名称 / Naming': '决定假人默认名称、前后缀、内置名字池和允许玩家自定义的字符范围。名称会参与许多原版和第三方命令，因此务必保持合法。',
         '存活与存档 / Lifespan': '控制假人存在多久、是否保存背包位置等数据，以及重启后是否自动恢复。',
         '数据库 / Database': '保存假人数据与登录密码。默认 SQLite 开箱即用；MySQL 需要预先建库并重启插件。',
         '跟随下线 / Follow quitting': '让假人在创建者退出时一起清理。默认轮询判断可以容忍玩家切换服务器，强制模式则会更快但更激进。',
@@ -194,6 +205,10 @@
 
       const branchDocs = {
         'i18n': '语言设置的父节点。当前只有 locale 一个子项。',
+        'name-pool': '内置双语名字池。默认关闭；开启后优先从名字池按权重随机取名，前后缀与名称格式校验仍然生效。',
+        'name-pool.weights': 'common / normal / rare 三档名字的抽取权重，数值越大出现越频繁。',
+        'name-pool.chinese': '追加到内置中文拼音词库的自定义名字。',
+        'name-pool.english': '追加到内置英文词库的自定义名字。',
         'database': '数据库父节点。type 决定使用 SQLite 还是 MySQL；MySQL 子项只在 type 为 mysql 时生效。',
         'database.mysql': 'MySQL 连接参数。修改后需要重启插件；从 SQLite 切换过来还要执行 /fp migrate-db。',
         'tps-adaptive': '动态假人上限的一组参数，低 TPS 时自动降低每位玩家的额度。',
@@ -220,7 +235,7 @@
 
       const extraDetails = {
         'version': { tip: '升级插件后不要删除此键，也不要手写成其他数字。' },
-        'i18n.locale': { tip: '推荐保持 zh；如果要切换繁体，用 zh_tw 或 zh_hk，zh_cn 是简体别名。', related: '/fp reload · /fp lang' },
+        'i18n.locale': { tip: '推荐保持 zh；繁体可用 zh_tw 或 zh_hk，巴西葡语用 pt_br；zh_cn 是简体别名。', related: '/fp reload · /fp lang' },
         'server-limit': { tip: '设为 0 表示不允许任何假人；大型区块加载场景建议配合 tps-adaptive 一起用。' },
         'player-limit': { tip: '普通玩家的建议值为 1-3。需要更高额度时优先用 spawn-limit 按权限发放。' },
         'spawn-limit': { d: '按权限后缀配置更高的召唤上限，例如 vip: 10 对应权限 fakeplayer.spawn.limit.vip。', tip: '多个权限同时存在时取最大值；OP 不受限制。修改后无需改权限文件，但需让权限插件刷新。', related: '/fp reload' },
@@ -232,10 +247,12 @@
         'economy.cost.aichat.flat': { tip: '设为大于 0 的固定单价后，下面两个按 token 的价格都会被忽略。' },
         'economy.cost.aichat.prompt-per-1k': { tip: '请求前按最大可能用量检查余额，响应后按真实 usage 结算，不会预扣差额。' },
         'economy.cost.aichat.completion-per-1k': { tip: '按模型返回的 completion_tokens 计费；与 prompt 单价可分别设置。' },
-        'name-template': { tip: '%c 会替换成创建者名称。留空时一般生成 创建者_1 这样的名字。', related: '/fp spawn <name>' },
+        'name-template': { tip: '仅在 name-pool.enabled=false 时用于默认取名；%c 会替换成创建者名称，留空时一般生成 创建者_1 这样的名字。', related: '/fp spawn <name>' },
         'name-prefix': { d: '给自动生成和玩家自定义的名称统一加前缀，常用于区分假人与真人。', tip: '前缀和后缀都计入 16 字符上限。' },
         'name-suffix': { d: '给自动生成和玩家自定义的名称统一加后缀。', tip: '自动生成会先加 _序号 再加后缀，例如 builder_1_bot。' },
         'name-pattern': { tip: '必须使用完整匹配正则，即 ^ 开头、$ 结尾。改成允许中文可能让部分原版命令无法识别该玩家。' },
+        'name-pool.enabled': { d: '开启后生成假人优先从内置中英文名字池按权重随机抽取，并检查在线重名。', tip: '仍然会应用前后缀与 name-pattern；无法抽取可用名字时回退到 name-template。', related: '/fp spawn · /fp reload' },
+        'name-pool.chinese-ratio': { tip: '只影响每次抽取时选择中文还是英文词库的概率；选中的语言内仍按等级权重抽取。' },
         'name-style': { tip: '颜色与格式可以组合，用逗号分隔；例如 red, bold。Tab 列表之外的聊天名不一定受它影响。' },
         'lifespan': { tip: '单位分钟。到时间后假人会按移除规则退出；0 表示永久存在直到手动移除。' },
         'persistent-data': { d: '是否保存假人的背包、位置、药品效果等玩家数据。', tip: '关闭后假人退出不会写盘。若同时希望掉落物品，请开启 drop-inventory-on-quiting。' },
