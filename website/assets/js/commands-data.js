@@ -855,7 +855,7 @@
       ]
     ],
     "subs": [],
-    "tips": [],
+    "tips": ["手动设置会锁定该假人的显示延迟，后续动态波动不再覆盖。"],
     "example": "/fp setping 50 builder"
   },
   {

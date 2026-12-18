@@ -19,6 +19,7 @@ softdepend:
   - LibreLogin
   - LibreLoginNext
   - SkinsRestorer
+  - LuckPerms
 
 permissions:
   fakeplayer.command.spawn:

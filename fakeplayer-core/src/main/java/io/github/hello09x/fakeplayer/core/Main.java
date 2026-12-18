@@ -30,6 +30,7 @@ import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerPingSetter;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerReplenishManager;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerRestoreManager;
+import io.github.hello09x.fakeplayer.core.manager.FakeplayerTabTeamManager;
 import io.github.hello09x.fakeplayer.core.manager.WildFakeplayerManager;
 import io.github.hello09x.fakeplayer.core.manager.invsee.InvseeManager;
 import io.github.hello09x.fakeplayer.core.packet.PacketFakeplayerManager;
@@ -55,6 +56,8 @@ public final class Main extends JavaPlugin {
   @Getter private EconomyService economyService;
 
   @Getter private PacketFakeplayerManager packetFakeplayerManager;
+
+  @Getter private FakeplayerTabTeamManager tabTeamManager;
 
   private Injector injector;
   private FakeplayerManager fakeplayerManager;
@@ -102,6 +105,7 @@ public final class Main extends JavaPlugin {
     }
     fakeplayerManager = injector.getInstance(FakeplayerManager.class);
     packetFakeplayerManager = injector.getInstance(PacketFakeplayerManager.class);
+    tabTeamManager = injector.getInstance(FakeplayerTabTeamManager.class);
     // 向其他插件暴露只读查询 API (#139)。必须在事件/命令注册之前完成。
     fakeplayerApi = injector.getInstance(FakeplayerApiImpl.class);
     FakeplayerAPI.register(fakeplayerApi);
@@ -136,6 +140,7 @@ public final class Main extends JavaPlugin {
 
     injector.getInstance(LoginCompatManager.class).onEnable();
     injector.getInstance(FakeplayerPingSetter.class).restart();
+    tabTeamManager.rebuild();
 
     {
       var placeholderExpansion = injector.getInstance(FakeplayerPlaceholderExpansion.class);
@@ -268,6 +273,10 @@ public final class Main extends JavaPlugin {
     if (packetFakeplayerManager != null) {
       Exceptions.suppress(this, packetFakeplayerManager::clear);
       packetFakeplayerManager = null;
+    }
+    if (tabTeamManager != null) {
+      Exceptions.suppress(this, tabTeamManager::clear);
+      tabTeamManager = null;
     }
 
     if (fakeplayerApi != null) {

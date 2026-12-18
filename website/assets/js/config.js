@@ -9,7 +9,7 @@
         aiItems.push({ group, path, v, t, d, n: n || '' });
       }
 
-      add('基础', 'version', 44, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
+      add('基础', 'version', 47, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
       add('语言 / Language', 'i18n.locale', 'zh', 'string', '插件消息与命令帮助使用的语言。', '可选：en、zh、zh_cn、zh_tw、zh_hk、ja。大小写不敏感，连字符也会被接受。');
       add('数量限制 / Limits', 'server-limit', 1000, 'int', '整台服务器同时存在的假人总数上限。');
       add('数量限制 / Limits', 'player-limit', 1, 'int', '每个玩家默认可召唤的假人数量上限。');
@@ -77,8 +77,13 @@
       add('背包查看 / Invsee', 'invsee-implement', 'AUTO', 'enum', '背包查看实现方式。', 'AUTO 自动使用 OpenInv；SIMPLE 是内置实现，但无法查看或编辑装备栏。');
       add('背包查看 / Invsee', 'allow-non-op-open-inv', false, 'bool', '是否允许非 OP 玩家打开假人背包。');
       add('延迟显示 / Ping', 'custom-ping', '', 'string', '假人在 Tab 列表显示的延迟。', '单个数字表示固定值；“20,50”表示范围内随机；留空或负数表示使用真实延迟。');
-      add('延迟显示 / Ping', 'custom-ping-dynamic', false, 'bool', '是否让延迟在设定值上下小幅波动（±8ms）。');
+      add('延迟显示 / Ping', 'custom-ping-dynamic', false, 'bool', '是否让延迟在 custom-ping 配置的区间内小幅波动。');
+      add('延迟显示 / Ping', 'custom-ping-dynamic-step', 2, 'int', '每次波动的最大步长，实际变化在 [-step, +step] 内随机。');
+      add('延迟显示 / Ping', 'custom-ping-dynamic-broadcast', true, 'bool', '波动后是否立即刷新 TAB 延迟。', '关闭时最多要等原版下一次 TAB 刷新。');
       add('延迟显示 / Ping', 'custom-ping-dynamic-interval', 200, 'int', '动态延迟的更新间隔，单位 tick。');
+      add('TAB 排序 / TAB sorting', 'tab-sort.enabled', false, 'bool', '是否按 LuckPerms 分组排列假人的 TAB 条目。', '未安装 LuckPerms 时仍会按默认组排序。');
+      add('TAB 排序 / TAB sorting', 'tab-sort.default-group', 'default', 'string', '读不到 LuckPerms 主分组时使用的默认组。');
+      add('TAB 排序 / TAB sorting', 'tab-sort.show-group-prefix', true, 'bool', '是否把 LuckPerms 组前缀 / 后缀显示在 TAB 中。');
       add('自动登录 / Auto login', 'auto-login.command.enabled', false, 'bool', '命令模板登录总开关。', 'AuthMe / CatSeedLogin / LibreLogin / LibreLoginNext 会自动免登录，通常无需开启。');
       add('自动登录 / Auto login', 'auto-login.command.register', '/reg %password% %password%', 'command', '注册命令模板，%password% 会替换为数据库密码。');
       add('自动登录 / Auto login', 'auto-login.command.login', '/login %password%', 'command', '登录命令模板，%password% 会替换为数据库密码。');
@@ -165,7 +170,8 @@
         '默认特性 / Default features': '新假人的初始开关。玩家可以用 /fp config set 修改自己的假人；这里只决定默认值。',
         '补货与工具 / Replenish': '配合 default-features.replenish 和 replace_tools 使用，分别控制工具修复阈值与替换阈值。',
         '背包查看 / Invsee': '控制右键假人打开背包的实现方式和权限范围。',
-        '延迟显示 / Ping': '让假人在 Tab 列表显示更自然的延迟。只是显示值，不会真的改变网络连接质量。',
+        '延迟显示 / Ping': '让假人在 Tab 列表显示更自然的延迟：可配置区间随机、周期漂移和即时广播。只是显示值，不会真的改变网络连接质量。',
+        'TAB 排序 / TAB sorting': '按 LuckPerms 主分组把假人放进主计分板队伍，权重越高越靠前，可选显示组前缀 / 后缀。',
         '自动登录 / Auto login': '两套互不影响的登录兼容机制：已知登录插件 API 自动免登录，或由假人自己执行注册登录命令。',
         '更新 / Updates': '检查 GitHub Releases 的新构建并可选自动下载。提示和下载是两个独立开关。',
         '纯 packet 假人 / Packet-only fake players': '只存在于 Tab / 聊天层的低成本假人，不生成实体、不加载区块，适合氛围服充人数。',
@@ -265,7 +271,7 @@
         'invsee-implement': { tip: 'AUTO 自动使用 OpenInv；没有 OpenInv 时退回 SIMPLE。SIMPLE 看不到装备栏。' },
         'allow-non-op-open-inv': { tip: '开启前请确认服务器规则，假人背包可能存放高价值物品。' },
         'custom-ping': { tip: '只是 Tab 列表显示值。写 20,50 会在 20-50ms 之间随机，留空则显示真实延迟。' },
-        'custom-ping-dynamic': { tip: '让显示值上下轻微漂移，更像真实网络；不会改变实际连接质量。' },
+        'custom-ping-dynamic': { tip: '让显示值在 custom-ping 配置的区间内漂移，更像真实网络；不会改变实际连接质量。' },
         'custom-ping-dynamic-interval': { tip: '单位是 tick，20 tick 约等于 1 秒。默认 200 tick 即 10 秒。' },
         'auto-login.command.enabled': { d: '命令模板登录总开关。仅在没有 API 自动免登录的插件上需要开启。', tip: 'AuthMe / CatSeedLogin / LibreLogin / LibreLoginNext 已内置兼容，通常保持 false。' },
         'auto-login.command.register': { tip: '%password% 会替换为插件数据库中保存的密码。改模板后建议重启。' },

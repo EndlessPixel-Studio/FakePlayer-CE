@@ -5,6 +5,7 @@ import com.google.inject.Singleton;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
+import io.github.hello09x.fakeplayer.core.manager.FakeplayerTabTeamManager;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -35,11 +36,16 @@ public class PacketFakeplayerManager {
   private final PacketOnlyPackets packets;
   private final FakeplayerConfig config;
   private final FakeplayerManager entityManager;
+  private final FakeplayerTabTeamManager tabTeamManager;
 
   @Inject
-  public PacketFakeplayerManager(FakeplayerConfig config, FakeplayerManager entityManager) {
+  public PacketFakeplayerManager(
+      FakeplayerConfig config,
+      FakeplayerManager entityManager,
+      FakeplayerTabTeamManager tabTeamManager) {
     this.config = config;
     this.entityManager = entityManager;
+    this.tabTeamManager = tabTeamManager;
     this.packets = new PacketOnlyPackets(Main.getInstance().getLogger());
     if (!packets.isSupported()) {
       Main.getInstance()
@@ -71,6 +77,7 @@ public class PacketFakeplayerManager {
     byName.put(name, fake);
     byUuid.put(fake.uuid(), fake);
     Schedulers.global(Main.getInstance(), () -> packets.show(List.of(fake)));
+    tabTeamManager.assign(fake.name(), fake.uuid());
     return SpawnResult.OK;
   }
 
@@ -81,6 +88,7 @@ public class PacketFakeplayerManager {
     }
     byUuid.remove(fake.uuid(), fake);
     Schedulers.global(Main.getInstance(), () -> packets.remove(List.of(fake.uuid())));
+    tabTeamManager.unassign(fake.name(), fake.uuid());
     return fake;
   }
 
@@ -128,10 +136,14 @@ public class PacketFakeplayerManager {
   }
 
   public void clear() {
+    var all = new ArrayList<>(getAll());
     var ids = new ArrayList<>(byUuid.keySet());
     byName.clear();
     byUuid.clear();
     Schedulers.global(Main.getInstance(), () -> packets.remove(ids));
+    for (var fake : all) {
+      tabTeamManager.unassign(fake.name(), fake.uuid());
+    }
   }
 
   public @NotNull String description() {

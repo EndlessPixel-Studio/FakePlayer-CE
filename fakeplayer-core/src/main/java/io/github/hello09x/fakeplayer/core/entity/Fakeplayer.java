@@ -92,6 +92,9 @@ public class Fakeplayer {
   /** 当前延迟, 会在初始值附近小幅波动 (仅用于显示) */
   private volatile int currentPing = -1;
 
+  /** 手动 /fp setping 后不再参与自动波动 */
+  private volatile boolean pingManuallySet;
+
   /**
    * @param creator 创建者
    * @param creatorIp 创建者 IP
@@ -155,35 +158,49 @@ public class Fakeplayer {
         pings.size() == 1
             ? pings.get(0)
             : ThreadLocalRandom.current().nextInt(pings.get(0), pings.get(1) + 1);
-    this.setPing(ping);
+    this.setPing(ping, false);
   }
 
   /**
-   * 设置假人显示使用的延迟 (ping)
+   * 设置假人显示使用的延迟 (ping)，并锁定自动波动
    *
    * @param ping 延迟 (毫秒), 负数表示改回使用服务端计算出的真实值
    */
   public void setPing(int ping) {
+    this.setPing(ping, true);
+  }
+
+  private void setPing(int ping, boolean manual) {
     this.firstPing = ping;
     this.currentPing = ping;
+    this.pingManuallySet = manual;
     this.pushPing(ping, true);
   }
 
-  /** 让延迟在设定值附近小幅波动, 避免 Tab 列表里一直显示同一个固定值 */
+  /** 让延迟在配置区间内小幅波动，避免 Tab 列表里一直显示同一个固定值 */
   public void updateDynamicPing() {
-    var base = this.firstPing;
-    if (base < 0) {
+    if (this.pingManuallySet) {
+      return;
+    }
+    var pings = config.getCustomPing();
+    if (pings == null || pings.isEmpty()) {
+      return;
+    }
+    var min = pings.get(0);
+    var max = pings.size() == 1 ? pings.get(0) : pings.get(1);
+    if (min < 0 || max < 0) {
       return;
     }
 
-    var next = Math.max(0, this.currentPing + ThreadLocalRandom.current().nextInt(-2, 3));
-    next = Math.min(base + 8, Math.max(base - 8, next));
+    var step = config.getCustomPingDynamicStep();
+    var next = this.currentPing + ThreadLocalRandom.current().nextInt(-step, step + 1);
+    next = Math.max(min, Math.min(max, next));
     if (next == this.currentPing) {
       return;
     }
 
     this.currentPing = next;
-    this.pushPing(next, false);
+    this.pushPing(next, config.isCustomPingDynamicBroadcast());
   }
 
   private void pushPing(int ping, boolean broadcast) {

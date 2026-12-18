@@ -217,6 +217,21 @@ public class FakeplayerConfig extends PluginConfig {
   /** 延迟波动任务的执行间隔 (tick) */
   private int customPingDynamicInterval;
 
+  /** 每次延迟波动的最大步长 */
+  private int customPingDynamicStep;
+
+  /** 延迟波动时是否立即广播给客户端 */
+  private boolean customPingDynamicBroadcast;
+
+  /** 是否按 LuckPerms 分组排列假人的 TAB 条目 */
+  private boolean tabSortEnabled;
+
+  /** 无法从 LuckPerms 读取分组时使用的默认组 */
+  private String tabSortDefaultGroup;
+
+  /** 是否把 LuckPerms 组前缀 / 后缀显示在 TAB 中 */
+  private boolean tabSortShowGroupPrefix;
+
   /** 默认假人存活时间 */
   @Nullable private Duration lifespan;
 
@@ -584,6 +599,11 @@ public class FakeplayerConfig extends PluginConfig {
     this.customPing = parseCustomPing(file.getString("custom-ping"));
     this.customPingDynamic = file.getBoolean("custom-ping-dynamic", false);
     this.customPingDynamicInterval = Math.max(20, file.getInt("custom-ping-dynamic-interval", 200));
+    this.customPingDynamicStep = Math.max(1, file.getInt("custom-ping-dynamic-step", 2));
+    this.customPingDynamicBroadcast = file.getBoolean("custom-ping-dynamic-broadcast", true);
+    this.tabSortEnabled = file.getBoolean("tab-sort.enabled", false);
+    this.tabSortDefaultGroup = file.getString("tab-sort.default-group", "default");
+    this.tabSortShowGroupPrefix = file.getBoolean("tab-sort.show-group-prefix", true);
     var nameStyles = nameStyles(file);
     this.nameStyleColor = this.getNameStyleColor(nameStyles);
     this.nameStyleDecorations = this.getNameStyleDecorations(nameStyles);
