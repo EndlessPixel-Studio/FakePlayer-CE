@@ -225,12 +225,13 @@ public class AiChatManager {
       return;
     }
 
-    var history = this.histories.get(id);
-    if (history == null) {
+    var cached = this.histories.get(id);
+    if (cached == null) {
       var loaded = this.historyStore.load(id);
       var existing = this.histories.putIfAbsent(id, loaded);
-      history = existing == null ? loaded : existing;
+      cached = existing == null ? loaded : existing;
     }
+    final Deque<ChatMessage> history = cached;
     var turn = config.getTurnPrompt().replace("{name}", fake.getName());
 
     var messages = new ArrayList<ChatMessage>();
