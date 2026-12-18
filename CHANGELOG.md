@@ -19,6 +19,9 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **Added optional packet-only fake players.** `/fp packet spawn|list|kick|say` manages Tab/chat-only fake players with no server entity or chunk loading; commands are available directly under their permissions and `config.yml` reaches version 46.
 - **Folia command hooks now run on the owning thread.** Commands issued as a fake player are dispatched on that fake player's entity scheduler, while console hooks run on the global scheduler, avoiding cross-region access on Folia.
 - **Support for Minecraft 26.4.1.** The `fakeplayer-v26_4` module now also answers for `26.4.1` and builds against the Paper 26.4.1 dev bundle, so one module serves both 26.4 and 26.4.1.
+- **Fixed negative placeholder indexes, HTTP reload teams and packet fake player name matching ([#225](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/225)).** PlaceholderAPI `fakeplayer_list_<index>` with a negative index returns empty instead of throwing `IndexOutOfBoundsException`; `POST /reload` rebuilds TAB teams like `/fp reload`; packet fake player lookup and duplicate-name checks are case-insensitive like Bukkit and entity fake players.
+- **TAB team rebuild restores packet fake players and `/info` counts them ([#226](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/226)).** `/fp reload` no longer drops packet-only fake players from their teams, prefixes and suffixes, and the HTTP `/info` fake player count now matches `/list`, PlaceholderAPI and `FakeplayerApi#size`.
+- **Moved skin completion, restore snapshot writing and `/status` collection off hot paths ([#227](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/227)).** Paper skin completion uses its own thread pool instead of `commonPool`, restore snapshots are written asynchronously with merged writes, and `/status` without `name` reuses a 1-second snapshot cache instead of reading every fake player on each request.
 - **Added an entity tick budget and asynchronous name lookup on spawn.** `entity-tick-per-tick-limit` (default 0 = unlimited) shards fake players by spawn order so at most that many run a full `ServerPlayer#doTick` per tick; name-to-UUID resolution on spawn now runs on a dedicated thread with a bound-name cache, keeping JDBC and usercache queries off the main thread. `config.yml` reaches version 49.
 
 ### 中文
@@ -28,6 +31,9 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **新增可选的纯 packet 假人。** `/fp packet spawn|list|kick|say` 管理只存在于 Tab / 聊天层的假人，不生成实体、不加载区块；命令直接可用并受权限控制，`config.yml` 版本升至 46。
 - **Folia 下的命令钩子现在在所属线程执行。** 以假人身份执行的命令会调度到该假人的实体线程，控制台命令钩子改走全局调度器，避免跨区域访问。
 - **支持 Minecraft 26.4.1。** `fakeplayer-v26_4` 模块现在同时匹配 `26.4.1`，编译目标切换为 Paper 26.4.1 dev bundle，同一个模块同时服务 26.4 与 26.4.1。
+- **修复负索引占位符、HTTP 重载队伍与 packet 假人重名校验（[#225](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/225)）。** PlaceholderAPI `fakeplayer_list_<index>` 负索引时返回空，不再抛出 `IndexOutOfBoundsException`；`POST /reload` 会像 `/fp reload` 一样重建 TAB 队伍；packet 假人的查找与重名校验改为不区分大小写，与 Bukkit 及实体假人一致。
+- **TAB 队伍重建恢复 packet 假人，`/info` 计入 packet 假人（[#226](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/226)）。** `/fp reload` 不再让纯 packet 假人丢失队伍与前后缀；HTTP `/info` 的假人数量与 `/list`、PlaceholderAPI、`FakeplayerApi#size` 口径一致。
+- **皮肤补全、恢复快照写盘与 `/status` 采集移出热路径（[#227](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/227)）。** Paper 皮肤补全改用独立线程池，不再占用 `commonPool`；恢复快照改为后台异步合并写盘；不带 `name` 的 `/status` 复用 1 秒快照缓存，不再每次请求逐个读取全部假人。
 - **新增假人实体运算预算与生成时异步名称解析。** `entity-tick-per-tick-limit`（默认 0 不限制）按创建顺序分片，限制每 tick 执行完整 `ServerPlayer#doTick` 的假人数；生成假人时的名称→UUID 解析改到专用线程并缓存已绑定名称，JDBC 与 usercache 查询不再占用主线程。`config.yml` 版本升至 49。
 
 ## fp.build25 - 2026-12-13
