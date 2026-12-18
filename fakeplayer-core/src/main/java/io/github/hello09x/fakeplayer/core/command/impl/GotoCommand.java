@@ -70,8 +70,7 @@ public class GotoCommand extends AbstractCommand {
 
     final boolean allowTeleport =
         config.isGotoUnstuckTeleport() && sender.hasPermission(Permission.gotoTeleport);
-    final boolean allowDig =
-        config.isGotoUnstuckDig() && sender.hasPermission(Permission.gotoDig);
+    final boolean allowDig = config.isGotoUnstuckDig() && sender.hasPermission(Permission.gotoDig);
     final boolean allowUnreachableDig =
         config.isGotoUnreachableDig() && sender.hasPermission(Permission.gotoUnreachableDig);
 
