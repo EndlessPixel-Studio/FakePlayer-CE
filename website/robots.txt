@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://fpce.endlesspixel.cn/sitemap.xml
+Sitemap: https://fpce.endlesspixel.cn/website/sitemap.xml
