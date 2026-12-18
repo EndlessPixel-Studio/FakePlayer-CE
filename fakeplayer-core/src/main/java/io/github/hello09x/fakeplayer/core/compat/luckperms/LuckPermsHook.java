@@ -81,9 +81,7 @@ public final class LuckPermsHook {
       return null;
     }
     try {
-      return Class.forName("net.luckperms.api.LuckPermsProvider")
-          .getMethod("get")
-          .invoke(null);
+      return Class.forName("net.luckperms.api.LuckPermsProvider").getMethod("get").invoke(null);
     } catch (ReflectiveOperationException | LinkageError e) {
       return null;
     }

@@ -56,7 +56,8 @@ public class ActionManager {
         "follow",
         "fakeplayer.action.follow",
         (fake, setting, nms) ->
-            new SimpleActionTicker(nms, new FollowAction(nms.fromPlayer(fake), fake, setting), setting));
+            new SimpleActionTicker(
+                nms, new FollowAction(nms.fromPlayer(fake), fake, setting), setting));
     // tick 由各假人的 FakeplayerTicker 在实体调度器上按玩家驱动 (Folia 兼容), 见 #tick(Player)
   }
 
