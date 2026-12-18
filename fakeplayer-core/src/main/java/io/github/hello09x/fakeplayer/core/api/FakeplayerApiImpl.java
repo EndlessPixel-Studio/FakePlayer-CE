@@ -8,6 +8,7 @@ import io.github.hello09x.fakeplayer.api.spi.ActionSetting;
 import io.github.hello09x.fakeplayer.core.entity.Fakeplayer;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerList;
 import io.github.hello09x.fakeplayer.core.manager.action.ActionManager;
+import io.github.hello09x.fakeplayer.core.packet.PacketFakeplayerManager;
 import io.github.hello09x.fakeplayer.core.platform.Platforms;
 import java.util.List;
 import java.util.UUID;
@@ -27,13 +28,18 @@ public final class FakeplayerApiImpl implements FakeplayerApi {
   private final FakeplayerList playerList;
   private final ActionManager actionManager;
   private final ActionRegistry actionRegistry;
+  private final PacketFakeplayerManager packetManager;
 
   @Inject
   public FakeplayerApiImpl(
-      FakeplayerList playerList, ActionManager actionManager, ActionRegistry actionRegistry) {
+      FakeplayerList playerList,
+      ActionManager actionManager,
+      ActionRegistry actionRegistry,
+      PacketFakeplayerManager packetManager) {
     this.playerList = playerList;
     this.actionManager = actionManager;
     this.actionRegistry = actionRegistry;
+    this.packetManager = packetManager;
   }
 
   @Override
@@ -43,7 +49,7 @@ public final class FakeplayerApiImpl implements FakeplayerApi {
 
   @Override
   public boolean isFake(@NotNull UUID uuid) {
-    return playerList.getByUUID(uuid) != null;
+    return playerList.getByUUID(uuid) != null || packetManager.isFake(uuid);
   }
 
   @Override
@@ -118,7 +124,7 @@ public final class FakeplayerApiImpl implements FakeplayerApi {
 
   @Override
   public int size() {
-    return playerList.getSize();
+    return playerList.getSize() + packetManager.getAll().size();
   }
 
   private static @Nullable Player toPlayer(@Nullable Fakeplayer fake) {

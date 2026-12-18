@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/EndlessPixel-Studio/FakePlayer-CE/actions/workflows/ci.yml/badge.svg)](https://github.com/EndlessPixel-Studio/FakePlayer-CE/actions/workflows/ci.yml)
 [![License](https://img.shields.io/github/license/EndlessPixel-Studio/FakePlayer-CE)](LICENSE)
-[![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1%20~%2026.4-5fbb47)](https://github.com/EndlessPixel-Studio/FakePlayer-CE)
+[![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1%20~%2026.4.1-5fbb47)](https://github.com/EndlessPixel-Studio/FakePlayer-CE)
 [![Hangar](https://img.shields.io/badge/Hangar-FakePlayer--CE-1f7ae0)](https://hangar.papermc.io/EndlessPixel/FakePlayer-CE)
 [![Website](https://img.shields.io/badge/Website-fpce.endlesspixel.cn-1f7ae0)](https://fpce.endlesspixel.cn)
 [![Built with JDK 25](https://img.shields.io/badge/Built%20with-JDK%2025-ED8B00?logo=openjdk&logoColor=white)](https://www.java.com)
@@ -18,7 +18,7 @@
 
 ---
 
-> **FakePlayer CE** は [FakePlayer](https://github.com/tanyaofei/minecraft-fakeplayer) のコミュニティ保守フォークです。[Carpet-Mod](https://github.com/gnembon/fabric-carpet) に着想を得て、サーバー側で実プレイヤーと見分けのつかない偽プレイヤーを生成します。Gradle マルチモジュール構成により **Minecraft `1.20.1` ~ `26.4` を単一 Jar でサポート**します。
+> **FakePlayer CE** は [FakePlayer](https://github.com/tanyaofei/minecraft-fakeplayer) のコミュニティ保守フォークです。[Carpet-Mod](https://github.com/gnembon/fabric-carpet) に着想を得て、サーバー側で実プレイヤーと見分けのつかない偽プレイヤーを生成します。Gradle マルチモジュール構成により **Minecraft `1.20.1` ~ `26.4.1` を単一 Jar でサポート**します。
 
 ⭐ FakePlayer CE を気に入ったら Star をお願いします。プロジェクトの成長に大きく役立ちます。
 

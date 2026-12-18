@@ -30,8 +30,11 @@ import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerPingSetter;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerReplenishManager;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerRestoreManager;
+import io.github.hello09x.fakeplayer.core.manager.FakeplayerTabTeamManager;
 import io.github.hello09x.fakeplayer.core.manager.WildFakeplayerManager;
 import io.github.hello09x.fakeplayer.core.manager.invsee.InvseeManager;
+import io.github.hello09x.fakeplayer.core.packet.PacketFakeplayerManager;
+import io.github.hello09x.fakeplayer.core.packet.PacketOnlyListener;
 import io.github.hello09x.fakeplayer.core.placeholder.FakeplayerPlaceholderExpansion;
 import io.github.hello09x.fakeplayer.core.platform.PlatformListeners;
 import io.github.hello09x.fakeplayer.core.repository.UsedIdRepository;
@@ -51,6 +54,10 @@ public final class Main extends JavaPlugin {
   @Getter private static Main instance;
 
   @Getter private EconomyService economyService;
+
+  @Getter private PacketFakeplayerManager packetFakeplayerManager;
+
+  @Getter private FakeplayerTabTeamManager tabTeamManager;
 
   private Injector injector;
   private FakeplayerManager fakeplayerManager;
@@ -97,6 +104,8 @@ public final class Main extends JavaPlugin {
                   + "Disable persist-data / restore-on-start or turn off -DLeaf.linear-v2-read-only.");
     }
     fakeplayerManager = injector.getInstance(FakeplayerManager.class);
+    packetFakeplayerManager = injector.getInstance(PacketFakeplayerManager.class);
+    tabTeamManager = injector.getInstance(FakeplayerTabTeamManager.class);
     // 向其他插件暴露只读查询 API (#139)。必须在事件/命令注册之前完成。
     fakeplayerApi = injector.getInstance(FakeplayerApiImpl.class);
     FakeplayerAPI.register(fakeplayerApi);
@@ -123,6 +132,7 @@ public final class Main extends JavaPlugin {
       manager.registerEvents(injector.getInstance(InvseeManager.class), this);
       manager.registerEvents(injector.getInstance(SpawnTeleportGuard.class), this);
       manager.registerEvents(injector.getInstance(EconomyListener.class), this);
+      manager.registerEvents(injector.getInstance(PacketOnlyListener.class), this);
     }
 
     // 平台专属事件监听器 (聊天 / 投掷物): 按 Paper / Spigot 分别注册
@@ -130,6 +140,7 @@ public final class Main extends JavaPlugin {
 
     injector.getInstance(LoginCompatManager.class).onEnable();
     injector.getInstance(FakeplayerPingSetter.class).restart();
+    tabTeamManager.rebuild();
 
     {
       var placeholderExpansion = injector.getInstance(FakeplayerPlaceholderExpansion.class);
@@ -258,6 +269,15 @@ public final class Main extends JavaPlugin {
     Exceptions.suppress(this, () -> injector.getInstance(HttpAdminService.class).stop());
     Exceptions.suppress(
         this, () -> injector.getInstance(FakeplayerRestoreManager.class).saveSnapshot());
+
+    if (packetFakeplayerManager != null) {
+      Exceptions.suppress(this, packetFakeplayerManager::clear);
+      packetFakeplayerManager = null;
+    }
+    if (tabTeamManager != null) {
+      Exceptions.suppress(this, tabTeamManager::clear);
+      tabTeamManager = null;
+    }
 
     if (fakeplayerApi != null) {
       FakeplayerAPI.unregister(fakeplayerApi);

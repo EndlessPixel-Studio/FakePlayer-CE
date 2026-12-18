@@ -9,6 +9,7 @@ import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.constant.MetadataKeys;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
 import io.github.hello09x.fakeplayer.core.manager.action.ActionManager;
+import io.github.hello09x.fakeplayer.core.packet.PacketFakeplayerManager;
 import java.text.MessageFormat;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -44,17 +45,20 @@ public class FakeplayerPlaceholderExpansionImpl extends PlaceholderExpansion
   private final ActionManager actionManager;
   private final ActionRegistry actionRegistry;
   private final PluginTranslator translator;
+  private final PacketFakeplayerManager packetManager;
 
   @Inject
   public FakeplayerPlaceholderExpansionImpl(
       FakeplayerManager manager,
       ActionManager actionManager,
       ActionRegistry actionRegistry,
-      PluginTranslator translator) {
+      PluginTranslator translator,
+      PacketFakeplayerManager packetManager) {
     this.manager = manager;
     this.actionManager = actionManager;
     this.actionRegistry = actionRegistry;
     this.translator = translator;
+    this.packetManager = packetManager;
   }
 
   @Override
@@ -80,13 +84,13 @@ public class FakeplayerPlaceholderExpansionImpl extends PlaceholderExpansion
 
     // 全局: /papi parse --null fakeplayer_total
     if (key.equals("total") || key.equals("list_size")) {
-      return String.valueOf(manager.getSize());
+      return String.valueOf(manager.getSize() + packetManager.getAll().size());
     }
 
     // 全局: /papi parse --null fakeplayer_list
     if (key.equals("list")) {
-      return manager.getAll().stream()
-          .map(Player::getName)
+      return java.util.stream.Stream.concat(
+              manager.getAll().stream().map(Player::getName), packetManager.getNames().stream())
           .collect(Collectors.joining(separator()));
     }
 
@@ -101,10 +105,18 @@ public class FakeplayerPlaceholderExpansionImpl extends PlaceholderExpansion
         return params;
       }
       var all = manager.getAll();
-      if (index < 0 || index >= all.size()) {
+      if (index < all.size()) {
+        return Optional.ofNullable(attribute(all.get(index), attribute)).orElse(params);
+      }
+      var packets = packetManager.getAll();
+      var packetIndex = index - all.size();
+      if (packetIndex >= packets.size()) {
         return "";
       }
-      return Optional.ofNullable(attribute(all.get(index), attribute)).orElse(params);
+      if (attribute.equals("name")) {
+        return packets.get(packetIndex).name();
+      }
+      return params;
     }
 
     if (player == null) {
