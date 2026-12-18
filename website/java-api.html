@@ -81,7 +81,7 @@ if (api != null &amp;&amp; api.isFake(player)) {
         <h2>FakeplayerApi</h2>
         <p>只读查询入口。名称解析大小写不敏感；OP / 控制台与普通玩家的可见范围由插件内部规则控制。</p>
         <table class="api-table">
-          <thead><tr><th>方法</th><th>说明</th></tr></thead>
+          <thead><tr><th scope="col">方法</th><th scope="col">说明</th></tr></thead>
           <tbody>
             <tr><td><code>boolean isFake(Player)</code></td><td>判断 Bukkit 玩家对象是否为假人。</td></tr>
             <tr><td><code>boolean isFake(UUID)</code></td><td>按 UUID 判断。</td></tr>
@@ -103,7 +103,7 @@ if (api != null &amp;&amp; api.isFake(player)) {
         <h2>事件</h2>
         <p>事件包：<code>io.github.hello09x.fakeplayer.api.event</code>。所有事件都继承 <code>FakeplayerEvent</code>，可通过 <code>getPlayer()</code> 拿到假人。</p>
         <table class="api-table">
-          <thead><tr><th>事件</th><th>触发阶段</th><th>可取消</th></tr></thead>
+          <thead><tr><th scope="col">事件</th><th scope="col">触发阶段</th><th scope="col">可取消</th></tr></thead>
           <tbody>
             <tr><td><code>FakeplayerPreparingEvent</code></td><td>假人加入列表前，取消后放弃生成</td><td>是</td></tr>
             <tr><td><code>FakeplayerConnectedEvent</code></td><td>假人连接建立</td><td>否</td></tr>
@@ -126,7 +126,7 @@ public void onSay(FakeplayerSayEvent event) {
         <h2>动作注册</h2>
         <p><code>ActionRegistry</code> 允许注册自定义动作，内置动作也登记在同一注册表。名称不区分大小写，重复注册返回 <code>false</code>。</p>
         <table class="api-table">
-          <thead><tr><th>方法</th><th>说明</th></tr></thead>
+          <thead><tr><th scope="col">方法</th><th scope="col">说明</th></tr></thead>
           <tbody>
             <tr><td><code>register(name, factory)</code></td><td>注册动作。</td></tr>
             <tr><td><code>register(name, translationKey, factory)</code></td><td>注册并指定 <code>actions_translated</code> 使用的翻译键。</td></tr>
