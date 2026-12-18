@@ -37,7 +37,8 @@ import org.jetbrains.annotations.Nullable;
 /** 通过反射把假人虚拟 Channel 注册到 PacketEvents，避免创建期被误踢。 */
 public final class PacketEventsCompat {
 
-  private static final String PACKET_EVENTS_CLASS = "com.github.retrooper.packetevents.PacketEvents";
+  private static final String PACKET_EVENTS_CLASS =
+      "com.github.retrooper.packetevents.PacketEvents";
   private static volatile boolean registrationLogged;
 
   private PacketEventsCompat() {}
@@ -50,7 +51,8 @@ public final class PacketEventsCompat {
     var discovery = discoverProtocolManagers();
     if (discovery.targets().isEmpty()) {
       if (discovery.packetEventsDetected()) {
-        warning("Detected PacketEvents listeners, but could not access their ProtocolManager instances");
+        warning(
+            "Detected PacketEvents listeners, but could not access their ProtocolManager instances");
       }
       return;
     }
@@ -111,7 +113,8 @@ public final class PacketEventsCompat {
       if (plugin.getName().equalsIgnoreCase("packetevents") && plugin.isEnabled()) {
         detected = true;
         sources.add(
-            new PacketEventsSource(plugin.getClass().getClassLoader(), List.of(PACKET_EVENTS_CLASS)));
+            new PacketEventsSource(
+                plugin.getClass().getClassLoader(), List.of(PACKET_EVENTS_CLASS)));
       }
     }
 
