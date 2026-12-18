@@ -268,7 +268,7 @@ public final class Main extends JavaPlugin {
     }
     Exceptions.suppress(this, () -> injector.getInstance(HttpAdminService.class).stop());
     Exceptions.suppress(
-        this, () -> injector.getInstance(FakeplayerRestoreManager.class).saveSnapshot());
+        this, () -> injector.getInstance(FakeplayerRestoreManager.class).saveSnapshotNow());
 
     if (packetFakeplayerManager != null) {
       Exceptions.suppress(this, packetFakeplayerManager::clear);

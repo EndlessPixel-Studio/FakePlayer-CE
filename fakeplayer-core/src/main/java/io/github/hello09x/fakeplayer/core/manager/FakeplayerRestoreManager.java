@@ -21,6 +21,8 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.logging.Logger;
@@ -60,6 +62,26 @@ public class FakeplayerRestoreManager implements Listener {
 
   private volatile String lastSnapshot;
 
+  /** 快照写盘线程: 采集仍在主线程, 文件 IO 放到后台, 不阻塞 tick */
+  private final ExecutorService writer =
+      Executors.newSingleThreadExecutor(
+          runnable -> {
+            var thread = new Thread(runnable, "fakeplayer-restore-writer");
+            thread.setDaemon(true);
+            return thread;
+          });
+
+  private final Object writeLock = new Object();
+
+  /** 等待写出的最新快照 (写合并), 由 {@link #writeLock} 保护 */
+  private String pendingContent;
+
+  /** 是否已有后台写任务, 由 {@link #writeLock} 保护 */
+  private boolean writing;
+
+  /** 关服后不再接受异步快照 */
+  private boolean closed;
+
   @Inject
   public FakeplayerRestoreManager(
       FakeplayerManager manager, FakeplayerConfig config, ActionManager actionManager) {
@@ -84,8 +106,41 @@ public class FakeplayerRestoreManager implements Listener {
 
   /** 将当前在线假人 (名称 / 创建者 / 位置 / 特性 / 进行中的动作) 写入快照文件 */
   public synchronized void saveSnapshot() {
-    if (!config.isRestoreOnStart()) {
+    var content = this.collectSnapshot();
+    if (content == null || content.equals(this.lastSnapshot)) {
       return;
+    }
+    // 内容没变就不落盘, 避免每 30 秒无谓写文件
+    this.lastSnapshot = content;
+    this.enqueueWrite(content);
+  }
+
+  /** 关服时同步落盘: 等后台把已排队的快照写完, 再把最新快照写入, 保证文件是最后一刻的状态 */
+  public synchronized void saveSnapshotNow() {
+    var content = this.collectSnapshot();
+    synchronized (this.writeLock) {
+      this.closed = true;
+      // 丢弃还没写出的合并内容, 直接以这次的最新快照为准
+      this.pendingContent = null;
+    }
+    try {
+      if (content != null) {
+        // 单线程执行器 FIFO: 该任务排在所有已提交的写之后, 保证最新快照最后落盘
+        this.writer.submit(() -> this.writeContent(content)).get(5, TimeUnit.SECONDS);
+      }
+    } catch (Exception e) {
+      if (content != null) {
+        this.writeContent(content);
+      }
+    } finally {
+      this.writer.shutdown();
+    }
+  }
+
+  /** 采集当前在线假人快照; 未开启 restore-on-start 时返回 null */
+  private @Nullable String collectSnapshot() {
+    if (!config.isRestoreOnStart()) {
+      return null;
     }
     var lines = new ArrayList<String>();
     for (var player : manager.getAll()) {
@@ -108,14 +163,37 @@ public class FakeplayerRestoreManager implements Listener {
               this.encodeActions(actionManager.getSettings(player)),
               this.encodeFeatures(player)));
     }
+    return String.join("\n", lines);
+  }
 
-    // 内容没变就不落盘, 避免每 30 秒无谓写文件
-    var content = String.join("\n", lines);
-    if (content.equals(this.lastSnapshot)) {
-      return;
+  /** 把快照交给后台写线程; 写线程忙时只保留最新一份, 合并连续写入 */
+  private void enqueueWrite(@NotNull String content) {
+    synchronized (this.writeLock) {
+      if (this.closed) {
+        return;
+      }
+      this.pendingContent = content;
+      if (this.writing) {
+        return;
+      }
+      this.writing = true;
     }
-    this.lastSnapshot = content;
-    this.write(lines);
+    this.writer.execute(this::drainWrites);
+  }
+
+  private void drainWrites() {
+    while (true) {
+      String content;
+      synchronized (this.writeLock) {
+        content = this.pendingContent;
+        this.pendingContent = null;
+        if (content == null) {
+          this.writing = false;
+          return;
+        }
+      }
+      this.writeContent(content);
+    }
   }
 
   /**
@@ -211,7 +289,7 @@ public class FakeplayerRestoreManager implements Listener {
     return new Location(world, entry.x(), entry.y(), entry.z(), entry.yaw(), entry.pitch());
   }
 
-  private void write(@NotNull List<String> lines) {
+  private void writeContent(@NotNull String content) {
     try {
       var folder = Main.getInstance().getDataFolder();
       if (!folder.exists() && !folder.mkdirs()) {
@@ -219,7 +297,7 @@ public class FakeplayerRestoreManager implements Listener {
       }
       var tmp = folder.toPath().resolve(FILE_NAME + ".tmp");
       var target = folder.toPath().resolve(FILE_NAME);
-      Files.writeString(tmp, String.join("\n", lines), StandardCharsets.UTF_8);
+      Files.writeString(tmp, content, StandardCharsets.UTF_8);
       Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
     } catch (IOException e) {
       log.warning("Failed to save fake player restore list: " + e);
