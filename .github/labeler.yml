@@ -42,3 +42,6 @@
 "placeholder":
   - changed-files:
       - any-glob-to-any-file: ['fakeplayer-core/src/main/java/**/placeholder/**']
+"website":
+  - changed-files:
+      - any-glob-to-any-file: ['website/**']
