@@ -42,6 +42,7 @@ public class AiChatManager {
   private static final Logger log = Main.getInstance().getLogger();
 
   private final AiChatConfig config;
+  private final AiChatHistoryStore historyStore;
   private final AiChatClient client;
   private final NMSBridge bridge;
   private final FakeplayerList fakeplayerList;
@@ -64,6 +65,7 @@ public class AiChatManager {
   @Inject
   public AiChatManager(
       AiChatConfig config,
+      AiChatHistoryStore historyStore,
       AiChatClient client,
       NMSBridge bridge,
       FakeplayerList fakeplayerList,
@@ -71,6 +73,7 @@ public class AiChatManager {
       EconomyService economy,
       FakeplayerConfig globalConfig) {
     this.config = config;
+    this.historyStore = historyStore;
     this.client = client;
     this.bridge = bridge;
     this.fakeplayerList = fakeplayerList;
@@ -193,8 +196,10 @@ public class AiChatManager {
   }
 
   public void forget(@NotNull Player fake) {
+    var id = fake.getUniqueId();
     this.stop(fake);
-    this.histories.remove(fake.getUniqueId());
+    this.histories.remove(id);
+    this.historyStore.delete(id);
   }
 
   private void generate(
@@ -220,7 +225,12 @@ public class AiChatManager {
       return;
     }
 
-    var history = this.histories.computeIfAbsent(id, key -> new ArrayDeque<>());
+    var history = this.histories.get(id);
+    if (history == null) {
+      var loaded = this.historyStore.load(id);
+      var existing = this.histories.putIfAbsent(id, loaded);
+      history = existing == null ? loaded : existing;
+    }
     var turn = config.getTurnPrompt().replace("{name}", fake.getName());
 
     var messages = new ArrayList<ChatMessage>();
@@ -276,6 +286,7 @@ public class AiChatManager {
                   history.addLast(ChatMessage.user(turn));
                   history.addLast(ChatMessage.assistant(reply));
                   this.trim(history);
+                  this.historyStore.save(id, history);
                 }
                 this.deliver(fake, target, reply);
               });
@@ -381,6 +392,7 @@ public class AiChatManager {
   private void trim(@NotNull Deque<ChatMessage> history) {
     var limit = config.getMaxContext();
     if (limit <= 0) {
+      history.clear();
       return;
     }
     while (history.size() > limit * 2) {
