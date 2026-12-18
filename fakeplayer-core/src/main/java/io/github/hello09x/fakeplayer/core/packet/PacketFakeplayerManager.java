@@ -58,7 +58,9 @@ public class PacketFakeplayerManager {
     if (!packets.isSupported()) {
       return SpawnResult.UNSUPPORTED;
     }
-    if (name.isBlank() || name.length() > 16 || !name.matches(config.getNamePattern())) {
+    if (name.isBlank()
+        || name.length() > 16
+        || !config.getNamePattern().matcher(name).matches()) {
       return SpawnResult.INVALID_NAME;
     }
     if (nameExists(name)) {
