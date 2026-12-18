@@ -77,4 +77,5 @@ public interface Permission {
   String stop = "fakeplayer.command.stop";
   String password = "fakeplayer.command.password";
   String changepassword = "fakeplayer.command.changepassword";
+  String script = "fakeplayer.command.script";
 }

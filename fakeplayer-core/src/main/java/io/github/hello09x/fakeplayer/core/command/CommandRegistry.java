@@ -81,6 +81,8 @@ public class CommandRegistry {
 
   @Inject private ChangepasswordCommand changepasswordCommand;
 
+  @Inject private ScriptCommand scriptCommand;
+
   @Inject private FakeplayerConfig config;
   @Inject private AllTargetExpansion allTargetExpansion;
 
@@ -700,6 +702,17 @@ public class CommandRegistry {
                 command("version")
                     .withShortDescription("fakeplayer.command.version.description")
                     .executes(versionCommand::version),
+                command("script")
+                    .withShortDescription("fakeplayer.command.script.description")
+                    .withPermission(Permission.script)
+                    .withSubcommands(
+                        command("run")
+                            .withShortDescription("fakeplayer.command.script.run.description")
+                            .withArguments(scriptName("name"))
+                            .executes(scriptCommand::run),
+                        command("list")
+                            .withShortDescription("fakeplayer.command.script.list.description")
+                            .executes(scriptCommand::list)),
                 command("sysinfo")
                     .withShortDescription("fakeplayer.command.sysinfo.description")
                     .withPermission(CommandPermission.OP)

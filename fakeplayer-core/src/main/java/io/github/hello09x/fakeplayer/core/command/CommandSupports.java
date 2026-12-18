@@ -22,6 +22,7 @@ import io.github.hello09x.fakeplayer.core.i18n.LangOverrides;
 import io.github.hello09x.fakeplayer.core.i18n.LangUtils;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
 import io.github.hello09x.fakeplayer.core.repository.model.Feature;
+import io.github.hello09x.fakeplayer.core.script.ScriptManager;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -281,6 +282,18 @@ public abstract class CommandSupports {
                     .getInstance(LangOverrides.class)
                     .suggestions()
                     .toArray(String[]::new)));
+  }
+
+  public static @NotNull Argument<String> scriptName(@NotNull String nodeName) {
+    return new StringArgument(nodeName)
+        .replaceSuggestions(
+            ArgumentSuggestions.strings(
+                info -> {
+                  var keyword = info.currentArg().toLowerCase(Locale.ROOT);
+                  return Main.getInjector().getInstance(ScriptManager.class).listScripts().stream()
+                      .filter(name -> name.toLowerCase(Locale.ROOT).contains(keyword))
+                      .toArray(String[]::new);
+                }));
   }
 
   public static @NotNull Argument<String> configValue(

@@ -1375,6 +1375,30 @@
   },
   {
     "group": "管理与维护",
+    "slug": "script",
+    "name": "运行假人脚本",
+    "desc": "运行 script 目录中的 .fpfunction 脚本",
+    "perm": "fakeplayer.command.script",
+    "usage": "/fp script <run|list> [名称]",
+    "args": [],
+    "subs": [
+      [
+        "run <名称>",
+        "执行 script/<名称>.fpfunction"
+      ],
+      [
+        "list",
+        "列出 script 目录中的 .fpfunction 脚本"
+      ]
+    ],
+    "tips": [
+      "脚本目录位于插件数据目录下的 script 文件夹。",
+      "脚本仅允许 sleep <tick>（支持 Ns 秒）以及 fp/fakeplayer 命令；出现其他命令会报错并提示这不是 mcfunction 文件。"
+    ],
+    "example": "/fp script run example"
+  },
+  {
+    "group": "管理与维护",
     "slug": "debug",
     "name": "debug 命令",
     "desc": "debug 命令",
