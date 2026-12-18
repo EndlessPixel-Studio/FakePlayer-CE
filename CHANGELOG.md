@@ -28,6 +28,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **Added an entity tick budget and asynchronous name lookup on spawn.** `entity-tick-per-tick-limit` (default 0 = unlimited) shards fake players by spawn order so at most that many run a full `ServerPlayer#doTick` per tick; name-to-UUID resolution on spawn now runs on a dedicated thread with a bound-name cache, keeping JDBC and usercache queries off the main thread. `config.yml` reaches version 49.
 - **Added optional AI chat history persistence ([#232](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/232)).** `history-persist` saves recent turns per fake player in the background, restores them on first use, clears them on removal, and bumps `ai-chat.yml` to version 2.
 - **Added fine-grained HTTP admin API keys ([#230](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/230)).** `http-admin.keys` maps tokens to an `endpoints` allowlist (`http-admin.interface.*` names, `*` for all); unlisted interfaces return 403 while the old token keeps full access.
+- **Added optional AI corpus learning ([#234](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/234)).** Deduplicates public chat, summarizes it into searchable snippets and injects relevant ones into replies; `/fp aichat corpus <stats|clear>` manages them (`ai-chat.yml` v3).
 
 ### 中文
 - **新增假人脚本目录与 `/fp script` 命令。** 把 `.fpfunction` 文件放入 `script` 目录后可用 `/fp script run <名称>` 执行或 `/fp script list` 查看，仅允许 `sleep <tick>`（或 `Ns`）以及 `fp`/`fakeplayer` 命令，其他命令会报错提示这不是 mcfunction 文件并建议制作数据包。
@@ -45,6 +46,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **新增假人实体运算预算与生成时异步名称解析。** `entity-tick-per-tick-limit`（默认 0 不限制）按创建顺序分片，限制每 tick 执行完整 `ServerPlayer#doTick` 的假人数；生成假人时的名称→UUID 解析改到专用线程并缓存已绑定名称，JDBC 与 usercache 查询不再占用主线程。`config.yml` 版本升至 49。
 - **新增可选的 AI 对话历史持久化（[#232](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/232)）。** `history-persist` 开启后异步保存每个假人的最近对话到 `aichat-histories.json`，首次对话时恢复、移除假人时清理；`ai-chat.yml` 升至版本 2。
 - **HTTP 管理接口新增细粒度 API Key（[#230](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/230)）。** `http-admin.keys` 可配置具名 Key，`endpoints` 白名单沿用 `http-admin.interface.*` 接口名（`*` 表示全部），未授权接口返回 403，旧 `token` 保持全权限（`config.yml` 升至 50）。
+- **新增可选的 AI 语料学习（[#234](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/234)）。** 公共聊天去重后总结为可检索片段并在回复时引用；`/fp aichat corpus <stats|clear>` 查看或清空，`ai-chat.yml` 升至版本 3。
 
 ## fp.build25 - 2026-12-13
 

@@ -126,7 +126,7 @@
         ['reload', '重载配置与语言'], ['batch', '批量接口：/kickall、/killall、/sayall']
       ].forEach(function (e) { add('HTTP 管理 / HTTP admin', 'http-admin.interface.' + e[0], true, 'bool', e[1], '关闭后对应接口不可访问。'); });
 
-      addAi('基础', 'version', 2, 'int', 'AI 聊天配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；旧配置缺少该字段时会自动补齐并生成 .bak 备份。');
+      addAi('基础', 'version', 3, 'int', 'AI 聊天配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；旧配置缺少该字段时会自动补齐并生成 .bak 备份。');
       addAi('AI 聊天 / AI chat', 'enabled', false, 'bool', 'AI 聊天总开关。', '填写接口和密钥后设为 true，再执行 /fp reload。');
       addAi('AI 聊天 / AI chat', 'api', 'https://api.openai.com/v1', 'string', 'OpenAI 兼容接口地址，不包含 /chat/completions。', '可填本地 Ollama：http://127.0.0.1:11434/v1。');
       addAi('AI 聊天 / AI chat', 'api-key', '', 'password', 'API 密钥。', '若 api-key-env 指定的环境变量存在，则优先使用环境变量。');
@@ -144,6 +144,13 @@
       addAi('上下文 / Context', 'history-persist.enabled', false, 'bool', '是否把每个假人的对话历史写入 aichat-histories.json。', '默认关闭；开启后重启服务器仍能接着之前的对话。');
       addAi('上下文 / Context', 'history-persist.max-turns', 20, 'int', '每个假人最多保存多少轮历史。', '一轮包含用户与助手各一条；实际保存量还会受 max-context 限制。');
       addAi('上下文 / Context', 'recent-chat-lines', 0, 'int', '生成时参考最近多少条公共聊天。', '0 表示不参考。');
+      addAi('语料学习 / Learning', 'learning.enabled', false, 'bool', '是否把公共聊天去重/过滤后沉淀为可检索语料，回复时引用。', '默认关闭；会把玩家聊天发给模型总结并持续消耗 token，未经同意请勿开启。');
+      addAi('语料学习 / Learning', 'learning.min-length', 4, 'int', '入库消息的最短字符数。');
+      addAi('语料学习 / Learning', 'learning.max-length', 200, 'int', '入库消息的最长字符数。');
+      addAi('语料学习 / Learning', 'learning.max-entries', 300, 'int', '最多保留多少条已总结的语料片段。');
+      addAi('语料学习 / Learning', 'learning.max-chars', 20000, 'int', '语料总字符预算，超过后丢弃最旧片段。');
+      addAi('语料学习 / Learning', 'learning.summarize-entries', 20, 'int', '累积多少条原始聊天后异步总结一次。');
+      addAi('语料学习 / Learning', 'learning.recall-lines', 3, 'int', '回复时注入多少条最相关语料，0 表示不注入。');
       addAi('生成参数 / Sampling', 'temperature', 1.0, 'float', '采样温度，值越高回答越发散。');
       addAi('生成参数 / Sampling', 'top-p', 1.0, 'float', 'Nucleus 采样参数。');
       addAi('生成参数 / Sampling', 'presence-penalty', 0.0, 'float', '存在惩罚，鼓励引入新话题。');
@@ -189,6 +196,7 @@
         '上下文 / Context': '决定每次请求带哪些上下文：历史轮次、最近公共聊天、背包物品。上下文越多 token 消耗越高。',
         '生成参数 / Sampling': '透传给模型接口的采样参数。普通服务器保持默认即可；需要更稳定或更有创意的表达时再调整。',
         '自动接话 / Auto reply': '玩家发言后按概率、冷却和长度过滤，偶尔让某个假人接一句话。比 continuous 更省 token。',
+        '语料学习 / Learning': '把公共聊天去重、过滤后交给模型总结成可检索片段，回复时按关键词引用。默认关闭，会持续消耗 token 并把聊天内容发给模型。',
         '行为 / Behaviour': '控制发言模式、超时和定时发言间隔。continuous 会持续消耗 token。',
         '提示词 / Prompts': '系统提示词和消息格式。{name} 代表假人名称，{message} 代表生成内容；私聊格式支持 MiniMessage。'
       };
@@ -216,7 +224,8 @@
         'models.default': '名为 default 的模型项。active-model 找不到指定名称时会回退到这里。',
         'models.<name>': '自定义模型项的占位示例。实际使用时把 <name> 换成你自己的模型名称。',
         'inventory-context': 'AI 聊天背包上下文总开关。还需要 config.yml 里对应的 default-features 开关同时打开。',
-        'auto-reply': '自动接话参数：概率、冷却、消息长度过滤。比 continuous 更省 token。'
+        'auto-reply': '自动接话参数：概率、冷却、消息长度过滤。比 continuous 更省 token。',
+        'learning': '语料学习总开关与各阈值。默认关闭；开启前请确认允许把玩家聊天内容发送给模型 API。'
       };
 
       const extraDetails = {

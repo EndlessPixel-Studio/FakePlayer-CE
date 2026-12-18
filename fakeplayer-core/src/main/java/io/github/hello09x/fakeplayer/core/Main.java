@@ -8,6 +8,7 @@ import com.google.inject.Guice;
 import com.google.inject.Injector;
 import com.zaxxer.hikari.HikariDataSource;
 import dev.jorel.commandapi.CommandAPI;
+import io.github.endlesspixel.fakeplayer.core.aichat.AiChatCorpusStore;
 import io.github.endlesspixel.fakeplayer.core.aichat.AiChatHistoryStore;
 import io.github.endlesspixel.fakeplayer.core.database.DatabaseModule;
 import io.github.endlesspixel.fakeplayer.core.http.HttpAdminService;
@@ -277,6 +278,7 @@ public final class Main extends JavaPlugin {
     Exceptions.suppress(
         this, () -> injector.getInstance(FakeplayerRestoreManager.class).saveSnapshotNow());
     Exceptions.suppress(this, () -> injector.getInstance(AiChatHistoryStore.class).flush());
+    Exceptions.suppress(this, () -> injector.getInstance(AiChatCorpusStore.class).flush());
 
     if (packetFakeplayerManager != null) {
       Exceptions.suppress(this, packetFakeplayerManager::clear);

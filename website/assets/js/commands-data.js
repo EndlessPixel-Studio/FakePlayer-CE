@@ -1220,12 +1220,12 @@
     "name": "AI 聊天",
     "desc": "AI 聊天",
     "perm": "fakeplayer.command.aichat",
-    "usage": "/fp aichat <public|private|stop|model> ...",
+    "usage": "/fp aichat <public|private|stop|model|corpus> ...",
     "args": [
       [
         "子命令",
         "是",
-        "public / private / stop / model"
+        "public / private / stop / model / corpus"
       ]
     ],
     "subs": [
@@ -1244,6 +1244,10 @@
       [
         "model [名称]",
         "查看或切换模型"
+      ],
+      [
+        "corpus <stats|clear>",
+        "查看或清空已学语料（OP）"
       ]
     ],
     "tips": [
