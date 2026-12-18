@@ -1390,6 +1390,32 @@
   },
   {
     "group": "管理与维护",
+    "slug": "script",
+    "name": "运行假人脚本",
+    "desc": "运行 script 目录中的 .fpfunction 脚本",
+    "perm": "fakeplayer.command.script",
+    "usage": "/fp script <run|list> [名称]",
+    "args": [],
+    "subs": [
+      [
+        "run <名称>",
+        "执行 script/<名称>.fpfunction"
+      ],
+      [
+        "list",
+        "列出 script 目录中的 .fpfunction 脚本"
+      ]
+    ],
+    "tips": [
+      "把 .fpfunction 文件放到插件数据目录的 script/ 下（启动时自动创建，例如 plugins/FakePlayer-CE/script/demo.fpfunction）。",
+      "脚本每行一条指令：仅允许 sleep <tick>（20 tick = 1 秒，支持 1s / 20t）和 fp / fakeplayer 命令；空行与 # 注释会被忽略。",
+      "文件会先整体校验：出现 say、give 等其他命令时不会执行任何行，并报错说明这不是 mcfunction 文件，需要更高级功能请制作数据包。",
+      "命令以执行者身份运行，权限按执行者检查；run 的名称可省略 .fpfunction 后缀，完整说明见导航栏「脚本」页。"
+    ],
+    "example": "/fp script run demo"
+  },
+  {
+    "group": "管理与维护",
     "slug": "debug",
     "name": "debug 命令",
     "desc": "debug 命令",

@@ -13,6 +13,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 ## fp.build26 - (Not published | 未发布)
 
 ### English
+- **Added fake-player scripts.** Put `.fpfunction` files in the `script` folder and run them with `/fp script run <name>` or `/fp script list`; only `sleep <ticks>` (or `Ns`) and `fp`/`fakeplayer` commands are allowed, and other commands report that this is not an mcfunction file.
 - **Added configurable GOTO escapes and finer permissions.** `goto.unstuck.teleport`, `goto.unstuck.dig` and `goto.unreachable.dig` control stuck teleport, stuck digging and digging out an unreachable target; `/fp gotostop` and each escape mode now have their own permissions.
 - **Added natural ping drift and TAB group sorting.** Ping now drifts within the configured `custom-ping` range and broadcasts when enabled, while manual `/fp setping` stays locked. Optional LuckPerms-based scoreboard teams sort fake players in TAB and show group prefixes.
 - **Added follow and mount commands.** `/fp follow <player> [fake]` keeps a fake player following a target, while `/fp mount` and `/fp dismount` alias the existing ride vehicle/stop behavior.
@@ -28,6 +29,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **Added optional AI chat history persistence ([#232](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/232)).** `history-persist` saves recent turns per fake player in the background, restores them on first use, clears them on removal, and bumps `ai-chat.yml` to version 2.
 
 ### 中文
+- **新增假人脚本目录与 `/fp script` 命令。** 把 `.fpfunction` 文件放入 `script` 目录后可用 `/fp script run <名称>` 执行或 `/fp script list` 查看，仅允许 `sleep <tick>`（或 `Ns`）以及 `fp`/`fakeplayer` 命令，其他命令会报错提示这不是 mcfunction 文件并建议制作数据包。
 - **新增可配置的 GOTO 脱困行为与更细的权限。** `goto.unstuck.teleport`、`goto.unstuck.dig`、`goto.unreachable.dig` 分别控制卡住传送、卡住挖掘与目标无落点挖掘；`/fp gotostop` 与各脱困模式现在都有独立权限。
 - **新增自然 ping 波动与 TAB 分组排序。** 延迟现在会在 `custom-ping` 配置区间内漂移并可选即时广播，手动 `/fp setping` 不会被覆盖；可选的 LuckPerms 计分板队伍会按分组排序假人并显示组前缀。
 - **新增 follow 与 mount 命令。** `/fp follow <玩家> [假人]` 让假人持续跟随目标玩家，`/fp mount` 与 `/fp dismount` 是现有骑乘载具 / 下车行为的别名。
