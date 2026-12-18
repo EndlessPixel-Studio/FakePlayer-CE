@@ -1,8 +1,13 @@
+/*
+ * Modified by yigemingzii, August 2026
+ * - Exposed optional fake channels for packet library compatibility
+ */
 package io.github.hello09x.fakeplayer.api.spi;
 
 import org.bukkit.Server;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public interface NMSNetwork {
 
@@ -27,4 +32,9 @@ public interface NMSNetwork {
    */
   @NotNull
   NMSServerGamePacketListener getServerGamePacketListener() throws IllegalStateException;
+
+  /** 获取底层虚拟 Channel，供 PacketEvents 等插件识别假连接；未实现的版本返回 {@code null}。 */
+  default @Nullable Object getChannel() {
+    return null;
+  }
 }

@@ -1,3 +1,7 @@
+/*
+ * Modified by yigemingzii, August 2026
+ * - Cleaned up PacketEvents fake-channel registrations
+ */
 package io.github.hello09x.fakeplayer.core.manager;
 
 import static net.kyori.adventure.text.Component.*;
@@ -19,6 +23,7 @@ import io.github.hello09x.fakeplayer.api.spi.ActionType;
 import io.github.hello09x.fakeplayer.api.spi.NMSBridge;
 import io.github.hello09x.fakeplayer.api.util.Reflections;
 import io.github.hello09x.fakeplayer.core.Main;
+import io.github.hello09x.fakeplayer.core.compat.PacketEventsCompat;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.constant.MetadataKeys;
 import io.github.hello09x.fakeplayer.core.economy.EconomyService;
@@ -720,6 +725,7 @@ public class FakeplayerManager {
     if (fakeplayer == null || fakeplayer.getPlayer() != target) {
       return;
     }
+    PacketEventsCompat.unregisterFakeChannel(target.getUniqueId());
     fakeplayer.cancelSpawn();
     this.aiChatManager.forget(target);
     try {

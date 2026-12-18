@@ -1,3 +1,7 @@
+/*
+ * Modified by yigemingzii, August 2026
+ * - Registered fake channels across PacketEvents copies during spawn
+ */
 package io.github.hello09x.fakeplayer.core.entity;
 
 import static net.kyori.adventure.text.Component.text;
@@ -10,6 +14,7 @@ import io.github.hello09x.fakeplayer.api.event.FakeplayerConnectedEvent;
 import io.github.hello09x.fakeplayer.api.event.FakeplayerSpawnedEvent;
 import io.github.hello09x.fakeplayer.api.spi.*;
 import io.github.hello09x.fakeplayer.core.Main;
+import io.github.hello09x.fakeplayer.core.compat.PacketEventsCompat;
 import io.github.hello09x.fakeplayer.core.compat.login.LoginCompatManager;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.config.PreventKicking;
@@ -290,6 +295,7 @@ public class Fakeplayer {
                 result.complete(null);
                 return;
               }
+              PacketEventsCompat.unregisterFakeChannel(this.uuid);
               if (!player.isOnline()) {
                 try {
                   player.removeMetadata(MetadataKeys.SPAWNED_AT, plugin);
@@ -310,6 +316,9 @@ public class Fakeplayer {
       InetAddress address,
       SpawnTeleportGuard guard) {
     checkSpawnActive();
+    var network = bridge.createNetwork(address);
+    this.network = network;
+    PacketEventsCompat.registerFakeChannel(this.uuid, network.getChannel());
     this.player.setMetadata(
         MetadataKeys.SPAWNED_AT,
         new FixedMetadataValue(Main.getInstance(), Bukkit.getCurrentTick()));
@@ -344,9 +353,8 @@ public class Fakeplayer {
     }
     var intermediate = spawnTeleportBridge(current, destination);
     guard.begin(player, intermediate, destination);
-    var network = bridge.createNetwork(address);
     checkSpawnActive();
-    this.network = network;
+    PacketEventsCompat.registerFakeChannel(this.uuid, network.getChannel());
     network.placeNewPlayer(Bukkit.getServer(), player, handle);
     Bukkit.getPluginManager().callEvent(new FakeplayerConnectedEvent(this.player));
     this.applyConfiguredPing();

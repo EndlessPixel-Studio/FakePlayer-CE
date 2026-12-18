@@ -1,3 +1,7 @@
+/*
+ * Modified by yigemingzii, August 2026
+ * - Exposed the fake channel for PacketEvents compatibility
+ */
 package io.github.hello09x.fakeplayer.v26_2.network;
 
 import io.github.hello09x.fakeplayer.core.Main;
@@ -16,13 +20,20 @@ import org.jetbrains.annotations.Nullable;
 
 public class FakeConnection extends Connection {
 
+  private final FakeChannel fakeChannel;
+
   private final FakeplayerManager manager = Main.getInjector().getInstance(FakeplayerManager.class);
 
   public FakeConnection(@NotNull InetAddress address) {
     super(PacketFlow.SERVERBOUND);
-    this.channel = new FakeChannel(null, address);
+    this.fakeChannel = new FakeChannel(null, address);
+    this.channel = this.fakeChannel;
     this.address = this.channel.remoteAddress();
     Connection.configureSerialization(this.channel.pipeline(), PacketFlow.SERVERBOUND, false, null);
+  }
+
+  public @NotNull FakeChannel getChannel() {
+    return this.fakeChannel;
   }
 
   @Override

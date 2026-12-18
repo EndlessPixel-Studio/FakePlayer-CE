@@ -93,3 +93,7 @@
 
 ## CatSeed/CatSeedLogin
 - [CatSeed/CatSeedLogin Issue #39](https://github.com/CatSeed/CatSeedLogin/issues/39)
+
+## yigemingzii/minecraft-fakeplayer-next
+- [yigemingzii/minecraft-fakeplayer-next PR #6](https://github.com/yigemingzii/minecraft-fakeplayer-next/pull/6) — 假人背包控制 GUI，移植时按 CE 命令/权限/消息规范改造
+- [yigemingzii/minecraft-fakeplayer-next PR #8](https://github.com/yigemingzii/minecraft-fakeplayer-next/pull/8) — PacketEvents 创建期踢出兼容，反射逻辑保留，26.x Channel 暴露按 CE 版本模块实现

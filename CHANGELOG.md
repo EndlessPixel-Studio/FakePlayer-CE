@@ -22,7 +22,10 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **Fixed packet-only lookup and reload edge cases ([#225](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/225)).** Negative `fakeplayer_list_<index>` placeholders now return empty; HTTP reload rebuilds TAB teams; packet fake player names are matched case-insensitively.
 - **Kept packet-only TAB teams and `/info` counts consistent ([#226](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/226)).** `/fp reload` restores packet-only teams with prefixes/suffixes, and HTTP `/info` counts all fake players like `/list` and `FakeplayerApi#size`.
 - **Moved skin, snapshot and `/status` work off hot paths ([#227](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/227)).** Paper skin completion uses a dedicated pool, restore snapshots write asynchronously with merged writes, and full `/status` reuses a 1-second snapshot cache.
+- **Added a fake player control GUI.** `/fp gui` and bare `/fp` open a paginated inventory menu for selecting fake players and common operations (adapted from [next PR #6](https://github.com/yigemingzii/minecraft-fakeplayer-next/pull/6), thanks yigemingzii).
+- **Protected fake players from PacketEvents spawn kicks.** Fake channels are registered during login and cleaned up on release, and spawn-time kicks are handled at `HIGHEST` priority (adapted from [next PR #8](https://github.com/yigemingzii/minecraft-fakeplayer-next/pull/8), thanks yigemingzii).
 - **Added an entity tick budget and asynchronous name lookup on spawn.** `entity-tick-per-tick-limit` (default 0 = unlimited) shards fake players by spawn order so at most that many run a full `ServerPlayer#doTick` per tick; name-to-UUID resolution on spawn now runs on a dedicated thread with a bound-name cache, keeping JDBC and usercache queries off the main thread. `config.yml` reaches version 49.
+- **Added optional AI chat history persistence ([#232](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/232)).** `history-persist` saves recent turns per fake player in the background, restores them on first use, clears them on removal, and bumps `ai-chat.yml` to version 2.
 
 ### 中文
 - **新增可配置的 GOTO 脱困行为与更细的权限。** `goto.unstuck.teleport`、`goto.unstuck.dig`、`goto.unreachable.dig` 分别控制卡住传送、卡住挖掘与目标无落点挖掘；`/fp gotostop` 与各脱困模式现在都有独立权限。
@@ -34,7 +37,10 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **修复负索引占位符、HTTP 重载队伍与 packet 假人重名校验（[#225](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/225)）。** PlaceholderAPI `fakeplayer_list_<index>` 负索引时返回空，不再抛出 `IndexOutOfBoundsException`；`POST /reload` 会像 `/fp reload` 一样重建 TAB 队伍；packet 假人的查找与重名校验改为不区分大小写，与 Bukkit 及实体假人一致。
 - **TAB 队伍重建恢复 packet 假人，`/info` 计入 packet 假人（[#226](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/226)）。** `/fp reload` 不再让纯 packet 假人丢失队伍与前后缀；HTTP `/info` 的假人数量与 `/list`、PlaceholderAPI、`FakeplayerApi#size` 口径一致。
 - **皮肤补全、恢复快照写盘与 `/status` 采集移出热路径（[#227](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/227)）。** Paper 皮肤补全改用独立线程池，不再占用 `commonPool`；恢复快照改为后台异步合并写盘；不带 `name` 的 `/status` 复用 1 秒快照缓存，不再每次请求逐个读取全部假人。
+- **新增假人控制界面。** `/fp gui` 与裸 `/fp` 打开分页背包界面，可快速选择假人并执行常用操作（移植自 [next PR #6](https://github.com/yigemingzii/minecraft-fakeplayer-next/pull/6)，感谢 yigemingzii）。
+- **避免 PacketEvents 在创建期踢出假人。** 登录阶段注册虚拟 Channel 并在清理时注销，同时以 `HIGHEST` 优先级保护生成期踢人（移植自 [next PR #8](https://github.com/yigemingzii/minecraft-fakeplayer-next/pull/8)，感谢 yigemingzii）。
 - **新增假人实体运算预算与生成时异步名称解析。** `entity-tick-per-tick-limit`（默认 0 不限制）按创建顺序分片，限制每 tick 执行完整 `ServerPlayer#doTick` 的假人数；生成假人时的名称→UUID 解析改到专用线程并缓存已绑定名称，JDBC 与 usercache 查询不再占用主线程。`config.yml` 版本升至 49。
+- **新增可选的 AI 对话历史持久化（[#232](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/232)）。** `history-persist` 开启后异步保存每个假人的最近对话到 `aichat-histories.json`，首次对话时恢复、移除假人时清理；`ai-chat.yml` 升至版本 2。
 
 ## fp.build25 - 2026-12-13
 

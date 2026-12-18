@@ -1,3 +1,7 @@
+/*
+ * Modified by yigemingzii, August 2026
+ * - Exposed the fake channel for PacketEvents compatibility
+ */
 package io.github.hello09x.fakeplayer.v26_4.spi;
 
 import io.github.hello09x.fakeplayer.api.spi.NMSNetwork;
@@ -24,6 +28,11 @@ public class NMSNetworkImpl implements NMSNetwork {
   }
 
   @NotNull
+  @Override
+  public @NotNull Object getChannel() {
+    return this.connection.getChannel();
+  }
+
   @Override
   public NMSServerGamePacketListener placeNewPlayer(
       @NotNull Server server, @NotNull Player player) {

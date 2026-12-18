@@ -1,3 +1,7 @@
+/*
+ * Modified by yigemingzii, August 2026
+ * - Opened the fake player inventory GUI from root and gui commands
+ */
 package io.github.hello09x.fakeplayer.core.command;
 
 import static io.github.hello09x.devtools.command.Commands.*;
@@ -19,6 +23,7 @@ import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.command.impl.*;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.constant.Direction;
+import io.github.hello09x.fakeplayer.core.gui.FakeplayerGui;
 import io.github.hello09x.fakeplayer.core.i18n.LangUtils;
 import io.github.hello09x.fakeplayer.core.repository.model.Feature;
 import java.util.List;
@@ -34,6 +39,7 @@ public class CommandRegistry {
   @Inject private DistanceCommand distanceCommand;
   @Inject private ExpmeCommand expmeCommand;
   @Inject private GotoCommand gotoCommand;
+  @Inject private FakeplayerGui fakeplayerGui;
   @Inject private HoldCommand holdCommand;
   @Inject private InvseeCommand invseeCommand;
 
@@ -93,6 +99,10 @@ public class CommandRegistry {
             .withUsage("type fp ? for more information", "hello09x [汤姆]")
             .withPermission(Permission.spawn)
             .withSubcommands(
+                command("gui")
+                    .withPermission(Permission.gui)
+                    .withShortDescription("fakeplayer.command.gui.description")
+                    .executesPlayer(fakeplayerGui::openCommand),
                 command("select")
                     .withPermission(Permission.select)
                     .withShortDescription("fakeplayer.command.select.description")
@@ -716,7 +726,8 @@ public class CommandRegistry {
                     .withSubcommands(
                         command("send-plugin-message")
                             .withArguments(player("player"), text("channel"), text("message"))
-                            .executes(debugCommand::sendPluginMessage)));
+                            .executes(debugCommand::sendPluginMessage)))
+            .executesPlayer(fakeplayerGui::openCommand);
 
     root.withHelp(
         helpLocalizer.translate("fakeplayer.command.fp.short-description"),
