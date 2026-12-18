@@ -4,6 +4,8 @@ import com.destroystokyo.paper.profile.PlayerProfile;
 import java.time.Duration;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import org.bukkit.Bukkit;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
@@ -13,6 +15,19 @@ import org.jetbrains.annotations.Nullable;
 
 /** Paper 及其上游分支的皮肤实现: 直接使用 PaperAPI 的 PlayerProfile 便捷方法。 */
 public final class PaperSkinCompat implements SkinCompat {
+
+  /**
+   * 皮肤补全专用线程池: profile.complete() 是阻塞网络调用, 不能占用 ForkJoinPool.commonPool (生成与 HTTP 的阻塞辅助也在用同一个池),
+   * 固定线程数同时限制对 Mojang 的并发请求。
+   */
+  private static final ExecutorService COMPLETE_EXECUTOR =
+      Executors.newFixedThreadPool(
+          2,
+          runnable -> {
+            var thread = new Thread(runnable, "fakeplayer-skin-complete");
+            thread.setDaemon(true);
+            return thread;
+          });
 
   private final com.google.common.cache.Cache<UUID, PlayerProfile> profileCache =
       com.google.common.cache.CacheBuilder.newBuilder()
@@ -31,7 +46,8 @@ public final class PaperSkinCompat implements SkinCompat {
   @Override
   public @NotNull CompletableFuture<Boolean> completeAsync(@NotNull OfflinePlayer player) {
     var profile = player.getPlayerProfile();
-    return CompletableFuture.supplyAsync(() -> profile.complete()) // Paper: 同步阻塞拉取 Mojang 档案
+    return CompletableFuture.supplyAsync(
+            () -> profile.complete(), COMPLETE_EXECUTOR) // Paper: 同步阻塞拉取 Mojang 档案
         .thenApply(
             success -> {
               if (success && profile.hasTextures()) {
