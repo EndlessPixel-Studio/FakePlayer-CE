@@ -94,6 +94,15 @@ public class FakeplayerConfig extends PluginConfig {
   /** 每 tick 假人动作执行次数上限, 0 或负数表示不限制 */
   private int actionPerTickLimit;
 
+  /** GOTO 卡住时是否允许传送靠近目标 */
+  private boolean gotoUnstuckTeleport;
+
+  /** GOTO 卡住时是否允许挖掉正前方阻挡方块 */
+  private boolean gotoUnstuckDig;
+
+  /** GOTO 目标附近没有落脚点时是否允许挖掘出落脚点 */
+  private boolean gotoUnreachableDig;
+
   /** 是否通过 Vault 对假人创建者计费 */
   private boolean economyEnabled;
 
@@ -114,6 +123,12 @@ public class FakeplayerConfig extends PluginConfig {
 
   /** AI 聊天每 1000 completion tokens 的费用 */
   private double economyAichatCompletionPer1k;
+
+  /** packet-only 假人的服务器总数上限 */
+  private int packetOnlyMax;
+
+  /** packet-only 假人在 Tab 中显示的延迟 */
+  private int packetOnlyLatency;
 
   /** 创建前执行命令 */
   private List<String> preSpawnCommands;
@@ -210,6 +225,21 @@ public class FakeplayerConfig extends PluginConfig {
 
   /** 延迟波动任务的执行间隔 (tick) */
   private int customPingDynamicInterval;
+
+  /** 每次延迟波动的最大步长 */
+  private int customPingDynamicStep;
+
+  /** 延迟波动时是否立即广播给客户端 */
+  private boolean customPingDynamicBroadcast;
+
+  /** 是否按 LuckPerms 分组排列假人的 TAB 条目 */
+  private boolean tabSortEnabled;
+
+  /** 无法从 LuckPerms 读取分组时使用的默认组 */
+  private String tabSortDefaultGroup;
+
+  /** 是否把 LuckPerms 组前缀 / 后缀显示在 TAB 中 */
+  private boolean tabSortShowGroupPrefix;
 
   /** 默认假人存活时间 */
   @Nullable private Duration lifespan;
@@ -460,6 +490,9 @@ public class FakeplayerConfig extends PluginConfig {
         file.getDouble("tps-adaptive.threshold", legacyTps > 0 ? legacyTps : 17.0D);
     this.tpsAdaptiveMinCount = Math.max(0, file.getInt("tps-adaptive.min-count", 1));
     this.actionPerTickLimit = maxIfZero(file.getInt("action-per-tick-limit", 200));
+    this.gotoUnstuckTeleport = file.getBoolean("goto.unstuck.teleport", true);
+    this.gotoUnstuckDig = file.getBoolean("goto.unstuck.dig", false);
+    this.gotoUnreachableDig = file.getBoolean("goto.unreachable.dig", false);
     this.economyEnabled = file.getBoolean("economy.enabled", false);
     this.economyOpExempt = file.getBoolean("economy.op-exempt", true);
     this.economySpawnCost = Math.max(0, file.getDouble("economy.cost.spawn", 0));
@@ -469,6 +502,8 @@ public class FakeplayerConfig extends PluginConfig {
         Math.max(0, file.getDouble("economy.cost.aichat.prompt-per-1k", 0));
     this.economyAichatCompletionPer1k =
         Math.max(0, file.getDouble("economy.cost.aichat.completion-per-1k", 0));
+    this.packetOnlyMax = Math.max(0, file.getInt("packet-only.max", 100));
+    this.packetOnlyLatency = Math.max(0, Math.min(1000, file.getInt("packet-only.latency", 20)));
     this.selfCommands = file.getStringList("self-commands");
     this.preSpawnCommands = file.getStringList("pre-spawn-commands");
     this.postSpawnCommands = file.getStringList("post-spawn-commands");
@@ -576,6 +611,11 @@ public class FakeplayerConfig extends PluginConfig {
     this.customPing = parseCustomPing(file.getString("custom-ping"));
     this.customPingDynamic = file.getBoolean("custom-ping-dynamic", false);
     this.customPingDynamicInterval = Math.max(20, file.getInt("custom-ping-dynamic-interval", 200));
+    this.customPingDynamicStep = Math.max(1, file.getInt("custom-ping-dynamic-step", 2));
+    this.customPingDynamicBroadcast = file.getBoolean("custom-ping-dynamic-broadcast", true);
+    this.tabSortEnabled = file.getBoolean("tab-sort.enabled", false);
+    this.tabSortDefaultGroup = file.getString("tab-sort.default-group", "default");
+    this.tabSortShowGroupPrefix = file.getBoolean("tab-sort.show-group-prefix", true);
     var nameStyles = nameStyles(file);
     this.nameStyleColor = this.getNameStyleColor(nameStyles);
     this.nameStyleDecorations = this.getNameStyleDecorations(nameStyles);

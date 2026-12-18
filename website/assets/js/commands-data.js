@@ -39,6 +39,26 @@
   },
   {
     "group": "生成与移除",
+    "slug": "packet",
+    "name": "管理纯 packet 假人",
+    "desc": "管理只存在于 Tab / 聊天层的假人",
+    "perm": "fakeplayer.command.packet",
+    "usage": "/fp packet <spawn|list|kick|say> [参数]",
+    "args": [],
+    "subs": [
+      ["spawn <名称>", "生成一个纯 packet 假人"],
+      ["list", "列出全部纯 packet 假人"],
+      ["kick <名称>", "移除一个纯 packet 假人"],
+      ["say <名称> <消息>", "让纯 packet 假人发言"]
+    ],
+    "tips": [
+      "命令直接可用，受权限与 packet-only.max 上限控制。",
+      "纯 packet 假人不生成实体、不加载区块，也不支持动作、背包与 Java API 的 Player 查询。"
+    ],
+    "example": "/fp packet spawn Bot_1"
+  },
+  {
+    "group": "生成与移除",
     "slug": "spawnjson",
     "name": "用 JSON 指定高级选项创建假人",
     "desc": "用 JSON 指定高级选项创建假人",
@@ -596,15 +616,15 @@
       ]
     ],
     "subs": [],
-    "tips": [],
+    "tips": ["卡住传送、卡住挖掘、无落点挖掘分别受 fakeplayer.command.goto.teleport / .dig / .unreachable-dig 权限和 config.yml 的 goto.* 开关控制。"],
     "example": "/fp goto 0 64 0 world builder"
   },
   {
     "group": "移动与朝向",
     "slug": "gotostop",
-    "name": "gotostop 命令",
-    "desc": "gotostop 命令",
-    "perm": "—",
+    "name": "停止 GOTO 寻路",
+    "desc": "停止假人正在进行的 GOTO 寻路，不影响其它动作",
+    "perm": "fakeplayer.command.goto.stop",
     "usage": "/fp gotostop [假人]",
     "args": [
       [
@@ -714,6 +734,61 @@
   },
   {
     "group": "移动与朝向",
+    "slug": "follow",
+    "name": "持续跟随玩家",
+    "desc": "让假人持续跟随目标玩家",
+    "perm": "fakeplayer.command.follow",
+    "usage": "/fp follow <玩家> [假人]",
+    "args": [
+      ["玩家", "是", "目标在线玩家"],
+      ["假人", "否", "目标假人"]
+    ],
+    "subs": [],
+    "tips": [
+      "到位后保持待机，目标移动后继续跟随。",
+      "目标离线或死亡时自动停止；跨世界或超过 48 格会传送追赶。",
+      "可用 /fp followstop [假人] 或 /fp stop 停止。"
+    ],
+    "example": "/fp follow Steve builder"
+  },
+  {
+    "group": "移动与朝向",
+    "slug": "followstop",
+    "name": "停止跟随玩家",
+    "desc": "停止假人的跟随动作",
+    "perm": "fakeplayer.command.follow",
+    "usage": "/fp followstop [假人]",
+    "args": [["假人", "否", "目标假人"]],
+    "subs": [],
+    "tips": ["等价于停止 follow 动作。"],
+    "example": "/fp followstop builder"
+  },
+  {
+    "group": "移动与朝向",
+    "slug": "mount",
+    "name": "骑上附近的载具",
+    "desc": "等价于 /fp ride vehicle",
+    "perm": "fakeplayer.command.ride",
+    "usage": "/fp mount [假人]",
+    "args": [["假人", "否", "目标假人"]],
+    "subs": [],
+    "tips": ["选择附近 4.5 格内的矿车、船或马。"],
+    "example": "/fp mount builder"
+  },
+  {
+    "group": "移动与朝向",
+    "slug": "dismount",
+    "name": "下车",
+    "desc": "等价于 /fp ride stop",
+    "perm": "fakeplayer.command.ride",
+    "usage": "/fp dismount [假人]",
+    "args": [["假人", "否", "目标假人"]],
+    "subs": [],
+    "tips": [],
+    "example": "/fp dismount builder"
+  },
+  {
+    "group": "移动与朝向",
     "slug": "ride",
     "name": "骑乘",
     "desc": "骑乘",
@@ -780,7 +855,7 @@
       ]
     ],
     "subs": [],
-    "tips": [],
+    "tips": ["手动设置会锁定该假人的显示延迟，后续动态波动不再覆盖。"],
     "example": "/fp setping 50 builder"
   },
   {

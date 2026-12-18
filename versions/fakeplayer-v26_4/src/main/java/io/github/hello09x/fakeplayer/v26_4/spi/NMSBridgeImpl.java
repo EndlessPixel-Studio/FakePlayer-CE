@@ -13,7 +13,7 @@ import org.jetbrains.annotations.NotNull;
 
 public class NMSBridgeImpl implements NMSBridge {
 
-  private static final Set<String> SUPPORTS = Set.of("26.4");
+  private static final Set<String> SUPPORTS = Set.of("26.4", "26.4.1");
 
   @Override
   public boolean isSupported() {

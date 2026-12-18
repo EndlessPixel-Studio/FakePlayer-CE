@@ -14,6 +14,7 @@ import io.github.hello09x.fakeplayer.core.manager.action.ActionRegistryImpl;
 import io.github.hello09x.fakeplayer.core.manager.invsee.InvseeManager;
 import io.github.hello09x.fakeplayer.core.manager.invsee.OpenInvInvseeManagerImpl;
 import io.github.hello09x.fakeplayer.core.manager.invsee.SimpleInvseeManagerImpl;
+import io.github.hello09x.fakeplayer.core.packet.PacketFakeplayerManager;
 import io.github.hello09x.fakeplayer.core.placeholder.FakeplayerPlaceholderExpansion;
 import io.github.hello09x.fakeplayer.core.placeholder.FakeplayerPlaceholderExpansionImpl;
 import io.github.hello09x.fakeplayer.core.util.ClassUtils;
@@ -86,12 +87,13 @@ public class FakeplayerModule extends AbstractModule {
       FakeplayerManager fakeplayerManager,
       ActionManager actionManager,
       ActionRegistry actionRegistry,
-      PluginTranslator translator) {
+      PluginTranslator translator,
+      PacketFakeplayerManager packetFakeplayerManager) {
     if (!Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")
         || !ClassUtils.isClassExists("me.clip.placeholderapi.expansion.PlaceholderExpansion")) {
       return null;
     }
     return new FakeplayerPlaceholderExpansionImpl(
-        fakeplayerManager, actionManager, actionRegistry, translator);
+        fakeplayerManager, actionManager, actionRegistry, translator, packetFakeplayerManager);
   }
 }

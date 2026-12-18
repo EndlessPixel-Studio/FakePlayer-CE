@@ -27,7 +27,7 @@ public class FakeplayerPingSetter {
   /**
    * (重新)启动延迟波动任务, 未开启 {@code custom-ping-dynamic} 时不执行任何任务
    *
-   * <p>波动只修改内存中的数值、不额外发包, 因此放在全局调度器上执行即可
+   * <p>波动放在全局调度器上执行；是否立即广播由 {@code custom-ping-dynamic-broadcast} 控制。
    */
   public void restart() {
     this.stop();

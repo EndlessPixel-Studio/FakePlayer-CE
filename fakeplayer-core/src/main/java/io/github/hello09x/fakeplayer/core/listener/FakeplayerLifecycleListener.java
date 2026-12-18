@@ -11,6 +11,7 @@ import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.compat.login.LoginCompatManager;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
+import io.github.hello09x.fakeplayer.core.manager.FakeplayerTabTeamManager;
 import io.github.hello09x.fakeplayer.core.repository.FakeplayerAuthRepository;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import java.util.ArrayList;
@@ -39,6 +40,7 @@ public class FakeplayerLifecycleListener implements Listener {
   private final FakeplayerConfig config;
   private final FakeplayerAuthRepository authRepository;
   private final LoginCompatManager loginCompatManager;
+  private final FakeplayerTabTeamManager tabTeamManager;
 
   // K:假人UUID V:创建者名称; Optional.empty 表示创建者已被先行清理, 但仍需 cleanup
   private final Map<UUID, Optional<String>> pendingFakeQuits = new ConcurrentHashMap<>();
@@ -48,11 +50,13 @@ public class FakeplayerLifecycleListener implements Listener {
       FakeplayerManager manager,
       FakeplayerConfig config,
       FakeplayerAuthRepository authRepository,
-      LoginCompatManager loginCompatManager) {
+      LoginCompatManager loginCompatManager,
+      FakeplayerTabTeamManager tabTeamManager) {
     this.manager = manager;
     this.config = config;
     this.authRepository = authRepository;
     this.loginCompatManager = loginCompatManager;
+    this.tabTeamManager = tabTeamManager;
   }
 
   @EventHandler(ignoreCancelled = true, priority = EventPriority.LOWEST)
@@ -84,6 +88,7 @@ public class FakeplayerLifecycleListener implements Listener {
             manager.dispatchCommands(player, config.getAfterSpawnCommands());
             manager.issueCommands(player, config.getSelfCommands());
             this.autoLogin(player);
+            tabTeamManager.assign(player);
           }
         });
   }
@@ -128,6 +133,7 @@ public class FakeplayerLifecycleListener implements Listener {
                           config.getAfterQuitCommands()));
             }
           } finally {
+            tabTeamManager.unassign(player);
             loginCompatManager.cleanup(player);
             Bukkit.getPluginManager().callEvent(new FakeplayerQuitedEvent(player));
           }

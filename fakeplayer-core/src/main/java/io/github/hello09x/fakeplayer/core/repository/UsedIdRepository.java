@@ -20,7 +20,6 @@ import org.jetbrains.annotations.NotNull;
 @Singleton
 public class UsedIdRepository {
 
-  public static final UsedIdRepository instance = new UsedIdRepository();
   private static final Logger log = Main.getInstance().getLogger();
 
   private final Set<UUID> UUIDS = new HashSet<>();
