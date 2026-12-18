@@ -3,6 +3,7 @@ package io.github.hello09x.fakeplayer.core.util;
 import java.util.ArrayList;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.entity.Player;
@@ -54,7 +55,8 @@ public final class GotoEscapeUtils {
   }
 
   private static boolean breakBlock(@NotNull Player fake, @NotNull Block block) {
-    if (!block.isBreakable()) {
+    var type = block.getType();
+    if (type.isAir() || type == Material.BEDROCK || type == Material.BARRIER) {
       return false;
     }
     var event = new BlockBreakEvent(block, fake);
