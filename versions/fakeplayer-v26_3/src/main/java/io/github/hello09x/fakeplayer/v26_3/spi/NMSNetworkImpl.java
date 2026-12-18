@@ -27,12 +27,12 @@ public class NMSNetworkImpl implements NMSNetwork {
     this.connection = new FakeConnection(address);
   }
 
-  @NotNull
   @Override
   public @NotNull Object getChannel() {
     return this.connection.getChannel();
   }
 
+  @NotNull
   @Override
   public NMSServerGamePacketListener placeNewPlayer(
       @NotNull Server server, @NotNull Player player) {

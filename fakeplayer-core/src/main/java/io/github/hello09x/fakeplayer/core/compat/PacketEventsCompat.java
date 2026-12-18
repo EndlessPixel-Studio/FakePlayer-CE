@@ -47,7 +47,14 @@ public final class PacketEventsCompat {
     if (channel == null) {
       return;
     }
+    try {
+      registerFakeChannelInternal(uuid, channel);
+    } catch (RuntimeException | LinkageError e) {
+      // 兼容层必须 best-effort: 反射探测失败不能阻断假人生成
+    }
+  }
 
+  private static void registerFakeChannelInternal(@NotNull UUID uuid, @NotNull Object channel) {
     var discovery = discoverProtocolManagers();
     if (discovery.targets().isEmpty()) {
       if (discovery.packetEventsDetected()) {
@@ -95,12 +102,16 @@ public final class PacketEventsCompat {
   }
 
   public static void unregisterFakeChannel(@NotNull UUID uuid) {
-    for (var target : discoverProtocolManagers().targets()) {
-      try {
-        invoke(target.protocolManager(), "removeChannelById", new Class<?>[] {UUID.class}, uuid);
-      } catch (ReflectiveOperationException | LinkageError e) {
-        warning("PacketEvents fake-channel cleanup failed: " + causeOf(e));
+    try {
+      for (var target : discoverProtocolManagers().targets()) {
+        try {
+          invoke(target.protocolManager(), "removeChannelById", new Class<?>[] {UUID.class}, uuid);
+        } catch (ReflectiveOperationException | LinkageError e) {
+          warning("PacketEvents fake-channel cleanup failed: " + causeOf(e));
+        }
       }
+    } catch (RuntimeException | LinkageError e) {
+      // 兼容层必须 best-effort: 探测失败不能阻断假人生成/清理流程
     }
   }
 
