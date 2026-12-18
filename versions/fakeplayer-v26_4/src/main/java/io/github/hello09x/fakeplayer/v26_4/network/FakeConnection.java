@@ -5,7 +5,6 @@ import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
 import io.github.hello09x.fakeplayer.core.network.FakeChannel;
 import io.netty.channel.ChannelFutureListener;
 import java.net.InetAddress;
-import java.util.logging.Logger;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.PacketFlow;
@@ -17,7 +16,6 @@ import org.jetbrains.annotations.Nullable;
 
 public class FakeConnection extends Connection {
 
-  private static final Logger log = Main.getInstance().getLogger();
   private final FakeplayerManager manager = Main.getInjector().getInstance(FakeplayerManager.class);
 
   public FakeConnection(@NotNull InetAddress address) {
