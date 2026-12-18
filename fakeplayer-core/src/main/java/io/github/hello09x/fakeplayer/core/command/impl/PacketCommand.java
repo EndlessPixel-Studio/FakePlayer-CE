@@ -28,7 +28,6 @@ public class PacketCommand {
       var result = manager.spawn(sender, name);
       switch (result) {
         case OK -> LangUtils.send(sender, translatable("fakeplayer.packet.spawned"));
-        case DISABLED -> LangUtils.send(sender, translatable("fakeplayer.packet.disabled"));
         case UNSUPPORTED -> LangUtils.send(sender, translatable("fakeplayer.packet.unsupported"));
         case INVALID_NAME ->
             LangUtils.send(sender, translatable("fakeplayer.packet.invalid-name"));

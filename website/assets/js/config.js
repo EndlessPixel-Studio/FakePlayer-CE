@@ -90,7 +90,6 @@
       add('更新 / Updates', 'update-download', false, 'bool', '发现新版本时是否把更新包下载到 plugins/update。', '只有 Paper 系核心会自动替换，CraftBukkit / Spigot 需手动移动。');
       add('更新 / Updates', 'update-download-timeout-seconds', 60, 'int', '更新包下载超时，单位秒。');
       add('更新 / Updates', 'update-ignore-ssl-errors', false, 'bool', '检查或下载更新时跳过 HTTPS 证书校验。', '只在证书链损坏的内网镜像或代理场景开启；开启后无法防御中间人攻击。');
-      add('纯 packet 假人 / Packet-only fake players', 'packet-only.enabled', false, 'bool', '是否启用 /fp packet 命令组。', '假人只存在于 Tab / 聊天层，不生成实体、不加载区块。');
       add('纯 packet 假人 / Packet-only fake players', 'packet-only.max', 100, 'int', '服务器允许的 packet-only 假人总数。', '0 表示不限制。');
       add('纯 packet 假人 / Packet-only fake players', 'packet-only.latency', 20, 'int', 'packet-only 假人在 Tab 列表中显示的延迟。', '仅显示值，不代表真实网络连接。');
 

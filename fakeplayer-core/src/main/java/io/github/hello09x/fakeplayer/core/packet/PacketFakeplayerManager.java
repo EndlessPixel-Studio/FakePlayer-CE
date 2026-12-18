@@ -24,7 +24,6 @@ public class PacketFakeplayerManager {
 
   public enum SpawnResult {
     OK,
-    DISABLED,
     UNSUPPORTED,
     INVALID_NAME,
     EXISTS,
@@ -51,9 +50,6 @@ public class PacketFakeplayerManager {
   }
 
   public @NotNull SpawnResult spawn(@NotNull CommandSender sender, @NotNull String name) {
-    if (!config.isPacketOnlyEnabled()) {
-      return SpawnResult.DISABLED;
-    }
     if (!packets.isSupported()) {
       return SpawnResult.UNSUPPORTED;
     }
@@ -129,9 +125,7 @@ public class PacketFakeplayerManager {
   }
 
   public void reload() {
-    if (!config.isPacketOnlyEnabled() && !byName.isEmpty()) {
-      clear();
-    }
+    // 命令直接可用, 重载时不需要清理已有条目
   }
 
   public void clear() {

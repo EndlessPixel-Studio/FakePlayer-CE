@@ -52,7 +52,7 @@
       ["say <名称> <消息>", "让纯 packet 假人发言"]
     ],
     "tips": [
-      "需要先在 config.yml 开启 packet-only.enabled。",
+      "命令直接可用，受权限与 packet-only.max 上限控制。",
       "纯 packet 假人不生成实体、不加载区块，也不支持动作、背包与 Java API 的 Player 查询。"
     ],
     "example": "/fp packet spawn Bot_1"
