@@ -28,6 +28,16 @@ import org.bukkit.entity.Player;
 /** 玩家生命周期与批量类 HTTP handler。 */
 final class HttpPlayerHandler extends HttpSupport {
 
+  /** 全量 /status 的快照缓存时长 (毫秒) */
+  private static final long STATUS_SNAPSHOT_TTL_MS = 1000L;
+
+  private final Object statusLock = new Object();
+
+  /** 最近一次全量 /status 的快照 */
+  private volatile StatusSnapshot statusSnapshot;
+
+  private record StatusSnapshot(long at, int count, String body) {}
+
   HttpPlayerHandler(
       FakeplayerManager manager,
       FakeplayerConfig config,
@@ -159,23 +169,19 @@ final class HttpPlayerHandler extends HttpSupport {
     }
     var name = query(ex, "name");
     try {
+      if (name == null || name.isBlank()) {
+        var snapshot = this.getFullStatus();
+        logCall(ex, 200, "success", snapshot.count() + " fake player(s)");
+        send(ex, 200, "application/json", snapshot.body());
+        return;
+      }
       var list =
           callSync(
               () -> {
-                List<Player> players;
-                if (name == null || name.isBlank()) {
-                  players = manager.getAll();
-                } else {
-                  var fake = manager.get(name);
-                  players = fake == null ? List.of() : List.of(fake);
-                }
-                var statuses = new ArrayList<Map<String, Object>>(players.size());
-                for (var fake : players) {
-                  statuses.add(statusOf(fake));
-                }
-                return statuses;
+                var fake = manager.get(name);
+                return fake == null ? List.<Map<String, Object>>of() : List.of(statusOf(fake));
               });
-      if (name != null && !name.isBlank() && list.isEmpty()) {
+      if (list.isEmpty()) {
         sendJson(ex, 400, "failure", "The dummy does not exist.");
         return;
       }
@@ -183,6 +189,39 @@ final class HttpPlayerHandler extends HttpSupport {
       send(ex, 200, "application/json", "{\"fakeplayer\":" + toJson(list) + "}");
     } catch (Exception e) {
       sendJson(ex, 500, "failure", rootMsg(e));
+    }
+  }
+
+  /**
+   * 不带 name 的全量 /status。
+   *
+   * <p>主线程需要逐个假人读取约 30 个状态字段, 监控高频轮询会把开销放大; 短时复用同一份快照, 并发请求也只触发一次采集。
+   */
+  private StatusSnapshot getFullStatus() throws Exception {
+    var snapshot = this.statusSnapshot;
+    if (snapshot != null && System.currentTimeMillis() - snapshot.at() < STATUS_SNAPSHOT_TTL_MS) {
+      return snapshot;
+    }
+    synchronized (this.statusLock) {
+      snapshot = this.statusSnapshot;
+      if (snapshot != null && System.currentTimeMillis() - snapshot.at() < STATUS_SNAPSHOT_TTL_MS) {
+        return snapshot;
+      }
+      var list =
+          callSync(
+              () -> {
+                var players = manager.getAll();
+                var statuses = new ArrayList<Map<String, Object>>(players.size());
+                for (var fake : players) {
+                  statuses.add(statusOf(fake));
+                }
+                return statuses;
+              });
+      snapshot =
+          new StatusSnapshot(
+              System.currentTimeMillis(), list.size(), "{\"fakeplayer\":" + toJson(list) + "}");
+      this.statusSnapshot = snapshot;
+      return snapshot;
     }
   }
 
