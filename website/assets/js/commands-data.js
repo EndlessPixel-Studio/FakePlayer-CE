@@ -734,6 +734,61 @@
   },
   {
     "group": "移动与朝向",
+    "slug": "follow",
+    "name": "持续跟随玩家",
+    "desc": "让假人持续跟随目标玩家",
+    "perm": "fakeplayer.command.follow",
+    "usage": "/fp follow <玩家> [假人]",
+    "args": [
+      ["玩家", "是", "目标在线玩家"],
+      ["假人", "否", "目标假人"]
+    ],
+    "subs": [],
+    "tips": [
+      "到位后保持待机，目标移动后继续跟随。",
+      "目标离线或死亡时自动停止；跨世界或超过 48 格会传送追赶。",
+      "可用 /fp followstop [假人] 或 /fp stop 停止。"
+    ],
+    "example": "/fp follow Steve builder"
+  },
+  {
+    "group": "移动与朝向",
+    "slug": "followstop",
+    "name": "停止跟随玩家",
+    "desc": "停止假人的跟随动作",
+    "perm": "fakeplayer.command.follow",
+    "usage": "/fp followstop [假人]",
+    "args": [["假人", "否", "目标假人"]],
+    "subs": [],
+    "tips": ["等价于停止 follow 动作。"],
+    "example": "/fp followstop builder"
+  },
+  {
+    "group": "移动与朝向",
+    "slug": "mount",
+    "name": "骑上附近的载具",
+    "desc": "等价于 /fp ride vehicle",
+    "perm": "fakeplayer.command.ride",
+    "usage": "/fp mount [假人]",
+    "args": [["假人", "否", "目标假人"]],
+    "subs": [],
+    "tips": ["选择附近 4.5 格内的矿车、船或马。"],
+    "example": "/fp mount builder"
+  },
+  {
+    "group": "移动与朝向",
+    "slug": "dismount",
+    "name": "下车",
+    "desc": "等价于 /fp ride stop",
+    "perm": "fakeplayer.command.ride",
+    "usage": "/fp dismount [假人]",
+    "args": [["假人", "否", "目标假人"]],
+    "subs": [],
+    "tips": [],
+    "example": "/fp dismount builder"
+  },
+  {
+    "group": "移动与朝向",
     "slug": "ride",
     "name": "骑乘",
     "desc": "骑乘",

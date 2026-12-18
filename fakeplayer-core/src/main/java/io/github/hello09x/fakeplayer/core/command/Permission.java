@@ -57,6 +57,7 @@ public interface Permission {
   String turn = "fakeplayer.command.turn";
   String move = "fakeplayer.command.move";
   String ride = "fakeplayer.command.ride";
+  String follow = "fakeplayer.command.follow";
   String swap = "fakeplayer.command.swap";
   String replenish = "fakeplayer.config.replenish";
   String replenishFromChest = "fakeplayer.config.replenish.chest";

@@ -124,6 +124,8 @@ permissions:
     description: 'Allow player to run /fp goto'
   fakeplayer.command.ride:
     description: 'Allow player to run /fp ride'
+  fakeplayer.command.follow:
+    description: 'Allow player to run /fp follow and /fp followstop'
   fakeplayer.command.swap:
     description: 'Allow player to run /fp swap'
   fakeplayer.command.sleep:
@@ -204,6 +206,7 @@ permissions:
       - fakeplayer.command.move
       - fakeplayer.command.goto
       - fakeplayer.command.ride
+      - fakeplayer.command.follow
       - fakeplayer.command.swap
       - fakeplayer.command.sleep
       - fakeplayer.command.wakeup

@@ -13,11 +13,13 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 ## fp.build26 - (Not published | 未发布)
 
 ### English
+- **Added follow and mount commands.** `/fp follow <player> [fake]` keeps a fake player following a target, while `/fp mount` and `/fp dismount` alias the existing ride vehicle/stop behavior.
 - **Added optional packet-only fake players.** `/fp packet spawn|list|kick|say` manages Tab/chat-only fake players with no server entity or chunk loading; commands are available directly under their permissions and `config.yml` reaches version 46.
 - **Folia command hooks now run on the owning thread.** Commands issued as a fake player are dispatched on that fake player's entity scheduler, while console hooks run on the global scheduler, avoiding cross-region access on Folia.
 - **Support for Minecraft 26.4.1.** The `fakeplayer-v26_4` module now also answers for `26.4.1` and builds against the Paper 26.4.1 dev bundle, so one module serves both 26.4 and 26.4.1.
 
 ### 中文
+- **新增 follow 与 mount 命令。** `/fp follow <玩家> [假人]` 让假人持续跟随目标玩家，`/fp mount` 与 `/fp dismount` 是现有骑乘载具 / 下车行为的别名。
 - **新增可选的纯 packet 假人。** `/fp packet spawn|list|kick|say` 管理只存在于 Tab / 聊天层的假人，不生成实体、不加载区块；命令直接可用并受权限控制，`config.yml` 版本升至 46。
 - **Folia 下的命令钩子现在在所属线程执行。** 以假人身份执行的命令会调度到该假人的实体线程，控制台命令钩子改走全局调度器，避免跨区域访问。
 - **支持 Minecraft 26.4.1。** `fakeplayer-v26_4` 模块现在同时匹配 `26.4.1`，编译目标切换为 Paper 26.4.1 dev bundle，同一个模块同时服务 26.4 与 26.4.1。

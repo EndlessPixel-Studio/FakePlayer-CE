@@ -75,6 +75,8 @@ public class CommandRegistry {
 
   @Inject private PasswordCommand passwordCommand;
 
+  @Inject private FollowCommand followCommand;
+
   @Inject private PacketCommand packetCommand;
 
   @Inject private ChangepasswordCommand changepasswordCommand;
@@ -454,6 +456,32 @@ public class CommandRegistry {
                             .withOptionalArguments(fakeplayer("name"))
                             .executes(moveCommand.move(0, -1)))
                     .executes(moveCommand.move(1, 0)),
+                command("follow")
+                    .withShortDescription("fakeplayer.command.follow.description")
+                    .withPermission(Permission.follow)
+                    .withRequirement(CommandSupports::hasFakeplayer)
+                    .withArguments(text("target"))
+                    .withOptionalArguments(fakeplayer("name"))
+                    .executes(followCommand::start),
+                // follow 带可选参数, 不能再挂子命令 (OptionalArgumentException)
+                command("followstop")
+                    .withShortDescription("fakeplayer.command.followstop.description")
+                    .withPermission(Permission.follow)
+                    .withRequirement(CommandSupports::hasFakeplayer)
+                    .withOptionalArguments(fakeplayer("name"))
+                    .executes(followCommand::stop),
+                command("mount")
+                    .withShortDescription("fakeplayer.command.mount.description")
+                    .withPermission(Permission.ride)
+                    .withRequirement(CommandSupports::hasFakeplayer)
+                    .withOptionalArguments(fakeplayer("name"))
+                    .executes(rideCommand::rideVehicle),
+                command("dismount")
+                    .withShortDescription("fakeplayer.command.dismount.description")
+                    .withPermission(Permission.ride)
+                    .withRequirement(CommandSupports::hasFakeplayer)
+                    .withOptionalArguments(fakeplayer("name"))
+                    .executes(rideCommand::stopRiding),
                 command("ride")
                     .withShortDescription("fakeplayer.command.ride.description")
                     .withPermission(Permission.ride)
