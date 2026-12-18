@@ -24,6 +24,7 @@ import io.github.hello09x.fakeplayer.core.manager.naming.SequenceName;
 import io.github.hello09x.fakeplayer.core.platform.Platforms;
 import io.github.hello09x.fakeplayer.core.util.Attributes;
 import io.github.hello09x.fakeplayer.core.util.InternalAddressGenerator;
+import io.github.hello09x.fakeplayer.core.util.OfflineCreator;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import java.net.InetAddress;
 import java.util.Optional;
@@ -471,6 +472,13 @@ public class Fakeplayer {
   public boolean isCreatedBy(@NotNull CommandSender sender) {
     if (this.creator instanceof Player pc && sender instanceof Player ps) {
       return pc.getUniqueId().equals(ps.getUniqueId());
+    }
+    // 服务器重启恢复 (restore-on-start) 的假人, 创建者以 OfflineCreator 代理记录;
+    // 代理类与真实 Player 的类永不相等, 旧逻辑会把它判给任何人都不是,
+    // 导致非 OP 创建者重启后无法用 /fp use|kill <名称> 操作自己恢复的假人。
+    // 此处改为按名称匹配, 与 FakeplayerList 按创建者名称归组 (getAll) 的语义保持一致。
+    if (this.creator instanceof OfflineCreator oc) {
+      return oc.getName().equals(sender.getName());
     }
     return creator.getClass() == sender.getClass() && creator.getName().equals(sender.getName());
   }
