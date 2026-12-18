@@ -7,6 +7,7 @@ import io.github.endlesspixel.fakeplayer.core.aichat.AiChatManager;
 import io.github.hello09x.devtools.core.translation.PluginTranslator;
 import io.github.hello09x.fakeplayer.api.spi.NMSBridge;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
+import io.github.hello09x.fakeplayer.core.config.HttpApiKey;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerList;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerPingSetter;
@@ -16,6 +17,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -63,11 +65,14 @@ public class HttpAdminService extends HttpSupport {
     void handle(Exchange ex) throws IOException;
   }
 
-  private final Map<String, Endpoint> routes = new LinkedHashMap<>();
+  /** 一个路由: 处理器 + 对应的接口名 (与 http-admin.interface.* 的键一致, 用于 API Key 白名单) */
+  private record Route(@NotNull Endpoint handler, @NotNull String endpointKey) {}
+
+  private final Map<String, Route> routes = new LinkedHashMap<>();
 
   private final Map<String, ClientState> clients = new ConcurrentHashMap<>();
 
-  private String token;
+  private HttpAdminAuth auth = new HttpAdminAuth(null, List.of());
 
   private final HttpPlayerHandler playerHandlers;
   private final HttpActionHandler actionHandlers;
@@ -134,7 +139,19 @@ public class HttpAdminService extends HttpSupport {
       token = UUID.randomUUID().toString().replace("-", "");
       log.warning("http-admin.token is empty, an auto-generated token will be used: " + token);
     }
-    this.token = token;
+    var namedKeys = new ArrayList<HttpApiKey>();
+    for (var key : config.getHttpAdminKeys()) {
+      if (MessageDigest.isEqual(
+          token.getBytes(StandardCharsets.UTF_8), key.token().getBytes(StandardCharsets.UTF_8))) {
+        log.warning(
+            "http-admin.keys: key '"
+                + key.name()
+                + "' uses the same token as http-admin.token and is ignored");
+        continue;
+      }
+      namedKeys.add(key);
+    }
+    this.auth = new HttpAdminAuth(token, namedKeys);
 
     this.registerRoutes();
 
@@ -162,31 +179,31 @@ public class HttpAdminService extends HttpSupport {
 
   private void registerRoutes() {
     routes.clear();
-    routes.put(R_LIST, playerHandlers::handleList);
-    routes.put(R_STATUS, playerHandlers::handleStatus);
-    routes.put(R_INFO, playerHandlers::handleInfo);
-    routes.put(R_SPAWN, playerHandlers::handleSpawn);
-    routes.put(R_KICK, playerHandlers::handleKick);
-    routes.put(R_KILL, playerHandlers::handleKill);
-    routes.put(R_RESPAWN, playerHandlers::handleRespawn);
-    routes.put(R_SAY, actionHandlers::handleSay);
-    routes.put(R_AICHAT, actionHandlers::handleAiChat);
-    routes.put(R_AICHAT_STOP, actionHandlers::handleAiChatStop);
-    routes.put(R_ACTION, actionHandlers::handleAction);
-    routes.put(R_STOP, actionHandlers::handleStop);
-    routes.put(R_TELEPORT, actionHandlers::handleTeleport);
-    routes.put(R_LOOK, actionHandlers::handleLook);
-    routes.put(R_HOLD, actionHandlers::handleHold);
-    routes.put(R_SWAP, actionHandlers::handleSwap);
-    routes.put(R_GOTO, actionHandlers::handleGoto);
-    routes.put(R_SETPING, actionHandlers::handleSetPing);
-    routes.put(R_SNEAK, actionHandlers::handleSneak);
-    routes.put(R_SPRINT, actionHandlers::handleSprint);
-    routes.put(R_RELOAD, playerHandlers::handleReload);
-    routes.put(R_CMD, actionHandlers::handleCmd);
-    routes.put(R_KICKALL, playerHandlers::handleKickAll);
-    routes.put(R_KILLALL, playerHandlers::handleKillAll);
-    routes.put(R_SAYALL, playerHandlers::handleSayAll);
+    routes.put(R_LIST, new Route(playerHandlers::handleList, "list"));
+    routes.put(R_STATUS, new Route(playerHandlers::handleStatus, "status"));
+    routes.put(R_INFO, new Route(playerHandlers::handleInfo, "info"));
+    routes.put(R_SPAWN, new Route(playerHandlers::handleSpawn, "spawn"));
+    routes.put(R_KICK, new Route(playerHandlers::handleKick, "kick"));
+    routes.put(R_KILL, new Route(playerHandlers::handleKill, "kill"));
+    routes.put(R_RESPAWN, new Route(playerHandlers::handleRespawn, "respawn"));
+    routes.put(R_SAY, new Route(actionHandlers::handleSay, "say"));
+    routes.put(R_AICHAT, new Route(actionHandlers::handleAiChat, "aichat"));
+    routes.put(R_AICHAT_STOP, new Route(actionHandlers::handleAiChatStop, "aichat"));
+    routes.put(R_ACTION, new Route(actionHandlers::handleAction, "action"));
+    routes.put(R_STOP, new Route(actionHandlers::handleStop, "stop"));
+    routes.put(R_TELEPORT, new Route(actionHandlers::handleTeleport, "teleport"));
+    routes.put(R_LOOK, new Route(actionHandlers::handleLook, "look"));
+    routes.put(R_HOLD, new Route(actionHandlers::handleHold, "hold"));
+    routes.put(R_SWAP, new Route(actionHandlers::handleSwap, "swap"));
+    routes.put(R_GOTO, new Route(actionHandlers::handleGoto, "goto"));
+    routes.put(R_SETPING, new Route(actionHandlers::handleSetPing, "setping"));
+    routes.put(R_SNEAK, new Route(actionHandlers::handleSneak, "sneak"));
+    routes.put(R_SPRINT, new Route(actionHandlers::handleSprint, "sprint"));
+    routes.put(R_RELOAD, new Route(playerHandlers::handleReload, "reload"));
+    routes.put(R_CMD, new Route(actionHandlers::handleCmd, "cmd"));
+    routes.put(R_KICKALL, new Route(playerHandlers::handleKickAll, "batch"));
+    routes.put(R_KILLALL, new Route(playerHandlers::handleKillAll, "batch"));
+    routes.put(R_SAYALL, new Route(playerHandlers::handleSayAll, "batch"));
   }
 
   public void stop() {
@@ -195,8 +212,8 @@ public class HttpAdminService extends HttpSupport {
   }
 
   private void handleRequest(Exchange ex) throws IOException {
-    var endpoint = routes.get(ex.getRequestURI().getPath());
-    if (endpoint == null) {
+    var route = routes.get(ex.getRequestURI().getPath());
+    if (route == null) {
       sendJsonNoQuery(ex, 404, "failure", "Not found");
       return;
     }
@@ -232,7 +249,8 @@ public class HttpAdminService extends HttpSupport {
       sendJsonNoQuery(ex, 405, "failure", "Method not allowed");
       return;
     }
-    if (!authorize(ex)) {
+    var apiKey = this.auth.authenticate(ex.getRequestHeader("Authorization"));
+    if (apiKey == null) {
       if (state.recordFailure(
           now, config.getHttpAdminAuthFailures(), config.getHttpAdminLockoutSeconds() * 1000L)) {
         log.warning(
@@ -246,7 +264,19 @@ public class HttpAdminService extends HttpSupport {
       return;
     }
     state.recordSuccess();
-    endpoint.handle(ex);
+    if (!apiKey.allows(route.endpointKey())) {
+      sendJsonNoQuery(
+          ex,
+          403,
+          "failure",
+          "API key '"
+              + apiKey.name()
+              + "' is not allowed to access this interface ("
+              + route.endpointKey()
+              + ")");
+      return;
+    }
+    route.handler().handle(ex);
   }
 
   private ClientState client(String ip) {
@@ -468,18 +498,5 @@ public class HttpAdminService extends HttpSupport {
     synchronized void recordSuccess() {
       failures = 0;
     }
-  }
-
-  private boolean authorize(Exchange ex) {
-    var auth = ex.getRequestHeader("Authorization");
-    if (auth == null || !auth.regionMatches(true, 0, "Bearer ", 0, 7)) {
-      return false;
-    }
-    var provided = auth.substring(7).trim();
-    if (token == null || provided.isEmpty()) {
-      return false;
-    }
-    return MessageDigest.isEqual(
-        token.getBytes(StandardCharsets.UTF_8), provided.getBytes(StandardCharsets.UTF_8));
   }
 }

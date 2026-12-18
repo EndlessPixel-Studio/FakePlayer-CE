@@ -117,6 +117,7 @@
       add('HTTP 管理 / HTTP admin', 'http-admin.host', '0.0.0.0', 'string', '监听地址。', '0.0.0.0 表示监听所有网卡；生产环境建议绑定内网地址并配合白名单。');
       add('HTTP 管理 / HTTP admin', 'http-admin.port', 3253, 'int', '监听端口。');
       add('HTTP 管理 / HTTP admin', 'http-admin.token', '', 'password', '鉴权令牌，通过 Authorization 请求头传递。', '留空时启动时随机生成并打印到控制台；建议使用足够长的随机字符串。');
+      add('HTTP 管理 / HTTP admin', 'http-admin.keys', [], 'list', '具名细粒度 API Key 列表（每项 name / token / endpoints）。', 'endpoints 使用 interface.* 同名接口，写 * 表示全部；未列出的接口返回 403；旧 token 仍有全部权限；修改后需重启。');
       add('HTTP 管理 / HTTP admin', 'http-admin.allow-get', true, 'bool', '是否允许 GET 请求。', '关闭后只接受 POST；令牌始终走请求头，参数仍在 query 中。');
       add('HTTP 管理 / HTTP admin', 'http-admin.allowed-hosts', [], 'list', 'Host / Origin 白名单，留空表示不校验。', '可缓解 DNS rebinding。');
       add('HTTP 管理 / HTTP admin', 'http-admin.cors.enabled', false, 'bool', '是否启用跨域请求。', '关闭时不返回 Access-Control-* 响应头，浏览器会阻止跨域调用。');
@@ -311,6 +312,7 @@
         'http-admin.enabled': { d: 'HTTP 远程管理接口总开关。启用后可通过 GET / POST 查询和操作假人。', tip: '每个端点都有副作用。不要把服务暴露到公网，务必配合 token、白名单和限流。' },
         'http-admin.host': { tip: '0.0.0.0 会监听所有网卡。生产环境建议绑定 127.0.0.1 或内网地址，再通过反向代理访问。' },
         'http-admin.token': { d: '鉴权令牌，通过 Authorization 请求头传递。', tip: '留空时启动随机生成并打印到控制台。建议至少 32 位随机字符串，不要写进公开配置。' },
+        'http-admin.keys': { d: '多个具名 API Key，每个只能调用 endpoints 里列出的接口（与 interface.* 同名，* 表示全部）。未列出的接口返回 403。', tip: '示例：- name: "panel"\n  token: "..."\n  endpoints: [list, status, info]。旧的 http-admin.token 仍保留全部权限；修改后需重启。' },
         'http-admin.allow-get': { tip: '关闭后只接受 POST，可降低误触和浏览器预取带来的副作用。令牌始终走请求头。' },
         'http-admin.allowed-hosts': { tip: '可缓解 DNS rebinding：恶意网页把域名解析到本机后借浏览器调用本地接口。' },
         'http-admin.cors.enabled': { tip: '关闭时不返回 Access-Control-* 头，浏览器会阻止跨域调用。面板需要跨域时才开启。' },
