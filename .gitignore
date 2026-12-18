@@ -1,46 +1,51 @@
-######################
+######################################################################
 # Gradle
-######################
+######################################################################
 .gradle/
 build/
-
-######################
-# Java
-######################
-*.class
-*.jar
-*.war
-*.ear
-*.zip
-*.tar.gz
-*.rar
-*.log
-
-# JVM crash dumps
-hs_err_pid*
-replay_pid*
-*.hprof
-
-# BlueJ
-*.ctxt
-
-# Mobile Tools for Java
-.mtj.tmp/
-
-# ⚠️ 必须放在 *.jar 之后，否则会被重新忽略
-!gradle/wrapper/gradle-wrapper.jar
-# vendors 的 PlaceholderAPI (官方仓库不稳定, 见 fakeplayer-core/libs/README.md)
-!fakeplayer-core/libs/*.jar
-
-######################
-# Paper / Spigot 插件开发
-######################
-# paperweight-userdev 缓存 / 重映射产物
 .paper-remapped/
 paperweight/
 *.paper-remapped.jar
 
-# 本地测试服务器（run-paper / paperweight / 手搭）
+
+
+######################################################################
+# Java
+######################################################################
+*.class
+*.jar
+*.war
+*.ear
+*.log
+
+# ⚠️ 慎用：会误伤仓库内需提交的压缩包（资源包/示例数据等）
+# 若确需忽略，建议收窄到具体目录，例如 build/**/*.zip
+*.zip
+*.tar.gz
+*.rar
+
+# JVM crash / 堆转储
+hs_err_pid*
+replay_pid*
+*.hprof
+
+# BlueJ / 移动端 Java 工具
+*.ctxt
+.mtj.tmp/
+
+# 本地 vendored 依赖（官方仓库不稳定，见 fakeplayer-core/libs/README.md）
+# 需放在 *.jar 之后重新放行
+!fakeplayer-core/libs/*.jar
+
+# Gradle Wrapper 同样必须放在 *.jar 之后：原来它排在 *.jar 之前，
+# 否定规则会被后面的 *.jar 覆盖，wrapper jar 实际处于被忽略状态
+!gradle/wrapper/gradle-wrapper.jar
+
+
+######################################################################
+# Minecraft：Paper / Spigot 插件开发
+######################################################################
+# 本地测试服务器目录
 run/
 runs/
 test-server/
@@ -48,7 +53,7 @@ server/
 server-*/
 plugins/
 
-# 测试服务器运行时生成的文件
+# 测试服务器运行时生成配置
 eula.txt
 server.properties
 bukkit.yml
@@ -66,11 +71,13 @@ whitelist.json
 usercache.json
 usernamecache.json
 version_history.json
+
+# 测试服务器日志 / 报告 / 性能分析
 logs/
 crash-reports/
 timings/
 
-# 测试服务器生成的世界数据
+# 测试服务器世界数据
 world/
 world_nether/
 world_the_end/
@@ -81,9 +88,11 @@ world_*/
 *.dat_old
 session.lock
 
-######################
+
+######################################################################
 # IDE
-######################
+######################################################################
+# IntelliJ IDEA
 .idea/
 *.iml
 *.ipr
@@ -91,34 +100,39 @@ session.lock
 out/
 buildtool/
 
+# Eclipse
 .project
 .classpath
 .settings/
 bin/
 
+# VS Code
 .vscode/
 
+# NetBeans
 nbproject/private/
 nbbuild/
 dist/
 nbdist/
 
-######################
-# Python（脚本/构建辅助）
-######################
+
+######################################################################
+# Python（脚本 / 构建辅助）
+######################################################################
 __pycache__/
 *.py[cod]
 
-######################
+
+######################################################################
 # OS
-######################
+######################################################################
 .DS_Store
 Thumbs.db
 desktop.ini
 
-######################
+######################################################################
 # 项目本地工具 / 目录
-######################
+######################################################################
 marscode/
 .download/
 .codebuddy/
