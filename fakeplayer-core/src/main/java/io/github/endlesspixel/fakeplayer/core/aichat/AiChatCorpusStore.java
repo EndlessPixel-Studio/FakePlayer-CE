@@ -284,7 +284,8 @@ public class AiChatCorpusStore {
       try {
         Files.writeString(temp, gson.toJson(root), StandardCharsets.UTF_8);
         try {
-          Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+          Files.move(
+              temp, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
         } catch (AtomicMoveNotSupportedException e) {
           Files.move(temp, file, StandardCopyOption.REPLACE_EXISTING);
         }
@@ -325,10 +326,7 @@ public class AiChatCorpusStore {
     var fingerprint = stringField(object, FIELD_FINGERPRINT);
     var kind = fingerprint == null || fingerprint.isEmpty() ? "raw" : "summary";
     return new Entry(
-        kind,
-        speaker == null ? "?" : speaker,
-        text,
-        fingerprint == null ? "" : fingerprint);
+        kind, speaker == null ? "?" : speaker, text, fingerprint == null ? "" : fingerprint);
   }
 
   private static String stringField(JsonObject object, String field) {

@@ -676,10 +676,8 @@ public class CommandRegistry {
                             .withShortDescription("fakeplayer.command.aichat.corpus.description")
                             .withPermission(CommandPermission.OP)
                             .withSubcommands(
-                                command("stats")
-                                    .executes(aiChatCommand::corpusStats),
-                                command("clear")
-                                    .executes(aiChatCommand::corpusClear))),
+                                command("stats").executes(aiChatCommand::corpusStats),
+                                command("clear").executes(aiChatCommand::corpusClear))),
                 command("kickall")
                     .withShortDescription("fakeplayer.command.kickall.description")
                     .withPermission(CommandPermission.OP)

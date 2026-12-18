@@ -196,20 +196,25 @@ public class AiChatManager {
                   log.warning("AI 语料总结失败: " + (error == null ? "空结果" : rootMessage(error)));
                   return;
                 }
-                var lines = completion.content().lines()
-                    .map(String::trim)
-                    .filter(line -> !line.isEmpty())
-                    .toList();
+                var lines =
+                    completion
+                        .content()
+                        .lines()
+                        .map(String::trim)
+                        .filter(line -> !line.isEmpty())
+                        .toList();
                 if (lines.isEmpty()) {
                   this.corpusStore.restoreRaw(batch);
                   return;
                 }
                 var summarized = new ArrayList<AiChatCorpusStore.Entry>();
-                var fingerprints = batch.stream().map(AiChatCorpusStore.Entry::fingerprint).toList();
+                var fingerprints =
+                    batch.stream().map(AiChatCorpusStore.Entry::fingerprint).toList();
                 for (var i = 0; i < lines.size(); i++) {
                   // 每条摘要关联一条原文指纹以保留去重; 摘要多于原文时复用最后一条
                   var fingerprint = fingerprints.get(Math.min(i, fingerprints.size() - 1));
-                  summarized.add(new AiChatCorpusStore.Entry("summary", "AI", lines.get(i), fingerprint));
+                  summarized.add(
+                      new AiChatCorpusStore.Entry("summary", "AI", lines.get(i), fingerprint));
                 }
                 this.corpusStore.applySummaries(summarized);
               } catch (RuntimeException e) {
@@ -324,8 +329,7 @@ public class AiChatManager {
       var query = recent.isEmpty() ? turn : recent.get(recent.size() - 1);
       var recalled = this.corpusStore.search(query, config.getLearningRecallLines());
       if (!recalled.isEmpty()) {
-        messages.add(
-            ChatMessage.system("已知的服务器相关讯息:\n- " + String.join("\n- ", recalled)));
+        messages.add(ChatMessage.system("已知的服务器相关讯息:\n- " + String.join("\n- ", recalled)));
       }
     }
 
