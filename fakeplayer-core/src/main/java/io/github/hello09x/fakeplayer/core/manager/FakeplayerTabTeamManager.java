@@ -69,6 +69,14 @@ public class FakeplayerTabTeamManager {
           for (var fake : manager.getAll()) {
             assignNow(fake.getName(), fake.getUniqueId());
           }
+          // packet-only 假人不在 FakeplayerManager 里, 重建时也要重新分队;
+          // 通过 Main 获取是为了避开与本类的构造期循环依赖
+          var packetManager = Main.getInstance().getPacketFakeplayerManager();
+          if (packetManager != null) {
+            for (var fake : packetManager.getAll()) {
+              assignNow(fake.name(), fake.uuid());
+            }
+          }
         });
   }
 
