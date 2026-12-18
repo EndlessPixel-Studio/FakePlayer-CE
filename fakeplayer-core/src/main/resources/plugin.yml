@@ -24,6 +24,8 @@ softdepend:
 permissions:
   fakeplayer.command.spawn:
     description: 'Allow player to run /fp spawn'
+  fakeplayer.command.gui:
+    description: 'Allow player to open the fake player control GUI'
   fakeplayer.command.spawn.name:
     description: 'Allow player to run /fp spawn and specify a name'
   fakeplayer.command.spawn.name.force-real:
@@ -180,6 +182,7 @@ permissions:
     description: 'Includes all basic permissions'
     children:
       - fakeplayer.command.spawn
+      - fakeplayer.command.gui
       - fakeplayer.command.kick
       - fakeplayer.command.list
       - fakeplayer.command.distance

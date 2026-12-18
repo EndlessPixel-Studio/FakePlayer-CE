@@ -1,3 +1,7 @@
+/*
+ * Modified by yigemingzii, August 2026
+ * - Applied spawning kick protection after lower-priority listeners
+ */
 package io.github.hello09x.fakeplayer.core.listener;
 
 import static net.kyori.adventure.text.Component.*;
@@ -78,11 +82,17 @@ public class FakeplayerListener implements Listener {
     }
   }
 
-  @EventHandler(ignoreCancelled = true, priority = EventPriority.LOWEST)
+  @EventHandler(ignoreCancelled = true, priority = EventPriority.HIGHEST)
   public void preventKicking(@NotNull PlayerKickEvent event) {
     var player = event.getPlayer();
+    var spawnAt =
+        MetadataUtils.find(Main.getInstance(), player, MetadataKeys.SPAWNED_AT, Integer.class)
+            .map(MetadataValue::asInt)
+            .orElse(null);
+    var spawning = spawnAt != null && Bukkit.getCurrentTick() - spawnAt < 20;
 
-    if (manager.isNotFake(event.getPlayer())) {
+    // isNotFake() 依赖在线状态，生成中的假人可能尚未被 Bukkit 标记为在线
+    if (!spawning && manager.isNotFake(player)) {
       return;
     }
 
@@ -93,11 +103,7 @@ public class FakeplayerListener implements Listener {
 
     switch (config.getPreventKicking()) {
       case ON_SPAWNING -> {
-        var spawnAt =
-            MetadataUtils.find(Main.getInstance(), player, MetadataKeys.SPAWNED_AT, Integer.class)
-                .map(MetadataValue::asInt)
-                .orElse(null);
-        if (spawnAt != null && Bukkit.getCurrentTick() - spawnAt < 20) {
+        if (spawning) {
           event.setCancelled(true);
           log.warning(
               String.format(

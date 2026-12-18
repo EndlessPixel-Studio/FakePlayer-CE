@@ -3,6 +3,21 @@
   window.FP_COMMANDS = [
   {
     "group": "生成与移除",
+    "slug": "gui",
+    "name": "打开假人控制台",
+    "desc": "打开 Bukkit 背包 GUI，集中管理假人",
+    "perm": "fakeplayer.command.gui",
+    "usage": "/fp gui",
+    "args": [],
+    "subs": [],
+    "tips": [
+      "直接输入 /fp 或 /fakeplayer 也会打开这个界面。",
+      "有选择权限时可在界面中分页切换目标；移除假人需要 Shift 点击确认。"
+    ],
+    "example": "/fp gui"
+  },
+  {
+    "group": "生成与移除",
     "slug": "spawn",
     "name": "创建假人",
     "desc": "创建假人",

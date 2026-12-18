@@ -71,6 +71,10 @@ public class AiChatConfig {
 
   private int maxContext;
 
+  private boolean historyPersistEnabled;
+
+  private int historyPersistMaxTurns;
+
   private int recentChatLines;
 
   private boolean autoReplyEnabled;
@@ -146,6 +150,8 @@ public class AiChatConfig {
     this.frequencyPenalty = yaml.getDouble("frequency-penalty", 0.0D);
     this.maxTokens = yaml.getInt("max-tokens", 0);
     this.maxContext = Math.max(0, yaml.getInt("max-context", 20));
+    this.historyPersistEnabled = yaml.getBoolean("history-persist.enabled", false);
+    this.historyPersistMaxTurns = Math.max(1, yaml.getInt("history-persist.max-turns", 20));
     this.recentChatLines = Math.max(0, yaml.getInt("recent-chat-lines", 0));
     this.autoReplyEnabled = yaml.getBoolean("auto-reply.enabled", false);
     this.autoReplyChance = Math.max(0D, Math.min(1D, yaml.getDouble("auto-reply.chance", 0.15D)));

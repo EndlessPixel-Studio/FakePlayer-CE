@@ -1,9 +1,14 @@
+/*
+ * Modified by yigemingzii, August 2026
+ * - Registered the fake player inventory GUI listener
+ */
 package io.github.hello09x.fakeplayer.core;
 
 import com.google.inject.Guice;
 import com.google.inject.Injector;
 import com.zaxxer.hikari.HikariDataSource;
 import dev.jorel.commandapi.CommandAPI;
+import io.github.endlesspixel.fakeplayer.core.aichat.AiChatHistoryStore;
 import io.github.endlesspixel.fakeplayer.core.database.DatabaseModule;
 import io.github.endlesspixel.fakeplayer.core.http.HttpAdminService;
 import io.github.endlesspixel.fakeplayer.core.util.library.LibraryManager;
@@ -19,6 +24,7 @@ import io.github.hello09x.fakeplayer.core.compat.login.LoginCompatManager;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.economy.EconomyListener;
 import io.github.hello09x.fakeplayer.core.economy.EconomyService;
+import io.github.hello09x.fakeplayer.core.gui.FakeplayerGui;
 import io.github.hello09x.fakeplayer.core.i18n.MessageResources;
 import io.github.hello09x.fakeplayer.core.listener.FakeplayerLifecycleListener;
 import io.github.hello09x.fakeplayer.core.listener.FakeplayerListener;
@@ -130,6 +136,7 @@ public final class Main extends JavaPlugin {
       manager.registerEvents(injector.getInstance(FakeplayerAutofishManager.class), this);
       manager.registerEvents(injector.getInstance(FakeplayerReplenishManager.class), this);
       manager.registerEvents(injector.getInstance(InvseeManager.class), this);
+      manager.registerEvents(injector.getInstance(FakeplayerGui.class), this);
       manager.registerEvents(injector.getInstance(SpawnTeleportGuard.class), this);
       manager.registerEvents(injector.getInstance(EconomyListener.class), this);
       manager.registerEvents(injector.getInstance(PacketOnlyListener.class), this);
@@ -269,6 +276,7 @@ public final class Main extends JavaPlugin {
     Exceptions.suppress(this, () -> injector.getInstance(HttpAdminService.class).stop());
     Exceptions.suppress(
         this, () -> injector.getInstance(FakeplayerRestoreManager.class).saveSnapshotNow());
+    Exceptions.suppress(this, () -> injector.getInstance(AiChatHistoryStore.class).flush());
 
     if (packetFakeplayerManager != null) {
       Exceptions.suppress(this, packetFakeplayerManager::clear);

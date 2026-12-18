@@ -125,7 +125,7 @@
         ['reload', '重载配置与语言'], ['batch', '批量接口：/kickall、/killall、/sayall']
       ].forEach(function (e) { add('HTTP 管理 / HTTP admin', 'http-admin.interface.' + e[0], true, 'bool', e[1], '关闭后对应接口不可访问。'); });
 
-      addAi('基础', 'version', 1, 'int', 'AI 聊天配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；旧配置缺少该字段时会自动补齐并生成 .bak 备份。');
+      addAi('基础', 'version', 2, 'int', 'AI 聊天配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；旧配置缺少该字段时会自动补齐并生成 .bak 备份。');
       addAi('AI 聊天 / AI chat', 'enabled', false, 'bool', 'AI 聊天总开关。', '填写接口和密钥后设为 true，再执行 /fp reload。');
       addAi('AI 聊天 / AI chat', 'api', 'https://api.openai.com/v1', 'string', 'OpenAI 兼容接口地址，不包含 /chat/completions。', '可填本地 Ollama：http://127.0.0.1:11434/v1。');
       addAi('AI 聊天 / AI chat', 'api-key', '', 'password', 'API 密钥。', '若 api-key-env 指定的环境变量存在，则优先使用环境变量。');
@@ -140,6 +140,8 @@
       addAi('上下文 / Context', 'inventory-context.fakeplayer', false, 'bool', '是否把假人背包物品作为对话上下文。', '还需要 config.yml 的 default-features.aichat_fake_inventory 同时开启。');
       addAi('上下文 / Context', 'inventory-context.questioner', false, 'bool', '是否把提问者背包物品作为对话上下文。', '还需要 config.yml 的 default-features.aichat_questioner_inventory 同时开启。');
       addAi('上下文 / Context', 'max-context', 20, 'int', '保留多少轮历史对话作为上下文。', '0 表示不保留历史。');
+      addAi('上下文 / Context', 'history-persist.enabled', false, 'bool', '是否把每个假人的对话历史写入 aichat-histories.json。', '默认关闭；开启后重启服务器仍能接着之前的对话。');
+      addAi('上下文 / Context', 'history-persist.max-turns', 20, 'int', '每个假人最多保存多少轮历史。', '一轮包含用户与助手各一条；实际保存量还会受 max-context 限制。');
       addAi('上下文 / Context', 'recent-chat-lines', 0, 'int', '生成时参考最近多少条公共聊天。', '0 表示不参考。');
       addAi('生成参数 / Sampling', 'temperature', 1.0, 'float', '采样温度，值越高回答越发散。');
       addAi('生成参数 / Sampling', 'top-p', 1.0, 'float', 'Nucleus 采样参数。');
@@ -309,7 +311,9 @@
         'models.default.model': { tip: 'default 是最常用的模板项，也可以新增 extra、ollama 等自定义项。' },
         'inventory-context.fakeplayer': { tip: '需要 config.yml 的 default-features.aichat_fake_inventory 同时开启才生效。' },
         'inventory-context.questioner': { tip: '需要 config.yml 的 default-features.aichat_questioner_inventory 同时开启才生效。' },
-        'max-context': { tip: '保留的历史轮次越多，token 消耗越高。20 轮通常足够自然对话。' },
+        'max-context': { tip: '保留的历史轮次越多，token 消耗越高。20 轮通常足够自然对话。设为 0 时不保留历史。' },
+        'history-persist.enabled': { d: '把每个假人的对话历史写入 aichat-histories.json，重启后继续使用。', tip: '默认关闭。写入在后台线程完成；移除假人时会同步清理对应存档。' },
+        'history-persist.max-turns': { tip: '一轮包含用户与助手各一条。实际保存量还会受 max-context 限制；调大不会突破上下文上限。' },
         'recent-chat-lines': { tip: '设为 0 时不读取公共聊天；适当增大可让假人接话更贴合当前话题。' },
         'temperature': { tip: '值越低回答越稳定，越高越发散。想让假人说话一致可降到 0.7-0.9。' },
         'top-p': { tip: '一般保持 1.0；想降低随机性可配合 temperature 一起调。' },
