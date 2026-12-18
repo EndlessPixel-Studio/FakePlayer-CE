@@ -199,7 +199,10 @@ final class HttpPlayerHandler extends HttpSupport {
                 map.put("minecraft", Bukkit.getMinecraftVersion());
                 map.put("server", Bukkit.getName());
                 map.put("server-version", Bukkit.getVersion());
-                map.put("fakeplayer", manager.getSize());
+                map.put(
+                    "fakeplayer",
+                    manager.getSize()
+                        + Main.getInstance().getPacketFakeplayerManager().getAll().size());
                 map.put("online-players", Bukkit.getOnlinePlayers().size());
                 map.put("server-limit", config.getServerLimit());
                 map.put("player-limit", config.getPlayerLimit());
