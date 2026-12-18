@@ -39,6 +39,16 @@ permissions:
   fakeplayer.command.spawn.nbt:
     description: 'Allow player to apply SNBT data when spawning a fake player'
     default: op
+  fakeplayer.command.packet:
+    description: 'Allow player to run /fp packet'
+  fakeplayer.command.packet.spawn:
+    description: 'Allow player to spawn packet-only fake players'
+  fakeplayer.command.packet.list:
+    description: 'Allow player to list packet-only fake players'
+  fakeplayer.command.packet.kick:
+    description: 'Allow player to remove packet-only fake players'
+  fakeplayer.command.packet.say:
+    description: 'Allow player to make packet-only fake players speak'
   fakeplayer.spawn.limit:
     description: 'Higher fake player limit: append .<name> from the spawn-limit config (e.g. fakeplayer.spawn.limit.vip)'
     default: false

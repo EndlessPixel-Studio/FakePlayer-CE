@@ -1,0 +1,157 @@
+package io.github.hello09x.fakeplayer.core.packet;
+
+import com.google.inject.Inject;
+import com.google.inject.Singleton;
+import io.github.hello09x.fakeplayer.core.Main;
+import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
+import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
+import io.github.hello09x.fakeplayer.core.util.Schedulers;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import org.bukkit.Bukkit;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
+
+/** 管理只存在于 Tab / 聊天层的假人，不创建服务端实体。 */
+@Singleton
+public class PacketFakeplayerManager {
+
+  public enum SpawnResult {
+    OK,
+    DISABLED,
+    UNSUPPORTED,
+    INVALID_NAME,
+    EXISTS,
+    LIMIT
+  }
+
+  private final ConcurrentHashMap<String, PacketFakeplayer> byName = new ConcurrentHashMap<>();
+  private final ConcurrentHashMap<UUID, PacketFakeplayer> byUuid = new ConcurrentHashMap<>();
+  private final PacketOnlyPackets packets;
+  private final FakeplayerConfig config;
+  private final FakeplayerManager entityManager;
+
+  @Inject
+  public PacketFakeplayerManager(
+      FakeplayerConfig config, FakeplayerManager entityManager) {
+    this.config = config;
+    this.entityManager = entityManager;
+    this.packets = new PacketOnlyPackets(Main.getInstance().getLogger());
+    if (!packets.isSupported()) {
+      Main.getInstance()
+          .getLogger()
+          .warning("Packet-only mode will stay disabled: " + packets.description());
+    }
+  }
+
+  public @NotNull SpawnResult spawn(@NotNull CommandSender sender, @NotNull String name) {
+    if (!config.isPacketOnlyEnabled()) {
+      return SpawnResult.DISABLED;
+    }
+    if (!packets.isSupported()) {
+      return SpawnResult.UNSUPPORTED;
+    }
+    if (name.isBlank() || name.length() > 16 || !name.matches(config.getNamePattern())) {
+      return SpawnResult.INVALID_NAME;
+    }
+    if (nameExists(name)) {
+      return SpawnResult.EXISTS;
+    }
+    if (config.getPacketOnlyMax() > 0 && byName.size() >= config.getPacketOnlyMax()) {
+      return SpawnResult.LIMIT;
+    }
+
+    var fake =
+        new PacketFakeplayer(
+            name,
+            UUID.nameUUIDFromBytes(("packet-fakeplayer:" + name).getBytes(StandardCharsets.UTF_8)),
+            sender.getName(),
+            config.getPacketOnlyLatency());
+    byName.put(name, fake);
+    byUuid.put(fake.uuid(), fake);
+    Schedulers.global(Main.getInstance(), () -> packets.show(List.of(fake)));
+    return SpawnResult.OK;
+  }
+
+  public @Nullable PacketFakeplayer remove(@NotNull String name) {
+    var fake = byName.remove(name);
+    if (fake == null) {
+      return null;
+    }
+    byUuid.remove(fake.uuid(), fake);
+    Schedulers.global(Main.getInstance(), () -> packets.remove(List.of(fake.uuid())));
+    return fake;
+  }
+
+  public boolean say(@NotNull String name, @NotNull String message) {
+    var fake = byName.get(name);
+    if (fake == null || message.isBlank()) {
+      return false;
+    }
+    Schedulers.global(
+        Main.getInstance(),
+        () -> Bukkit.getServer().sendMessage(
+            net.kyori.adventure.text.Component.text("<" + fake.name() + "> " + message)));
+    return true;
+  }
+
+  public @NotNull List<PacketFakeplayer> getAll() {
+    return byName.values().stream()
+        .sorted(Comparator.comparing(PacketFakeplayer::name))
+        .toList();
+  }
+
+  public @NotNull List<String> getNames() {
+    return getAll().stream().map(PacketFakeplayer::name).toList();
+  }
+
+  public boolean isFake(@NotNull String name) {
+    return byName.containsKey(name);
+  }
+
+  public boolean isFake(@NotNull UUID uuid) {
+    return byUuid.containsKey(uuid);
+  }
+
+  public void resync(@NotNull Player viewer) {
+    if (!packets.isSupported()) {
+      return;
+    }
+    var all = new ArrayList<>(getAll());
+    Schedulers.globalLater(Main.getInstance(), 1, () -> packets.show(all, viewer));
+    Schedulers.globalLater(Main.getInstance(), 20, () -> packets.show(all, viewer));
+  }
+
+  public void reload() {
+    if (!config.isPacketOnlyEnabled() && !byName.isEmpty()) {
+      clear();
+    }
+  }
+
+  public void clear() {
+    var ids = new ArrayList<>(byUuid.keySet());
+    byName.clear();
+    byUuid.clear();
+    Schedulers.global(Main.getInstance(), () -> packets.remove(ids));
+  }
+
+  public @NotNull String description() {
+    return packets.description();
+  }
+
+  private boolean nameExists(@NotNull String name) {
+    if (byName.containsKey(name)) {
+      return true;
+    }
+    if (Bukkit.getPlayerExact(name) != null) {
+      return true;
+    }
+    return entityManager.getAll().stream().anyMatch(p -> p.getName().equalsIgnoreCase(name));
+  }
+}

@@ -75,6 +75,8 @@ public class CommandRegistry {
 
   @Inject private PasswordCommand passwordCommand;
 
+  @Inject private PacketCommand packetCommand;
+
   @Inject private ChangepasswordCommand changepasswordCommand;
 
   @Inject private FakeplayerConfig config;
@@ -114,6 +116,29 @@ public class CommandRegistry {
                     .withShortDescription("fakeplayer.command.spawn.json.description")
                     .withArguments(new GreedyStringArgument("json"))
                     .executes(spawnJsonCommand::spawn),
+                command("packet")
+                    .withPermission(Permission.packet)
+                    .withShortDescription("fakeplayer.command.packet.description")
+                    .withSubcommands(
+                        command("spawn")
+                            .withPermission(Permission.packetSpawn)
+                            .withShortDescription("fakeplayer.command.packet.spawn.description")
+                            .withArguments(text("name"))
+                            .executes(packetCommand.spawn()),
+                        command("list")
+                            .withPermission(Permission.packetList)
+                            .withShortDescription("fakeplayer.command.packet.list.description")
+                            .executes(packetCommand.list()),
+                        command("kick")
+                            .withPermission(Permission.packetKick)
+                            .withShortDescription("fakeplayer.command.packet.kick.description")
+                            .withArguments(text("name"))
+                            .executes(packetCommand.kick()),
+                        command("say")
+                            .withPermission(Permission.packetSay)
+                            .withShortDescription("fakeplayer.command.packet.say.description")
+                            .withArguments(text("name"), new GreedyStringArgument("message"))
+                            .executes(packetCommand.say())),
                 command("spawnuuid")
                     .withPermission(Permission.spawnUUID)
                     .withShortDescription("fakeplayer.command.spawnuuid.deprecated")

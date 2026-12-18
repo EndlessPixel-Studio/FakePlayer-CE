@@ -10,7 +10,7 @@
 
 # DO NOT EDIT
 # 不要修改
-version: 44
+version: 45
 
 
 # ============================================================
@@ -43,6 +43,23 @@ spawn-limit:
 # 同一 IP 共享 player-limit (防止开小号刷假人)
 # Players sharing an IP share the player-limit
 detect-ip: true
+
+
+# ============================================================
+# 纯 packet 假人 / Packet-only fake players
+# ============================================================
+# 只存在于 Tab / 聊天层, 不生成实体、不加载区块; 用于低成本充人数
+# Tab/chat only, no entity and no chunk loading; useful for low-cost atmosphere
+packet-only:
+  # 是否启用 /fp packet 命令组
+  # Enable the /fp packet command group
+  enabled: false
+  # 服务器最大数量, 0 表示不限制
+  # Server-wide limit, 0 means unlimited
+  max: 100
+  # Tab 列表中显示的延迟 (ms)
+  # Latency shown in the tab list (ms)
+  latency: 20
 
 
 # ============================================================

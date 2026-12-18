@@ -11,6 +11,12 @@ public interface Permission {
 
   String spawnJson = "fakeplayer.command.spawn.json";
 
+  String packet = "fakeplayer.command.packet";
+  String packetSpawn = "fakeplayer.command.packet.spawn";
+  String packetList = "fakeplayer.command.packet.list";
+  String packetKick = "fakeplayer.command.packet.kick";
+  String packetSay = "fakeplayer.command.packet.say";
+
   String tick = "fakeplayer.command.tick";
 
   String rename = "fakeplayer.command.rename";

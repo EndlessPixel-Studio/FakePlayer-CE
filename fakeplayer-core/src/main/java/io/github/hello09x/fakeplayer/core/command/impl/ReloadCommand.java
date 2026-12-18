@@ -13,6 +13,7 @@ import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.economy.EconomyService;
 import io.github.hello09x.fakeplayer.core.i18n.LangUtils;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerPingSetter;
+import io.github.hello09x.fakeplayer.core.packet.PacketFakeplayerManager;
 import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.NotNull;
 
@@ -31,6 +32,8 @@ public class ReloadCommand extends AbstractCommand {
 
   private final EconomyService economyService;
 
+  private final PacketFakeplayerManager packetFakeplayerManager;
+
   @Inject
   public ReloadCommand(
       FakeplayerConfig config,
@@ -38,19 +41,22 @@ public class ReloadCommand extends AbstractCommand {
       FakeplayerPingSetter pingSetter,
       AiChatConfig aiChatConfig,
       TpsAdaptiveLimitManager tpsLimiter,
-      EconomyService economyService) {
+      EconomyService economyService,
+      PacketFakeplayerManager packetFakeplayerManager) {
     this.config = config;
     this.translator = translator;
     this.pingSetter = pingSetter;
     this.aiChatConfig = aiChatConfig;
     this.tpsLimiter = tpsLimiter;
     this.economyService = economyService;
+    this.packetFakeplayerManager = packetFakeplayerManager;
   }
 
   public void reload(@NotNull CommandSender sender, @NotNull CommandArguments args) {
     config.reload();
     aiChatConfig.reload();
     economyService.reload();
+    packetFakeplayerManager.reload();
     pingSetter.restart();
     tpsLimiter.reload();
     LangUtils.send(sender, translatable("fakeplayer.command.generic.success", GRAY));

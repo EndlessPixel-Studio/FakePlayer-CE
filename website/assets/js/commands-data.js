@@ -39,6 +39,26 @@
   },
   {
     "group": "生成与移除",
+    "slug": "packet",
+    "name": "管理纯 packet 假人",
+    "desc": "管理只存在于 Tab / 聊天层的假人",
+    "perm": "fakeplayer.command.packet",
+    "usage": "/fp packet <spawn|list|kick|say> [参数]",
+    "args": [],
+    "subs": [
+      ["spawn <名称>", "生成一个纯 packet 假人"],
+      ["list", "列出全部纯 packet 假人"],
+      ["kick <名称>", "移除一个纯 packet 假人"],
+      ["say <名称> <消息>", "让纯 packet 假人发言"]
+    ],
+    "tips": [
+      "需要先在 config.yml 开启 packet-only.enabled。",
+      "纯 packet 假人不生成实体、不加载区块，也不支持动作、背包与 Java API 的 Player 查询。"
+    ],
+    "example": "/fp packet spawn Bot_1"
+  },
+  {
+    "group": "生成与移除",
     "slug": "spawnjson",
     "name": "用 JSON 指定高级选项创建假人",
     "desc": "用 JSON 指定高级选项创建假人",

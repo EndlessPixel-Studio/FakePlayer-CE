@@ -115,6 +115,15 @@ public class FakeplayerConfig extends PluginConfig {
   /** AI 聊天每 1000 completion tokens 的费用 */
   private double economyAichatCompletionPer1k;
 
+  /** 是否启用只存在于 Tab / 聊天层的假人 */
+  private boolean packetOnlyEnabled;
+
+  /** packet-only 假人的服务器总数上限 */
+  private int packetOnlyMax;
+
+  /** packet-only 假人在 Tab 中显示的延迟 */
+  private int packetOnlyLatency;
+
   /** 创建前执行命令 */
   private List<String> preSpawnCommands;
 
@@ -469,6 +478,10 @@ public class FakeplayerConfig extends PluginConfig {
         Math.max(0, file.getDouble("economy.cost.aichat.prompt-per-1k", 0));
     this.economyAichatCompletionPer1k =
         Math.max(0, file.getDouble("economy.cost.aichat.completion-per-1k", 0));
+    this.packetOnlyEnabled = file.getBoolean("packet-only.enabled", false);
+    this.packetOnlyMax = Math.max(0, file.getInt("packet-only.max", 100));
+    this.packetOnlyLatency =
+        Math.max(0, Math.min(1000, file.getInt("packet-only.latency", 20)));
     this.selfCommands = file.getStringList("self-commands");
     this.preSpawnCommands = file.getStringList("pre-spawn-commands");
     this.postSpawnCommands = file.getStringList("post-spawn-commands");

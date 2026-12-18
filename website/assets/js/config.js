@@ -90,6 +90,10 @@
       add('更新 / Updates', 'update-download', false, 'bool', '发现新版本时是否把更新包下载到 plugins/update。', '只有 Paper 系核心会自动替换，CraftBukkit / Spigot 需手动移动。');
       add('更新 / Updates', 'update-download-timeout-seconds', 60, 'int', '更新包下载超时，单位秒。');
       add('更新 / Updates', 'update-ignore-ssl-errors', false, 'bool', '检查或下载更新时跳过 HTTPS 证书校验。', '只在证书链损坏的内网镜像或代理场景开启；开启后无法防御中间人攻击。');
+      add('纯 packet 假人 / Packet-only fake players', 'packet-only.enabled', false, 'bool', '是否启用 /fp packet 命令组。', '假人只存在于 Tab / 聊天层，不生成实体、不加载区块。');
+      add('纯 packet 假人 / Packet-only fake players', 'packet-only.max', 100, 'int', '服务器允许的 packet-only 假人总数。', '0 表示不限制。');
+      add('纯 packet 假人 / Packet-only fake players', 'packet-only.latency', 20, 'int', 'packet-only 假人在 Tab 列表中显示的延迟。', '仅显示值，不代表真实网络连接。');
+
       add('HTTP 管理 / HTTP admin', 'http-admin.enabled', false, 'bool', '是否启用 HTTP 远程管理接口。', '所有接口都有副作用，不要把服务暴露给不可信来源。');
       add('HTTP 管理 / HTTP admin', 'http-admin.host', '0.0.0.0', 'string', '监听地址。', '0.0.0.0 表示监听所有网卡；生产环境建议绑定内网地址并配合白名单。');
       add('HTTP 管理 / HTTP admin', 'http-admin.port', 3253, 'int', '监听端口。');
@@ -165,6 +169,7 @@
         '延迟显示 / Ping': '让假人在 Tab 列表显示更自然的延迟。只是显示值，不会真的改变网络连接质量。',
         '自动登录 / Auto login': '两套互不影响的登录兼容机制：已知登录插件 API 自动免登录，或由假人自己执行注册登录命令。',
         '更新 / Updates': '检查 GitHub Releases 的新构建并可选自动下载。提示和下载是两个独立开关。',
+        '纯 packet 假人 / Packet-only fake players': '只存在于 Tab / 聊天层的低成本假人，不生成实体、不加载区块，适合氛围服充人数。',
         'HTTP 管理 / HTTP admin': '远程管理接口。所有端点都有副作用，默认关闭；启用时必须配置令牌、监听地址和白名单。',
         'AI 聊天 / AI chat': '让假人通过 OpenAI 兼容接口生成聊天内容。与 MCP 无关，主要用于 /fp aichat 和自动接话。',
         '模型 / Models': '可配置多个模型并按名称切换。子项未填写时继承顶层默认值，方便同时接入官方 API 和本地 Ollama。',
