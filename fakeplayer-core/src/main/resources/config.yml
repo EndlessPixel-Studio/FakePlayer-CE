@@ -10,7 +10,7 @@
 
 # DO NOT EDIT
 # 不要修改
-version: 48
+version: 49
 
 
 # ============================================================
@@ -280,6 +280,16 @@ tps-adaptive:
 # Many interval=1 actions can saturate the main thread; actions beyond the budget run on later ticks. Stop actions are never limited.
 # Set to 0 or a negative value for no limit
 action-per-tick-limit: 200
+
+# 每 tick 最多允许几个假人执行完整实体运算 (ServerPlayer#doTick: 移动/物理/状态更新)
+# 假人总数超过上限时按创建顺序分片轮转, 每个假人每隔 ceil(总数/上限) tick 执行一次; 动作计时不受影响
+# 开启后单 tick 实体运算压力更平稳, 但假人的移动 / 寻路速度会按分片比例变慢
+# 0 或负数表示不限制
+# Maximum number of fake players running entity tick (ServerPlayer#doTick: movement, physics, state updates) per tick
+# When the total exceeds the limit, fake players are sharded by spawn order and each runs once every ceil(total/limit) ticks. Action timers are unaffected.
+# This smooths per-tick entity load at the cost of proportionally slower movement / pathfinding for fake players
+# Set to 0 or a negative value for no limit
+entity-tick-per-tick-limit: 0
 
 
 # ============================================================

@@ -54,6 +54,7 @@
       add('性能保护 / TPS protection', 'tps-adaptive.threshold', 17.0, 'float', 'TPS 阈值；低于它每个周期降 1，恢复后每个周期升 1。');
       add('性能保护 / TPS protection', 'tps-adaptive.min-count', 1, 'int', '动态上限的最低值。');
       add('性能保护 / TPS protection', 'action-per-tick-limit', 200, 'int', '每 tick 可执行的假人动作总数上限。', '0 或负数表示不限制；大量 interval=1 动作可能占满主线程。');
+      add('性能保护 / TPS protection', 'entity-tick-per-tick-limit', 0, 'int', '每 tick 最多执行完整实体运算的假人数上限。', '假人数超过上限时按创建顺序分片轮转，移动与寻路会按比例变慢；0 或负数表示不限制。');
       add('GOTO 寻路 / GOTO navigation', 'goto.unstuck.teleport', true, 'bool', '假人卡住时是否允许传送到目标附近的可站立位置。', '同时受 fakeplayer.command.goto.teleport 权限控制。');
       add('GOTO 寻路 / GOTO navigation', 'goto.unstuck.dig', false, 'bool', '假人卡住时是否允许挖掉正前方的阻挡方块。', '同时受 fakeplayer.command.goto.dig 权限控制；会触发方块破坏事件。');
       add('GOTO 寻路 / GOTO navigation', 'goto.unreachable.dig', false, 'bool', '目标附近没有落脚点时是否允许挖掘出落脚点。', '同时受 fakeplayer.command.goto.unreachable-dig 权限控制。');
@@ -256,6 +257,7 @@
         'tps-adaptive.threshold': { tip: '17.0 意味着 TPS 低于 17 开始降额，高于 17 再逐步恢复。' },
         'tps-adaptive.min-count': { tip: '即使 TPS 很低也至少保留的假人数。设为 0 可在极端情况下清空。' },
         'action-per-tick-limit': { d: '每 tick 可执行的假人动作总数。攻击、挖掘、跳跃、目视、掉落、移动都计入，stop 动作豁免。', tip: '默认 200 足够大多数服务器；大量 interval=1 动作会占满主线程。0 或负数表示不限制。' },
+        'entity-tick-per-tick-limit': { d: '每 tick 最多几个假人执行完整实体运算（ServerPlayer#doTick：移动、物理、状态更新）。假人总数超限时按创建顺序分片，每个假人每隔 ceil(总数/上限) tick 执行一次，动作计时不受影响。', tip: '默认 0 不限制。高假人数服务器可设为如 100~200 以平滑单 tick 压力，代价是假人的移动与寻路速度按比例变慢；分片轮转会有 ±1 的浮动。' },
         'pre-spawn-commands': { tip: '以控制台身份执行，常用于临时白名单或权限预检查。变量：%p 假人名、%u UUID、%c 创建者。' },
         'post-spawn-commands': { tip: '发生在 PlayerJoinEvent 内，假人正在加入。适合做登录类命令，不适合做权限分配。' },
         'after-spawn-commands': { tip: '假人真正进入世界后执行，适合分配权限组或发送欢迎消息。' },

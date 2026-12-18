@@ -3,10 +3,12 @@ package io.github.hello09x.fakeplayer.core.entity;
 import io.github.hello09x.fakeplayer.api.platform.TaskHandle;
 import io.github.hello09x.fakeplayer.api.spi.NMSServerPlayer;
 import io.github.hello09x.fakeplayer.core.Main;
+import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerReplenishManager;
 import io.github.hello09x.fakeplayer.core.manager.action.ActionManager;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.jetbrains.annotations.NotNull;
 
@@ -20,7 +22,12 @@ public class FakeplayerTicker {
 
   @NotNull private final FakeplayerReplenishManager replenishManager;
 
+  @NotNull private final FakeplayerConfig config;
+
   @NotNull private final Fakeplayer player;
+
+  /** 分片序号, 用于每 tick 实体运算预算 (#198) */
+  private final long ordinal;
 
   /**
    * 移除时间
@@ -44,6 +51,8 @@ public class FakeplayerTicker {
     this.actionManager = injector.getInstance(ActionManager.class);
     this.manager = injector.getInstance(FakeplayerManager.class);
     this.replenishManager = injector.getInstance(FakeplayerReplenishManager.class);
+    this.config = injector.getInstance(FakeplayerConfig.class);
+    this.ordinal = FakeplayerTickBudget.nextOrdinal();
   }
 
   /**
@@ -105,7 +114,13 @@ public class FakeplayerTicker {
     if (this.firstTick) {
       this.doFirstTick();
     } else {
-      this.doTick();
+      if (FakeplayerTickBudget.shouldTick(
+          this.config.getEntityTickPerTickLimit(),
+          this.ordinal,
+          this.manager.getSize(),
+          Bukkit.getCurrentTick())) {
+        this.doTick();
+      }
       // 在假人所属区域线程上驱动其动作, 避免跨区域线程操作实体
       actionManager.tick(bukkitPlayer);
     }
