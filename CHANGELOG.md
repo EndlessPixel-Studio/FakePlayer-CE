@@ -10,7 +10,13 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - 每条条目以加粗短语概括要点，中英文段落条目数量与顺序保持一致。
 - issue / PR 引用一律写绝对 URL（仓库 issue / PR 或上游 issue），不要裸写 `#123`。
 
-## fp.build26 - (Not published | 未发布)
+## fp.build27 - (Not published | 未发布)
+
+### English
+
+### 中文
+
+## fp.build26 - 2026-12-19
 
 ### English
 - **Added fake-player scripts.** Put `.fpfunction` files in the `script` folder and run them with `/fp script run <name>` or `/fp script list`; only `sleep <ticks>` (or `Ns`) and `fp`/`fakeplayer` commands are allowed, and other commands report that this is not an mcfunction file.
