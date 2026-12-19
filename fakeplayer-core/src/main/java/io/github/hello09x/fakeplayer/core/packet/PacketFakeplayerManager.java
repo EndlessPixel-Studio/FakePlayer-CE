@@ -13,6 +13,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentSkipListMap;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -31,8 +32,17 @@ public class PacketFakeplayerManager {
     LIMIT
   }
 
-  private final ConcurrentHashMap<String, PacketFakeplayer> byName = new ConcurrentHashMap<>();
+  // 玩家名大小写不敏感; 跳表读路径无锁, 也避免 find 的 O(N) 扫描
+  private final ConcurrentSkipListMap<String, PacketFakeplayer> byName =
+      new ConcurrentSkipListMap<>(String.CASE_INSENSITIVE_ORDER);
   private final ConcurrentHashMap<UUID, PacketFakeplayer> byUuid = new ConcurrentHashMap<>();
+
+  /** getAll()/getNames() 的懒加载快照, 避免占位符等高频调用反复排序和分配 */
+  private volatile List<PacketFakeplayer> sortedSnapshot = List.of();
+
+  private volatile List<String> namesSnapshot = List.of();
+
+  private volatile boolean snapshotDirty = true;
   private final PacketOnlyPackets packets;
   private final FakeplayerConfig config;
   private final FakeplayerManager entityManager;
@@ -76,6 +86,7 @@ public class PacketFakeplayerManager {
             config.getPacketOnlyLatency());
     byName.put(name, fake);
     byUuid.put(fake.uuid(), fake);
+    this.snapshotDirty = true;
     Schedulers.global(Main.getInstance(), () -> packets.show(List.of(fake)));
     tabTeamManager.assign(fake.name(), fake.uuid());
     return SpawnResult.OK;
@@ -88,6 +99,7 @@ public class PacketFakeplayerManager {
     }
     byName.remove(fake.name(), fake);
     byUuid.remove(fake.uuid(), fake);
+    this.snapshotDirty = true;
     Schedulers.global(Main.getInstance(), () -> packets.remove(List.of(fake.uuid())));
     tabTeamManager.unassign(fake.name(), fake.uuid());
     return fake;
@@ -108,11 +120,29 @@ public class PacketFakeplayerManager {
   }
 
   public @NotNull List<PacketFakeplayer> getAll() {
-    return byName.values().stream().sorted(Comparator.comparing(PacketFakeplayer::name)).toList();
+    this.ensureSnapshot();
+    return this.sortedSnapshot;
   }
 
   public @NotNull List<String> getNames() {
-    return getAll().stream().map(PacketFakeplayer::name).toList();
+    this.ensureSnapshot();
+    return this.namesSnapshot;
+  }
+
+  private void ensureSnapshot() {
+    if (!this.snapshotDirty) {
+      return;
+    }
+    synchronized (this) {
+      if (!this.snapshotDirty) {
+        return;
+      }
+      var sorted =
+          byName.values().stream().sorted(Comparator.comparing(PacketFakeplayer::name)).toList();
+      this.sortedSnapshot = sorted;
+      this.namesSnapshot = sorted.stream().map(PacketFakeplayer::name).toList();
+      this.snapshotDirty = false;
+    }
   }
 
   public boolean isFake(@NotNull String name) {
@@ -141,6 +171,7 @@ public class PacketFakeplayerManager {
     var ids = new ArrayList<>(byUuid.keySet());
     byName.clear();
     byUuid.clear();
+    this.snapshotDirty = true;
     Schedulers.global(Main.getInstance(), () -> packets.remove(ids));
     for (var fake : all) {
       tabTeamManager.unassign(fake.name(), fake.uuid());
@@ -158,18 +189,11 @@ public class PacketFakeplayerManager {
     if (Bukkit.getPlayerExact(name) != null) {
       return true;
     }
-    return entityManager.getAll().stream().anyMatch(p -> p.getName().equalsIgnoreCase(name));
+    return entityManager.get(name) != null;
   }
 
   /** 按名称查找: 与 Bukkit/实体假人一致, 玩家名不区分大小写。 */
   private @Nullable PacketFakeplayer find(@NotNull String name) {
-    var fake = byName.get(name);
-    if (fake != null) {
-      return fake;
-    }
-    return byName.values().stream()
-        .filter(p -> p.name().equalsIgnoreCase(name))
-        .findFirst()
-        .orElse(null);
+    return byName.get(name);
   }
 }

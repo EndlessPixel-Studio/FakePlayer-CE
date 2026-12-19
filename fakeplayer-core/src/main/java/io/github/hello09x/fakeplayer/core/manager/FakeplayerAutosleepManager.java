@@ -6,6 +6,9 @@ import io.github.hello09x.devtools.core.utils.BlockUtils;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.constant.MetadataKeys;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.World;
 import org.bukkit.block.data.type.Bed;
 import org.bukkit.entity.Player;
@@ -22,14 +25,13 @@ public class FakeplayerAutosleepManager {
   private static final long CHECK_INTERVAL_TICKS = 100L;
   private static final int BED_RANGE = 4;
 
-  private final FakeplayerManager manager;
+  /** 只记录启用了自动睡觉的假人, 避免每 5 秒给所有假人都调度一次实体任务 */
+  private final Map<UUID, Player> autosleeping = new ConcurrentHashMap<>();
 
   @Inject
-  public FakeplayerAutosleepManager(FakeplayerManager manager) {
-    this.manager = manager;
-  }
+  public FakeplayerAutosleepManager() {}
 
-  /** 注册周期检查任务; 是否记录由每个假人的标记决定, 因此任务始终运行 */
+  /** 注册周期检查任务; 未启用自动睡觉时只做一次空集合判断 */
   public void start() {
     Schedulers.globalTimer(
         Main.getInstance(), CHECK_INTERVAL_TICKS, CHECK_INTERVAL_TICKS, this::tick);
@@ -41,19 +43,36 @@ public class FakeplayerAutosleepManager {
 
   public void setAutosleep(@NotNull Player target, boolean autosleep) {
     MetadataKeys.setFlag(target, MetadataKeys.AUTOSLEEP, autosleep);
+    if (autosleep) {
+      this.autosleeping.put(target.getUniqueId(), target);
+    } else {
+      this.autosleeping.remove(target.getUniqueId(), target);
+    }
   }
 
   /** 遍历走全局区域线程, 判断与上床都回到假人自己的区域线程 (Folia 兼容) */
   private void tick() {
-    for (var fake : this.manager.getAll()) {
+    if (this.autosleeping.isEmpty()) {
+      return;
+    }
+    for (var entry : this.autosleeping.entrySet()) {
+      var fake = entry.getValue();
       if (!fake.isOnline()) {
+        this.autosleeping.remove(entry.getKey(), fake);
         continue;
       }
       Schedulers.entity(
           Main.getInstance(),
           fake,
           () -> {
-            if (this.isAutosleep(fake) && !fake.isSleeping()) {
+            if (!this.autosleeping.containsKey(entry.getKey())) {
+              return;
+            }
+            if (!this.isAutosleep(fake)) {
+              this.autosleeping.remove(entry.getKey(), fake);
+              return;
+            }
+            if (!fake.isSleeping()) {
               this.sleepIfNight(fake);
             }
           });

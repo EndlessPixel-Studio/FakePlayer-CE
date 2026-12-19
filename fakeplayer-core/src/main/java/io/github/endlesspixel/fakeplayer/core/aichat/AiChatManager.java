@@ -108,17 +108,20 @@ public class AiChatManager {
 
   /** 玩家发言时调用: 内容像样、冷却已过且随机命中才会让某个假人接一句 */
   public void onPlayerChat(@NotNull Player speaker, @NotNull String message) {
+    if (!config.isChatObserved()) {
+      return;
+    }
     if (this.isFake(speaker)) {
       // 假人自己的发言不参与触发, 避免自问自答
       return;
     }
 
     this.recordChat(speaker.getName(), message);
-    this.learnChat(speaker.getName(), message);
+    var needMeaning = config.isAutoReplyEnabled() || config.isLearningEnabled();
+    var meaningful = needMeaning && this.isMeaningful(message);
+    this.learnChat(speaker.getName(), message, meaningful);
 
-    if (!config.isAutoReplyEnabled()
-        || !this.isMeaningful(message)
-        || !this.tryAcquireAutoReply()) {
+    if (!config.isAutoReplyEnabled() || !meaningful || !this.tryAcquireAutoReply()) {
       return;
     }
 
@@ -151,8 +154,8 @@ public class AiChatManager {
   }
 
   /** 采集语料: 复用接话的过滤思路, 但不受 recent-chat-lines 与接话概率影响。 */
-  private void learnChat(@NotNull String speaker, @NotNull String message) {
-    if (!config.isLearningEnabled() || !this.isMeaningful(message)) {
+  private void learnChat(@NotNull String speaker, @NotNull String message, boolean meaningful) {
+    if (!config.isLearningEnabled() || !meaningful) {
       return;
     }
     if (this.corpusStore.ingest(speaker, message)) {

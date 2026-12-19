@@ -21,6 +21,9 @@ public final class SpigotAiChatListener implements Listener {
 
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   public void onChat(@NotNull AsyncPlayerChatEvent event) {
+    if (!this.delegate.isObservingChat()) {
+      return;
+    }
     this.delegate.onChat(event.getPlayer(), event.getMessage());
   }
 }

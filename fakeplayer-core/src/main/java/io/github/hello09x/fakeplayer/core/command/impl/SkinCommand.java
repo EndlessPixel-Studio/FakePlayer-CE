@@ -17,7 +17,6 @@ import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
-import org.apache.commons.lang3.mutable.MutableInt;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -26,20 +25,16 @@ import org.jetbrains.annotations.NotNull;
 @Singleton
 public class SkinCommand extends AbstractCommand {
 
-  private final Map<CommandSender, MutableInt> spams = new HashMap<>();
+  /** 冷却到期时间戳 (毫秒), 只在执行命令时检查, 不需要每 tick 空转清理 */
+  private final Map<CommandSender, Long> spamUntil = new HashMap<>();
+
+  private static final long SPAM_COOLDOWN_MILLIS = 1200L * 50L;
 
   private final FakeplayerSkinManager manager;
 
   @Inject
   public SkinCommand(FakeplayerSkinManager manager) {
     this.manager = manager;
-    Schedulers.globalTimer(
-        Main.getInstance(),
-        0,
-        1,
-        () -> {
-          spams.entrySet().removeIf(counter -> counter.getValue().decrementAndGet() <= 0);
-        });
   }
 
   /** 复制皮肤 */
@@ -61,7 +56,7 @@ public class SkinCommand extends AbstractCommand {
     }
 
     // 限制请求数, 防止 mojang api 限流
-    if (!sender.isOp() && spams.computeIfAbsent(sender, k -> new MutableInt()).getValue() != 0) {
+    if (this.isSpamming(sender)) {
       LangUtils.send(
           sender, translatable("fakeplayer.command.skin.error.too-many-operations", RED));
       return;
@@ -83,9 +78,7 @@ public class SkinCommand extends AbstractCommand {
                     });
               });
     } finally {
-      if (!sender.isOp()) {
-        spams.put(sender, new MutableInt(1200));
-      }
+      this.markSpam(sender);
     }
   }
 
@@ -96,14 +89,12 @@ public class SkinCommand extends AbstractCommand {
       @NotNull OfflinePlayer from,
       @NotNull SkinsRestorerCompat compat) {
     // 与兜底路径共用冷却, 避免频繁触发网络请求
-    if (!sender.isOp() && spams.computeIfAbsent(sender, k -> new MutableInt()).getValue() != 0) {
+    if (this.isSpamming(sender)) {
       LangUtils.send(
           sender, translatable("fakeplayer.command.skin.error.too-many-operations", RED));
       return;
     }
-    if (!sender.isOp()) {
-      spams.put(sender, new MutableInt(1200));
-    }
+    this.markSpam(sender);
 
     var name = from.getName();
     var plugin = Main.getInstance();
@@ -133,5 +124,26 @@ public class SkinCommand extends AbstractCommand {
                   LangUtils.send(
                       sender, translatable("fakeplayer.command.skin.success", GRAY, text(name))));
         });
+  }
+
+  private boolean isSpamming(@NotNull CommandSender sender) {
+    if (sender.isOp()) {
+      return false;
+    }
+    var until = this.spamUntil.get(sender);
+    if (until == null) {
+      return false;
+    }
+    if (until <= System.currentTimeMillis()) {
+      this.spamUntil.remove(sender);
+      return false;
+    }
+    return true;
+  }
+
+  private void markSpam(@NotNull CommandSender sender) {
+    if (!sender.isOp()) {
+      this.spamUntil.put(sender, System.currentTimeMillis() + SPAM_COOLDOWN_MILLIS);
+    }
   }
 }

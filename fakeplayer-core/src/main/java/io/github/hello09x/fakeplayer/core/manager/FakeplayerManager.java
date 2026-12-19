@@ -482,10 +482,8 @@ public class FakeplayerManager {
    * @return 假人
    */
   public @Nullable Player get(@NotNull CommandSender creator, @NotNull String name) {
-    return Optional.ofNullable(this.playerList.getByName(name))
-        .filter(p -> p.isCreatedBy(creator))
-        .map(Fakeplayer::getPlayer)
-        .orElse(null);
+    var fake = this.playerList.getByName(name);
+    return fake != null && fake.isCreatedBy(creator) ? fake.getPlayer() : null;
   }
 
   /**
@@ -495,9 +493,8 @@ public class FakeplayerManager {
    * @return 假人
    */
   public @Nullable Player get(@NotNull String name) {
-    return Optional.ofNullable(this.playerList.getByName(name))
-        .map(Fakeplayer::getPlayer)
-        .orElse(null);
+    var fake = this.playerList.getByName(name);
+    return fake == null ? null : fake.getPlayer();
   }
 
   /** 暂停或恢复假人的 tick 与动作执行。 */
@@ -515,10 +512,8 @@ public class FakeplayerManager {
    * @return 假人的创建者
    */
   public @Nullable String getCreatorName(@NotNull Player target) {
-    return Optional.ofNullable(this.playerList.getByUUID(target.getUniqueId()))
-        .map(Fakeplayer::getCreator)
-        .map(CommandSender::getName)
-        .orElse(null);
+    var fake = this.playerList.getByUUID(target.getUniqueId());
+    return fake == null ? null : fake.getCreator().getName();
   }
 
   /**
@@ -528,17 +523,12 @@ public class FakeplayerManager {
    * @return 创建者
    */
   public @Nullable CommandSender getCreator(@NotNull Player target) {
-    return Optional.ofNullable(this.playerList.getByUUID(target.getUniqueId()))
-        .map(Fakeplayer::getCreator)
-        .map(
-            creator -> {
-              if (creator instanceof Player p) {
-                return Bukkit.getPlayer(p.getUniqueId());
-              } else {
-                return creator;
-              }
-            })
-        .orElse(null);
+    var fake = this.playerList.getByUUID(target.getUniqueId());
+    if (fake == null) {
+      return null;
+    }
+    var creator = fake.getCreator();
+    return creator instanceof Player p ? Bukkit.getPlayer(p.getUniqueId()) : creator;
   }
 
   /**
@@ -700,7 +690,7 @@ public class FakeplayerManager {
    * @return 获取所有假人
    */
   public @NotNull List<Player> getAll() {
-    return this.getAll((Predicate<Player>) null);
+    return this.playerList.getAllPlayers();
   }
 
   /**
@@ -708,11 +698,11 @@ public class FakeplayerManager {
    * @return 经过筛选的假人
    */
   public @NotNull List<Player> getAll(@Nullable Predicate<Player> predicate) {
-    var stream = this.playerList.getAll().stream().map(Fakeplayer::getPlayer);
-    if (predicate != null) {
-      stream = stream.filter(predicate);
+    var players = this.playerList.getAllPlayers();
+    if (predicate == null) {
+      return players;
     }
-    return stream.toList();
+    return players.stream().filter(predicate).toList();
   }
 
   /**
@@ -923,7 +913,13 @@ public class FakeplayerManager {
    * @return 该 IP 地址创建着多少个假人
    */
   public long countByAddress(@NotNull String address) {
-    return this.playerList.stream().filter(p -> p.getCreatorIp().equals(address)).count();
+    long count = 0;
+    for (var fake : this.playerList.getAll()) {
+      if (fake.getCreatorIp().equals(address)) {
+        count++;
+      }
+    }
+    return count;
   }
 
   /**

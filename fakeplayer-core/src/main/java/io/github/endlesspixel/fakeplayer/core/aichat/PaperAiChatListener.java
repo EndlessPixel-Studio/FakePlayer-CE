@@ -22,6 +22,9 @@ public final class PaperAiChatListener implements Listener {
 
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   public void onChat(@NotNull AsyncChatEvent event) {
+    if (!this.delegate.isObservingChat()) {
+      return;
+    }
     var message = PlainTextComponentSerializer.plainText().serialize(event.message());
     this.delegate.onChat(event.getPlayer(), message);
   }

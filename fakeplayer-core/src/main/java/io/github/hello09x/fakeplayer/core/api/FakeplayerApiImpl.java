@@ -64,7 +64,7 @@ public final class FakeplayerApiImpl implements FakeplayerApi {
 
   @Override
   public @NotNull @Unmodifiable List<Player> getAll() {
-    return playerList.getAll().stream().map(Fakeplayer::getPlayer).toList();
+    return playerList.getAllPlayers();
   }
 
   @Override
