@@ -127,6 +127,18 @@ public class FakeplayerConfig extends PluginConfig {
   /** GOTO 目标附近没有落脚点时是否允许挖掘出落脚点 */
   private boolean gotoUnreachableDig;
 
+  /** GOTO 是否启用实验性 A* 方块寻路 */
+  private boolean gotoPathfindingEnabled;
+
+  /** 单次 A* 寻路最多扩展的节点数 */
+  private int gotoPathfindingMaxNodes;
+
+  /** 单次 A* 寻路时间预算 (毫秒) */
+  private int gotoPathfindingTimeBudgetMs;
+
+  /** 超过此水平距离跳过 A* 寻路, 0 表示不限制 */
+  private int gotoPathfindingMaxDistance;
+
   /** 是否通过 Vault 对假人创建者计费 */
   private boolean economyEnabled;
 
@@ -521,6 +533,11 @@ public class FakeplayerConfig extends PluginConfig {
     this.gotoUnstuckTeleport = file.getBoolean("goto.unstuck.teleport", true);
     this.gotoUnstuckDig = file.getBoolean("goto.unstuck.dig", false);
     this.gotoUnreachableDig = file.getBoolean("goto.unreachable.dig", false);
+    this.gotoPathfindingEnabled = file.getBoolean("goto.pathfinding.enabled", false);
+    this.gotoPathfindingMaxNodes = Math.max(100, file.getInt("goto.pathfinding.max-nodes", 3000));
+    this.gotoPathfindingTimeBudgetMs =
+        Math.max(1, file.getInt("goto.pathfinding.time-budget-ms", 4));
+    this.gotoPathfindingMaxDistance = Math.max(0, file.getInt("goto.pathfinding.max-distance", 64));
     this.economyEnabled = file.getBoolean("economy.enabled", false);
     this.economyOpExempt = file.getBoolean("economy.op-exempt", true);
     this.economySpawnCost = Math.max(0, file.getDouble("economy.cost.spawn", 0));
