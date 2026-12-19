@@ -11,7 +11,7 @@
     "args": [],
     "subs": [],
     "tips": [
-      "直接输入 /fp 或 /fakeplayer 也会打开这个界面。",
+      "直接输入 /fp、/fakeplayer、/fakeplayerce 或 /fpce 也会打开这个界面；后两者与 /fp 完全等价，可作为与其他插件命令冲突时的替选。",
       "有选择权限时可在界面中分页切换目标；移除假人需要 Shift 点击确认。"
     ],
     "example": "/fp gui"

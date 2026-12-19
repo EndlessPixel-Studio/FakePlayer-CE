@@ -97,7 +97,7 @@ public class CommandRegistry {
     var helpLocalizer = new CommandHelpLocalizer(Main.getInstance(), helpLocale);
     var root =
         command("fakeplayer")
-            .withAliases("fp")
+            .withAliases("fp", "fakeplayerce", "fpce")
             .withUsage("type fp ? for more information", "hello09x [汤姆]")
             .withPermission(Permission.spawn)
             .withSubcommands(

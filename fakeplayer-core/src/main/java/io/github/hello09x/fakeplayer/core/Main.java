@@ -273,6 +273,8 @@ public final class Main extends JavaPlugin {
     {
       Exceptions.suppress(this, () -> CommandAPI.unregister("fp", true));
       Exceptions.suppress(this, () -> CommandAPI.unregister("fakeplayer", true));
+      Exceptions.suppress(this, () -> CommandAPI.unregister("fakeplayerce", true));
+      Exceptions.suppress(this, () -> CommandAPI.unregister("fpce", true));
     }
     Exceptions.suppress(this, () -> injector.getInstance(HttpAdminService.class).stop());
     Exceptions.suppress(
