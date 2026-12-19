@@ -33,7 +33,7 @@
 - [官網首頁](https://fpce.endlesspixel.cn/website/)
 - [部署指南](https://fpce.endlesspixel.cn/website/install.html)
 - [相容外掛與執行需求](https://fpce.endlesspixel.cn/website/compat.html)
-- [設定說明（`config.yml` / `ai-chat.yml`）](https://fpce.endlesspixel.cn/website/config.html)
+- [設定說明（`config.yml` / `ai-chat.yml` / `script.yml`）](https://fpce.endlesspixel.cn/website/config.html)
 - [指令文件](https://fpce.endlesspixel.cn/website/commands.html)
 - [PlaceholderAPI 佔位符](https://fpce.endlesspixel.cn/website/placeholder.html)
 - [HTTP 管理介面](https://fpce.endlesspixel.cn/website/api.html)

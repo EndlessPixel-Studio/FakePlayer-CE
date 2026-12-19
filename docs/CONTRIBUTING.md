@@ -104,7 +104,7 @@ are handled inside the version modules.
   do not add tutorials or command / config / API / FAQ sections there — update `website/` instead.
   Documentation links point to `https://fpce.endlesspixel.cn/website/...`, never to local `website/*.html` paths.
 - `docs/BUILD*.md` follows the same rule.
-- Website docs live in `website/`. Keep them in sync with runtime changes: HTTP Admin API → `website/api.html` and `website/api/*.html`; `config.yml` / `ai-chat.yml` keys → `website/config.html` (`assets/js/config.js`); commands and permissions → `website/commands.html` (`assets/js/commands-data.js`); PlaceholderAPI → `website/placeholder.html` (`assets/js/placeholder-data.js`); Java API and plugin compatibility → `website/java-api.html` and `website/compat.html`. Update FAQ or highlights when the change affects users.
+- Website docs live in `website/`. Keep them in sync with runtime changes: HTTP Admin API → `website/api.html` and `website/api/*.html`; `config.yml` / `ai-chat.yml` / `script.yml` keys → `website/config.html` (`assets/js/config.js`); commands and permissions → `website/commands.html` (`assets/js/commands-data.js`); PlaceholderAPI → `website/placeholder.html` (`assets/js/placeholder-data.js`); Java API and plugin compatibility → `website/java-api.html` and `website/compat.html`. Update FAQ or highlights when the change affects users.
 - Website code samples must stay copy-pasteable: keep JSON valid, update query-parameter routes, and do not hard-code one page's relative path in shared scripts.
 - Pushing `README.md` to `master` automatically republishes the Hangar project page, so keep it
   accurate.

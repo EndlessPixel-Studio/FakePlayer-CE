@@ -33,7 +33,7 @@ All guides, references and FAQs are maintained on the project website:
 - [Website home](https://fpce.endlesspixel.cn/website/)
 - [Installation guide](https://fpce.endlesspixel.cn/website/install.html)
 - [Compatibility and requirements](https://fpce.endlesspixel.cn/website/compat.html)
-- [Configuration (`config.yml` / `ai-chat.yml`)](https://fpce.endlesspixel.cn/website/config.html)
+- [Configuration (`config.yml` / `ai-chat.yml` / `script.yml`)](https://fpce.endlesspixel.cn/website/config.html)
 - [Commands](https://fpce.endlesspixel.cn/website/commands.html)
 - [PlaceholderAPI](https://fpce.endlesspixel.cn/website/placeholder.html)
 - [HTTP Admin API](https://fpce.endlesspixel.cn/website/api.html)

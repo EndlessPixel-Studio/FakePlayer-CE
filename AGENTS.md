@@ -107,7 +107,7 @@ docs/              四语 BUILD / CONTRIBUTING / CODE_OF_CONDUCT / SECURITY / fi
 - `api.html` 是 UAPI 模板风格：**每个接口一个详情页**，但用单页多视图实现（`?port=<slug>`），
   支持浏览器前进后退；左侧分组导航（GET 徽章 + 中文接口名）→ 端点头部 → URL 栏 + 试一试 →
   参数表 → 200/400 响应块 → cURL/Python/Go/JavaScript 快速上手。端点数据在 `assets/js/api.js`。
-- `config.html` 直接渲染当前配置文件的全部叶子键，点击键名展开说明；顶部可切 `config.yml` / `ai-chat.yml`。
+- `config.html` 直接渲染当前配置文件的全部叶子键，点击键名展开说明；顶部可切 `config.yml` / `ai-chat.yml` / `script.yml`。
 - `placeholder.html` 逐项说明 `fakeplayer_` 占位符的作用与上下文，支持 `?p=<slug>` 直达；数据在 `assets/js/placeholder-data.js`。
 - README 的文档入口统一写 `https://fpce.endlesspixel.cn/website/...`，不写仓库内 `website/*.html` 相对路径。
 - 部署在 `.github/workflows/pages.yml`：push master 或手动触发；产物把 `website/` 放到 `dist/website/`，

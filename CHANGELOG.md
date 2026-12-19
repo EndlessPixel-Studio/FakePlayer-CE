@@ -29,9 +29,10 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **Added optional AI chat history persistence ([#232](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/232)).** `history-persist` saves recent turns per fake player in the background, restores them on first use, clears them on removal, and bumps `ai-chat.yml` to version 2.
 - **Added fine-grained HTTP admin API keys ([#230](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/230)).** `http-admin.keys` maps tokens to an `endpoints` allowlist (`http-admin.interface.*` names, `*` for all); unlisted interfaces return 403 while the old token keeps full access.
 - **Added optional AI corpus learning ([#234](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/234)).** Deduplicates public chat, summarizes it into searchable snippets and injects relevant ones into replies; `/fp aichat corpus <stats|clear>` manages them (`ai-chat.yml` v3).
-
 - **Added a weighted bilingual name pool ([#235](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/235)).** `name-pool.enabled` draws from built-in Chinese-pinyin and English lists by ratio and tier weights, appends custom names, checks online duplicates; `config.yml` becomes version 50.
 - **Added the Brazilian Portuguese (`pt_BR`) locale.** `message_pt_BR.properties` is bundled and selectable via `i18n.locale` or `/fp lang pt_br`.
+- **Added fine-grained script commands in script.yml.** `.fpfunction` can call extra commands such as `scoreboard`, `function` and `execute` only when allowed by prefix rules in `script-commands` (longest match wins); `script-allow-fp-cmd` controls script access to `/fp cmd`.
+- **Configurable `/fp cmd` command policy.** `script.yml` adds `fp-cmd-enabled` and `fp-cmd-commands` to restrict commands fake players may run (scoreboard, function, execute, op, deop, stop, ban and kick are blocked by default); run `/fp reload` after edits.
 
 ### 中文
 - **新增假人脚本目录与 `/fp script` 命令。** 把 `.fpfunction` 文件放入 `script` 目录后可用 `/fp script run <名称>` 执行或 `/fp script list` 查看，仅允许 `sleep <tick>`（或 `Ns`）以及 `fp`/`fakeplayer` 命令，其他命令会报错提示这不是 mcfunction 文件并建议制作数据包。
@@ -50,9 +51,10 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **新增可选的 AI 对话历史持久化（[#232](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/232)）。** `history-persist` 开启后异步保存每个假人的最近对话到 `aichat-histories.json`，首次对话时恢复、移除假人时清理；`ai-chat.yml` 升至版本 2。
 - **HTTP 管理接口新增细粒度 API Key（[#230](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/230)）。** `http-admin.keys` 可配置具名 Key，`endpoints` 白名单沿用 `http-admin.interface.*` 接口名（`*` 表示全部），未授权接口返回 403，旧 `token` 保持全权限（`config.yml` 升至 50）。
 - **新增可选的 AI 语料学习（[#234](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/234)）。** 公共聊天去重后总结为可检索片段并在回复时引用；`/fp aichat corpus <stats|clear>` 查看或清空，`ai-chat.yml` 升至版本 3。
-
 - **新增可选的加权双语名字池（[#235](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/235)）。** 开启 `name-pool.enabled` 后按 `chinese-ratio` 与 common / normal / rare 权重从内置中文拼音和英文词库中随机取名，可在配置中追加自定义名字并检查在线重名；`config.yml` 版本升至 50。
 - **新增巴西葡语（`pt_BR`）语言包。** 内置 `message_pt_BR.properties`，可通过 `i18n.locale` 或 `/fp lang pt_br` 选择。
+- **新增 script.yml 细粒度脚本命令白名单。** `.fpfunction` 可通过 `script-commands` 按命令/子命令前缀放行 scoreboard、function、execute 等额外命令（最长前缀优先），并用 `script-allow-fp-cmd` 控制脚本是否可调用 `/fp cmd`。
+- **`/fp cmd` 支持细粒度命令策略。** `script.yml` 新增 `fp-cmd-enabled` 与 `fp-cmd-commands` 限制假人可执行的命令，默认禁止 scoreboard、function、execute、op、deop、stop、ban、kick；修改后执行 `/fp reload`。
 
 ## fp.build25 - 2026-12-13
 

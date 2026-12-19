@@ -35,6 +35,7 @@ body::before {
     .tab.active { background: var(--vs-bg); color: #fff; border-top: 1px solid var(--vs-accent); }
     .tab .yaml-dot { width: 8px; height: 8px; border-radius: 2px; background: #cb4f4f; }
     .tab .ai-dot { width: 8px; height: 8px; border-radius: 2px; background: #c586c0; }
+    .tab .script-dot { width: 8px; height: 8px; border-radius: 2px; background: #4ec9b0; }
 
     .searchbar { padding: 10px 14px; border-bottom: 1px solid #2b2b2b; }
     .searchbar input {

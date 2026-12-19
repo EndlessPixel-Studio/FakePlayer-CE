@@ -74,7 +74,7 @@ fakeplayer-dist    把所有東西打包成單一 fakeplayer-fp.buildN.jar
 
 - `README.md`、`README_zh.md`、`README_zh_TW.md`、`README_ja.md` 結構保持一致，只保留專案簡介、下載連結與官網文件入口；不要再寫教學或指令 / 設定 / API / FAQ 正文，改動請同步到 `website/`。文件連結統一寫 `https://fpce.endlesspixel.cn/website/...`，不要寫本機 `website/*.html` 路徑。
 - `docs/BUILD*.md` 同理。
-- 官網文件在 `website/`，執行期變更必須同步：HTTP 管理 API → `website/api.html` 與 `website/api/*.html`；`config.yml` / `ai-chat.yml` 設定項 → `website/config.html`（`assets/js/config.js`）；指令與權限 → `website/commands.html`（`assets/js/commands-data.js`）；PlaceholderAPI → `website/placeholder.html`（`assets/js/placeholder-data.js`）；Java API 與外掛相容 → `website/java-api.html`、`website/compat.html`。影響使用者的變更也要同步 FAQ 或首頁特色說明。
+- 官網文件在 `website/`，執行期變更必須同步：HTTP 管理 API → `website/api.html` 與 `website/api/*.html`；`config.yml` / `ai-chat.yml` / `script.yml` 設定項 → `website/config.html`（`assets/js/config.js`）；指令與權限 → `website/commands.html`（`assets/js/commands-data.js`）；PlaceholderAPI → `website/placeholder.html`（`assets/js/placeholder-data.js`）；Java API 與外掛相容 → `website/java-api.html`、`website/compat.html`。影響使用者的變更也要同步 FAQ 或首頁特色說明。
 - 官網範例程式碼必須可直接複製：JSON 要合法，查詢參數路由要同步，共用指令稿不要寫死某一頁的相對路徑。
 - 推 `README.md` 到 `master` 會自動同步 Hangar 專案首頁，內容要保持正確。
 

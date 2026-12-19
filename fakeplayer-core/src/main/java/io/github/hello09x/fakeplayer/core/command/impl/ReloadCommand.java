@@ -15,6 +15,7 @@ import io.github.hello09x.fakeplayer.core.i18n.LangUtils;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerPingSetter;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerTabTeamManager;
 import io.github.hello09x.fakeplayer.core.packet.PacketFakeplayerManager;
+import io.github.hello09x.fakeplayer.core.script.ScriptConfig;
 import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.NotNull;
 
@@ -37,6 +38,8 @@ public class ReloadCommand extends AbstractCommand {
 
   private final FakeplayerTabTeamManager tabTeamManager;
 
+  private final ScriptConfig scriptConfig;
+
   @Inject
   public ReloadCommand(
       FakeplayerConfig config,
@@ -46,7 +49,8 @@ public class ReloadCommand extends AbstractCommand {
       TpsAdaptiveLimitManager tpsLimiter,
       EconomyService economyService,
       PacketFakeplayerManager packetFakeplayerManager,
-      FakeplayerTabTeamManager tabTeamManager) {
+      FakeplayerTabTeamManager tabTeamManager,
+      ScriptConfig scriptConfig) {
     this.config = config;
     this.translator = translator;
     this.pingSetter = pingSetter;
@@ -55,11 +59,13 @@ public class ReloadCommand extends AbstractCommand {
     this.economyService = economyService;
     this.packetFakeplayerManager = packetFakeplayerManager;
     this.tabTeamManager = tabTeamManager;
+    this.scriptConfig = scriptConfig;
   }
 
   public void reload(@NotNull CommandSender sender, @NotNull CommandArguments args) {
     config.reload();
     aiChatConfig.reload();
+    scriptConfig.reload();
     economyService.reload();
     packetFakeplayerManager.reload();
     pingSetter.restart();

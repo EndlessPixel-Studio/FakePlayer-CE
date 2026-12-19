@@ -75,7 +75,7 @@ fakeplayer-dist    すべてを単一の fakeplayer-fp.buildN.jar にまとめ�
 
 - `README.md`、`README_zh.md`、`README_zh_TW.md`、`README_ja.md` は構成を揃え、プロジェクト紹介・ダウンロードリンク・サイトへの導線だけを載せます。チュートリアルやコマンド / 設定 / API / FAQ の本文は書かず、`website/` を更新してください。ドキュメントリンクは `https://fpce.endlesspixel.cn/website/...` に統一し、ローカルの `website/*.html` パスは書かないでください。
 - `docs/BUILD*.md` も同様です。
-- サイトのドキュメントは `website/` にあります。実行時の変更は必ず同期してください。HTTP Admin API → `website/api.html` と `website/api/*.html`、`config.yml` / `ai-chat.yml` の設定項目 → `website/config.html`（`assets/js/config.js`）、コマンドと権限 → `website/commands.html`（`assets/js/commands-data.js`）、PlaceholderAPI → `website/placeholder.html`（`assets/js/placeholder-data.js`）、Java API とプラグイン互換 → `website/java-api.html` / `website/compat.html`。ユーザーに影響する変更は FAQ やトップページの紹介も更新してください。
+- サイトのドキュメントは `website/` にあります。実行時の変更は必ず同期してください。HTTP Admin API → `website/api.html` と `website/api/*.html`、`config.yml` / `ai-chat.yml` / `script.yml` の設定項目 → `website/config.html`（`assets/js/config.js`）、コマンドと権限 → `website/commands.html`（`assets/js/commands-data.js`）、PlaceholderAPI → `website/placeholder.html`（`assets/js/placeholder-data.js`）、Java API とプラグイン互換 → `website/java-api.html` / `website/compat.html`。ユーザーに影響する変更は FAQ やトップページの紹介も更新してください。
 - サイトのコード例はコピーして使える状態を保ってください。JSON は有効にし、クエリパラメータのルートを同期し、共通スクリプトに特定ページの相対パスを直書きしないでください。
 - `README.md` を `master` へ push すると Hangar のプロジェクトページが自動更新されるため、内容は正確に保ってください。
 

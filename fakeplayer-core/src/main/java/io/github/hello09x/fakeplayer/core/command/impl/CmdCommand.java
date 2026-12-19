@@ -5,6 +5,7 @@ import static net.kyori.adventure.text.Component.translatable;
 import static net.kyori.adventure.text.format.NamedTextColor.GRAY;
 import static net.kyori.adventure.text.format.NamedTextColor.RED;
 
+import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import dev.jorel.commandapi.exceptions.WrapperCommandSyntaxException;
 import dev.jorel.commandapi.executors.CommandArguments;
@@ -12,6 +13,7 @@ import dev.jorel.commandapi.wrappers.CommandResult;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.command.Permission;
 import io.github.hello09x.fakeplayer.core.i18n.LangUtils;
+import io.github.hello09x.fakeplayer.core.script.ScriptConfig;
 import java.util.Objects;
 import java.util.logging.Logger;
 import org.bukkit.command.CommandSender;
@@ -21,6 +23,12 @@ import org.jetbrains.annotations.NotNull;
 public class CmdCommand extends AbstractCommand {
 
   private final Logger log = Main.getInstance().getLogger();
+  private final ScriptConfig scriptConfig;
+
+  @Inject
+  public CmdCommand(ScriptConfig scriptConfig) {
+    this.scriptConfig = scriptConfig;
+  }
 
   /** 假人执行命令 */
   public void cmd(@NotNull CommandSender sender, @NotNull CommandArguments args)
@@ -34,8 +42,20 @@ public class CmdCommand extends AbstractCommand {
       return;
     }
 
+    var policy = scriptConfig.getPolicy();
+    if (!policy.isFpCmdEnabled()) {
+      LangUtils.send(sender, translatable("fakeplayer.command.cmd.error.disabled", RED));
+      return;
+    }
+
     if (!sender.isOp() && (name.equals("fakeplayer") || name.equals("fp"))) {
       LangUtils.send(sender, translatable("fakeplayer.command.cmd.error.no-permission", RED));
+      return;
+    }
+
+    if (!policy.isFpCmdAllowed(stringifyCommand(command))) {
+      LangUtils.send(
+          sender, translatable("fakeplayer.command.cmd.error.command-disabled", RED, text(name)));
       return;
     }
 
