@@ -11,6 +11,7 @@ import dev.jorel.commandapi.CommandAPI;
 import dev.jorel.commandapi.exceptions.WrapperCommandSyntaxException;
 import dev.jorel.commandapi.executors.CommandArguments;
 import io.github.endlesspixel.fakeplayer.core.aichat.AiChatConfig;
+import io.github.endlesspixel.fakeplayer.core.aichat.AiChatCorpusStore;
 import io.github.endlesspixel.fakeplayer.core.aichat.AiChatManager;
 import io.github.hello09x.devtools.core.utils.ComponentUtils;
 import io.github.hello09x.fakeplayer.core.i18n.LangUtils;
@@ -27,10 +28,14 @@ public class AiChatCommand extends AbstractCommand {
 
   private final AiChatConfig aiChatConfig;
 
+  private final AiChatCorpusStore corpusStore;
+
   @Inject
-  public AiChatCommand(AiChatManager aiChat, AiChatConfig aiChatConfig) {
+  public AiChatCommand(
+      AiChatManager aiChat, AiChatConfig aiChatConfig, AiChatCorpusStore corpusStore) {
     this.aiChat = aiChat;
     this.aiChatConfig = aiChatConfig;
+    this.corpusStore = corpusStore;
   }
 
   /** 发一句到公共聊天 */
@@ -99,6 +104,31 @@ public class AiChatCommand extends AbstractCommand {
     }
     LangUtils.send(
         sender, translatable("fakeplayer.command.aichat.model.set", GRAY, text(name, GOLD)));
+  }
+
+  /** 查看已沉淀的语料统计 */
+  public void corpusStats(@NotNull CommandSender sender, @NotNull CommandArguments args) {
+    var stats = this.corpusStore.stats();
+    LangUtils.send(
+        sender,
+        translatable(
+            "fakeplayer.command.aichat.corpus.stats",
+            GRAY,
+            text(String.valueOf(stats.rawLines()), GOLD),
+            text(String.valueOf(stats.summaries()), GOLD),
+            text(String.valueOf(stats.characters()), GOLD)));
+  }
+
+  /** 清空所有已学语料与待总结原文 */
+  public void corpusClear(@NotNull CommandSender sender, @NotNull CommandArguments args) {
+    var before = this.corpusStore.stats();
+    this.corpusStore.clear();
+    LangUtils.send(
+        sender,
+        translatable(
+            "fakeplayer.command.aichat.corpus.cleared",
+            GRAY,
+            text(String.valueOf(before.rawLines() + before.summaries()), GOLD)));
   }
 
   private @NotNull Player readyFakeplayer(

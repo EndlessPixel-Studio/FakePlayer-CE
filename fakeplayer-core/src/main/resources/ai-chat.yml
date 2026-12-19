@@ -7,7 +7,7 @@
 
 # DO NOT EDIT
 # 不要修改
-version: 2
+version: 3
 
 # 总开关
 # Master switch
@@ -76,6 +76,29 @@ auto-reply:
   cooldown-seconds: 90      # 两次接话的最小间隔 / minimum seconds between replies
   min-length: 4             # 太短的不接 / ignore messages shorter than this
   max-length: 120           # 太长的（复制的长文）不接 / ignore messages longer than this
+
+# 语料学习: 把公共聊天去重/过滤后沉淀为可检索的 QA 片段, 回复时引用 (默认关闭)
+# 会把玩家聊天内容发送给模型做总结并持续消耗 token, 未经同意请勿开启
+# Corpus learning: deduplicate/filter public chat into searchable QA snippets used in replies
+# Sends player chat to the model for summarization and keeps consuming tokens; keep off without consent
+learning:
+  enabled: false
+  # 入库消息的最短/最长字符数
+  # Minimum/maximum characters for a message to be stored
+  min-length: 4
+  max-length: 200
+  # 最多保留多少条已总结的语料片段
+  # Maximum number of summarized snippets kept
+  max-entries: 300
+  # 语料总字符预算, 超过后丢弃最旧片段
+  # Total character budget for the corpus; oldest snippets are dropped when exceeded
+  max-chars: 20000
+  # 累积多少条原始聊天后异步总结一次
+  # Number of raw chat lines accumulated before an async summarization
+  summarize-entries: 20
+  # 回复时注入多少条最相关的语料片段, 0 表示不注入
+  # How many most relevant snippets are injected into a reply, 0 disables it
+  recall-lines: 3
 
 # 是否允许 continuous (定时主动发言)。会一直消耗 token, 默认关闭
 # Allow continuous mode (talking on a timer). It keeps burning tokens, off by default

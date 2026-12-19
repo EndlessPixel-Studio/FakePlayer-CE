@@ -87,6 +87,20 @@ public class AiChatConfig {
 
   private int autoReplyMaxLength;
 
+  private boolean learningEnabled;
+
+  private int learningMinLength;
+
+  private int learningMaxLength;
+
+  private int learningMaxEntries;
+
+  private int learningMaxChars;
+
+  private int learningSummarizeEntries;
+
+  private int learningRecallLines;
+
   private boolean allowContinuous;
 
   private int timeoutSeconds;
@@ -159,6 +173,14 @@ public class AiChatConfig {
     this.autoReplyMinLength = Math.max(1, yaml.getInt("auto-reply.min-length", 4));
     this.autoReplyMaxLength =
         Math.max(this.autoReplyMinLength, yaml.getInt("auto-reply.max-length", 120));
+    this.learningEnabled = yaml.getBoolean("learning.enabled", false);
+    this.learningMinLength = Math.max(1, yaml.getInt("learning.min-length", 4));
+    this.learningMaxLength =
+        Math.max(this.learningMinLength, yaml.getInt("learning.max-length", 200));
+    this.learningMaxEntries = Math.max(1, yaml.getInt("learning.max-entries", 300));
+    this.learningMaxChars = Math.max(1000, yaml.getInt("learning.max-chars", 20000));
+    this.learningSummarizeEntries = Math.max(1, yaml.getInt("learning.summarize-entries", 20));
+    this.learningRecallLines = Math.max(0, yaml.getInt("learning.recall-lines", 3));
     this.allowContinuous = yaml.getBoolean("allow-continuous", false);
     this.timeoutSeconds = Math.max(1, yaml.getInt("timeout-seconds", 30));
     this.intervalTicks = Math.max(20, yaml.getInt("interval-ticks", 200));

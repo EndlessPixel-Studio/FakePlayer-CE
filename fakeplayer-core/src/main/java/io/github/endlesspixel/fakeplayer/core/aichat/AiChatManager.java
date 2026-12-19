@@ -25,6 +25,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -43,6 +44,7 @@ public class AiChatManager {
 
   private final AiChatConfig config;
   private final AiChatHistoryStore historyStore;
+  private final AiChatCorpusStore corpusStore;
   private final AiChatClient client;
   private final NMSBridge bridge;
   private final FakeplayerList fakeplayerList;
@@ -58,6 +60,8 @@ public class AiChatManager {
 
   private final Set<UUID> inFlight = ConcurrentHashMap.newKeySet();
 
+  private final AtomicBoolean summarizing = new AtomicBoolean(false);
+
   private static final int MAX_RECENT_CHATS = 50;
 
   private final Deque<String> recentChats = new ArrayDeque<>();
@@ -66,6 +70,7 @@ public class AiChatManager {
   public AiChatManager(
       AiChatConfig config,
       AiChatHistoryStore historyStore,
+      AiChatCorpusStore corpusStore,
       AiChatClient client,
       NMSBridge bridge,
       FakeplayerList fakeplayerList,
@@ -74,6 +79,7 @@ public class AiChatManager {
       FakeplayerConfig globalConfig) {
     this.config = config;
     this.historyStore = historyStore;
+    this.corpusStore = corpusStore;
     this.client = client;
     this.bridge = bridge;
     this.fakeplayerList = fakeplayerList;
@@ -108,6 +114,7 @@ public class AiChatManager {
     }
 
     this.recordChat(speaker.getName(), message);
+    this.learnChat(speaker.getName(), message);
 
     if (!config.isAutoReplyEnabled()
         || !this.isMeaningful(message)
@@ -141,6 +148,82 @@ public class AiChatManager {
 
     long distinct = text.codePoints().distinct().count();
     return distinct * 3 >= text.length();
+  }
+
+  /** 采集语料: 复用接话的过滤思路, 但不受 recent-chat-lines 与接话概率影响。 */
+  private void learnChat(@NotNull String speaker, @NotNull String message) {
+    if (!config.isLearningEnabled() || !this.isMeaningful(message)) {
+      return;
+    }
+    if (this.corpusStore.ingest(speaker, message)) {
+      this.maybeSummarize();
+    }
+  }
+
+  /** 累积到阈值后异步调用当前模型把原文总结成语料片段。 */
+  private void maybeSummarize() {
+    if (!this.summarizing.compareAndSet(false, true)) {
+      return;
+    }
+    var model = config.resolveActiveModel();
+    if (model == null || model.resolveApiKey() == null) {
+      this.summarizing.set(false);
+      return;
+    }
+    var batch = this.corpusStore.drainRawForSummary();
+    if (batch.isEmpty()) {
+      this.summarizing.set(false);
+      return;
+    }
+
+    var messages = new ArrayList<ChatMessage>();
+    messages.add(
+        ChatMessage.system(
+            "你是语料整理助手。把下面的 Minecraft 服务器聊天记录整理成若干条"
+                + "简短、客观、可复用的事实或问答片段, 每行一条, 不要编号, 不要解释。"
+                + "过滤掉无意义内容和隐私信息。"));
+    for (var entry : batch) {
+      messages.add(ChatMessage.user(entry.speaker() + ": " + entry.text()));
+    }
+
+    this.client
+        .complete(config, model, messages)
+        .whenComplete(
+            (completion, error) -> {
+              try {
+                if (error != null || completion == null || completion.content().isBlank()) {
+                  this.corpusStore.restoreRaw(batch);
+                  log.warning("AI 语料总结失败: " + (error == null ? "空结果" : rootMessage(error)));
+                  return;
+                }
+                var lines =
+                    completion
+                        .content()
+                        .lines()
+                        .map(String::trim)
+                        .filter(line -> !line.isEmpty())
+                        .toList();
+                if (lines.isEmpty()) {
+                  this.corpusStore.restoreRaw(batch);
+                  return;
+                }
+                var summarized = new ArrayList<AiChatCorpusStore.Entry>();
+                var fingerprints =
+                    batch.stream().map(AiChatCorpusStore.Entry::fingerprint).toList();
+                for (var i = 0; i < lines.size(); i++) {
+                  // 每条摘要关联一条原文指纹以保留去重; 摘要多于原文时复用最后一条
+                  var fingerprint = fingerprints.get(Math.min(i, fingerprints.size() - 1));
+                  summarized.add(
+                      new AiChatCorpusStore.Entry("summary", "AI", lines.get(i), fingerprint));
+                }
+                this.corpusStore.applySummaries(summarized);
+              } catch (RuntimeException e) {
+                this.corpusStore.restoreRaw(batch);
+                log.warning("AI 语料总结处理失败: " + rootMessage(e));
+              } finally {
+                this.summarizing.set(false);
+              }
+            });
   }
 
   private boolean tryAcquireAutoReply() {
@@ -240,6 +323,14 @@ public class AiChatManager {
     var recent = this.recentChatSnapshot();
     if (!recent.isEmpty()) {
       messages.add(ChatMessage.system("最近的公共聊天记录:\n" + String.join("\n", recent)));
+    }
+
+    if (config.isLearningEnabled() && config.getLearningRecallLines() > 0) {
+      var query = recent.isEmpty() ? turn : recent.get(recent.size() - 1);
+      var recalled = this.corpusStore.search(query, config.getLearningRecallLines());
+      if (!recalled.isEmpty()) {
+        messages.add(ChatMessage.system("已知的服务器相关讯息:\n- " + String.join("\n- ", recalled)));
+      }
     }
 
     synchronized (history) {
