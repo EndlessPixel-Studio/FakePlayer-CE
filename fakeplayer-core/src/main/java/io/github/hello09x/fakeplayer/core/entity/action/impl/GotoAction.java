@@ -32,9 +32,12 @@ public class GotoAction implements Action {
 
   /** 在此 tick 窗口内到目标的水平距离至少要缩短这么多, 否则视为无进展 */
   private static final int PROGRESS_WINDOW = 40;
+
   private static final double MIN_PROGRESS = 0.4;
+
   /** 连续脱困这么多次仍无进展就放弃, 避免无限挖/传送 */
   private static final int MAX_ESCAPES = 4;
+
   /** 脱困后的宽限期, 期间不判定无进展 */
   private static final int GRACE_TICKS = 20;
 

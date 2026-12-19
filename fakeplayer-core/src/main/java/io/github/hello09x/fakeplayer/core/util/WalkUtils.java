@@ -12,11 +12,9 @@ import org.jetbrains.annotations.Nullable;
 /** 假人行走相关的落点计算 */
 public final class WalkUtils {
 
-  /**
-   * "目标周围无落脚点" 的短期缓存, 避免多个假人重复扫描同一片区域。
-   * 只缓存 null 结果 (与玩家位置偏好无关); 找到落点不入缓存, 因为最优落点依赖玩家高度。
-   */
+  /** "目标周围无落脚点" 的短期缓存, 避免多个假人重复扫描同一片区域。 只缓存 null 结果 (与玩家位置偏好无关); 找到落点不入缓存, 因为最优落点依赖玩家高度。 */
   private static final ConcurrentMap<BlockKey, Long> NO_STAND_CACHE = new ConcurrentHashMap<>();
+
   private static final long NO_STAND_TTL_MS = 10_000L;
   private static final int CACHE_MAX_ENTRIES = 2048;
 
