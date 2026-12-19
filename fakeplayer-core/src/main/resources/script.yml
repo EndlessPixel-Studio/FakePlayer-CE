@@ -1,0 +1,57 @@
+# ============================================================
+# 假人脚本命令策略 / Script command policy
+# ============================================================
+# 控制 .fpfunction 与 /fp cmd 可以执行哪些命令；修改后执行 /fp reload。
+# Controls which commands .fpfunction and /fp cmd may execute; run /fp reload after editing.
+
+# DO NOT EDIT
+# 不要修改
+version: 1
+
+# 是否允许使用 /fp cmd（包括手动执行与脚本内调用，默认开启）
+# Whether /fp cmd can be used at all, both manually and inside scripts (enabled by default)
+fp-cmd-enabled: true
+
+# .fpfunction 中是否允许调用 /fp cmd（默认关闭；sleep、fp、fakeplayer 始终允许）
+# Whether .fpfunction may call /fp cmd (disabled by default; sleep, fp and fakeplayer are always allowed)
+script-allow-fp-cmd: false
+
+# .fpfunction 可以直接调用的非 fp 命令，true 允许 / false 拒绝。
+# 键可以是完整命令或子命令前缀（空格分隔），最长匹配优先；未列出的命令一律拒绝。
+# 例：scoreboard 控制整条命令，scoreboard players 只控制该子命令。
+# 注意：开启 execute 或 function 等于允许在它们内部执行其他命令，可绕过其他单独命令开关。
+# 把 function 设为 true 等于允许该数据包函数内的所有命令；请只放行可信脚本与数据包。
+# Extra commands .fpfunction may call directly. Prefix rules, longest match wins, unlisted commands are denied.
+# Warning: allowing execute or function lets them run other commands and bypass per-command switches.
+# Enabling function allows every command inside those datapack functions; only allow trusted packs.
+script-commands:
+  scoreboard: false
+  scoreboard objectives: false
+  scoreboard players: false
+  function: false
+  execute: false
+  say: false
+  tellraw: false
+  give: false
+  tp: false
+  teleport: false
+  # 其他命令示例 / more examples:
+  # attribute: false
+
+# /fp cmd 允许假人执行的命令（脚本内调用同样受此限制），规则格式与 script-commands 相同。
+# 未列出的命令默认允许（保持旧行为）；设为 false 可阻止假人通过 /fp cmd 执行该命令。
+# 注意：开启 execute 或 function 可绕过其他单独命令开关。
+# Commands /fp cmd may run as the fake player, including calls from scripts. Same prefix rules.
+# Warning: allowing execute or function lets them run other commands and bypass per-command switches.
+# Unlisted commands are allowed for backwards compatibility; set false to block a command.
+fp-cmd-commands:
+  scoreboard: false
+  scoreboard objectives: false
+  scoreboard players: false
+  function: false
+  execute: false
+  op: false
+  deop: false
+  stop: false
+  ban: false
+  kick: false

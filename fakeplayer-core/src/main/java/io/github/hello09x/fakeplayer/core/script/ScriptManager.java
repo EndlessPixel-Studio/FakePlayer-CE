@@ -29,10 +29,12 @@ public class ScriptManager {
 
   private final Path scriptsFolder;
   private final Logger log;
+  private final ScriptConfig scriptConfig;
 
   @Inject
-  public ScriptManager() {
+  public ScriptManager(ScriptConfig scriptConfig) {
     this.log = Main.getInstance().getLogger();
+    this.scriptConfig = scriptConfig;
     this.scriptsFolder = new File(Main.getInstance().getDataFolder(), "script").toPath();
     try {
       Files.createDirectories(scriptsFolder);
@@ -54,7 +56,8 @@ public class ScriptManager {
 
     List<ScriptParser.Action> actions;
     try {
-      actions = ScriptParser.parse(Files.readAllLines(file, StandardCharsets.UTF_8));
+      var policy = scriptConfig.getPolicy();
+      actions = ScriptParser.parse(Files.readAllLines(file, StandardCharsets.UTF_8), policy);
     } catch (NoSuchFileException e) {
       sendNotFound(sender, name);
       return;
@@ -83,11 +86,24 @@ public class ScriptManager {
   private void sendParseError(
       @NotNull CommandSender sender, @NotNull ScriptParser.ScriptParseException e) {
     var key =
-        e.type() == ScriptParser.ErrorType.INVALID_SLEEP
-            ? "fakeplayer.command.script.error.invalid-sleep"
-            : "fakeplayer.command.script.error.not-mcfunction";
+        switch (e.type()) {
+          case INVALID_SLEEP -> "fakeplayer.command.script.error.invalid-sleep";
+          case COMMAND_DISABLED -> "fakeplayer.command.script.error.command-disabled";
+          case NOT_MCFUNCTION -> "fakeplayer.command.script.error.not-mcfunction";
+        };
     LangUtils.send(
         sender, translatable(key, RED, text(String.valueOf(e.lineNumber())), text(e.argument())));
+  }
+
+  private void sendCommandDisabled(
+      @NotNull CommandSender sender, int lineNumber, @NotNull String command) {
+    LangUtils.send(
+        sender,
+        translatable(
+            "fakeplayer.command.script.error.command-disabled",
+            RED,
+            text(String.valueOf(lineNumber)),
+            text(command)));
   }
 
   private void executeFrom(
@@ -109,6 +125,12 @@ public class ScriptManager {
       }
 
       var command = (ScriptParser.RunCommand) action;
+      var policy = scriptConfig.getPolicy();
+      if (!policy.isScriptLineAllowed(command.command())) {
+        sendCommandDisabled(
+            sender, command.lineNumber(), ScriptParser.describeCommand(command.command()));
+        return;
+      }
       try {
         if (!Bukkit.getServer().dispatchCommand(sender, command.command())) {
           sendDispatchError(sender, command, command.command());

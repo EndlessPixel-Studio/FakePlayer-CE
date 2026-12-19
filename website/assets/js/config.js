@@ -1,12 +1,16 @@
     (function () {
       const configItems = [];
       const aiItems = [];
+      const scriptItems = [];
 
       function add(group, path, v, t, d, n) {
         configItems.push({ group, path, v, t, d, n: n || '' });
       }
       function addAi(group, path, v, t, d, n) {
         aiItems.push({ group, path, v, t, d, n: n || '' });
+      }
+      function addScript(group, path, v, t, d, n) {
+        scriptItems.push({ group, path, v, t, d, n: n || '' });
       }
 
       add('基础', 'version', 50, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
@@ -179,6 +183,30 @@
       addAi('提示词 / Prompts', 'turn-prompt', '说一句话。', 'string', '每轮请求追加的用户提示，{name} 可用。');
       addAi('提示词 / Prompts', 'private-format', '<gray>[{name} -> 你] {message}</gray>', 'string', '私聊消息格式，支持 MiniMessage。', '可使用 {name} 和 {message} 占位符。');
 
+      addScript('基础', 'version', 1, 'int', '脚本命令策略配置模板版本，由插件升级配置时自动维护。', '不要手动修改；缺少配置项时会自动补齐并生成 .bak 备份。');
+      addScript('脚本策略 / Script policy', 'fp-cmd-enabled', true, 'bool', '是否允许使用 /fp cmd（手动执行与脚本内调用都受控）。', '设为 false 后所有 /fp cmd 调用都会被拒绝；修改后执行 /fp reload。');
+      addScript('脚本策略 / Script policy', 'script-allow-fp-cmd', false, 'bool', '.fpfunction 中是否允许调用 /fp cmd。', '默认关闭，避免脚本通过 fp cmd 绕过 script-commands 白名单；sleep、fp、fakeplayer 的其他子命令不受影响。');
+      addScript('脚本策略 / Script policy', 'script-commands.scoreboard', false, 'bool', '.fpfunction 是否可直接调用 scoreboard 命令。', '只写命令前缀时控制整条命令；可通过更长的前缀单独放行子命令。');
+      addScript('脚本策略 / Script policy', 'script-commands.scoreboard objectives', false, 'bool', '.fpfunction 是否可调用 scoreboard objectives 子命令。');
+      addScript('脚本策略 / Script policy', 'script-commands.scoreboard players', false, 'bool', '.fpfunction 是否可调用 scoreboard players 子命令。', '例外：把这一项设为 true，可以只放行 scoreboard players，而 scoreboard objectives 仍保持 false。');
+      addScript('脚本策略 / Script policy', 'script-commands.function', false, 'bool', '.fpfunction 是否可直接调用 function 命令。', '注意：function 内部命令无法被插件审计，启用等于放行这些数据包函数里的所有命令。');
+      addScript('脚本策略 / Script policy', 'script-commands.execute', false, 'bool', '.fpfunction 是否可直接调用 execute 命令。', '注意：允许 execute 后，execute ... run 可在内部执行其他命令，会绕过其他单独命令开关。');
+      addScript('脚本策略 / Script policy', 'script-commands.say', false, 'bool', '.fpfunction 是否可直接调用 say 命令。');
+      addScript('脚本策略 / Script policy', 'script-commands.tellraw', false, 'bool', '.fpfunction 是否可直接调用 tellraw 命令。');
+      addScript('脚本策略 / Script policy', 'script-commands.give', false, 'bool', '.fpfunction 是否可直接调用 give 命令。');
+      addScript('脚本策略 / Script policy', 'script-commands.tp', false, 'bool', '.fpfunction 是否可直接调用 tp 命令。');
+      addScript('脚本策略 / Script policy', 'script-commands.teleport', false, 'bool', '.fpfunction 是否可直接调用 teleport 命令。');
+      addScript('脚本策略 / Script policy', 'fp-cmd-commands.scoreboard', false, 'bool', '/fp cmd（含脚本内）是否允许假人执行 scoreboard 命令。', '未列出的命令默认允许；设为 false 可阻止假人执行。');
+      addScript('脚本策略 / Script policy', 'fp-cmd-commands.scoreboard objectives', false, 'bool', '/fp cmd 是否允许假人执行 scoreboard objectives 子命令。');
+      addScript('脚本策略 / Script policy', 'fp-cmd-commands.scoreboard players', false, 'bool', '/fp cmd 是否允许假人执行 scoreboard players 子命令。', '同样遵循最长前缀优先：可单独把这里设为 true，而 scoreboard objectives 保持 false。');
+      addScript('脚本策略 / Script policy', 'fp-cmd-commands.function', false, 'bool', '/fp cmd 是否允许假人执行 function 命令。', '注意：function 内部命令无法审计，启用等于允许函数内的所有命令。');
+      addScript('脚本策略 / Script policy', 'fp-cmd-commands.execute', false, 'bool', '/fp cmd 是否允许假人执行 execute 命令。', '注意：execute ... run 可在内部执行其他命令，会绕过其他单独命令开关。');
+      addScript('脚本策略 / Script policy', 'fp-cmd-commands.op', false, 'bool', '/fp cmd 是否允许假人执行 op 命令。');
+      addScript('脚本策略 / Script policy', 'fp-cmd-commands.deop', false, 'bool', '/fp cmd 是否允许假人执行 deop 命令。');
+      addScript('脚本策略 / Script policy', 'fp-cmd-commands.stop', false, 'bool', '/fp cmd 是否允许假人执行 stop 命令。');
+      addScript('脚本策略 / Script policy', 'fp-cmd-commands.ban', false, 'bool', '/fp cmd 是否允许假人执行 ban 命令。');
+      addScript('脚本策略 / Script policy', 'fp-cmd-commands.kick', false, 'bool', '/fp cmd 是否允许假人执行 kick 命令。');
+
       const groupDocs = {
         '基础': '配置模板自身的元信息。插件升级配置时会用它判断需要补齐哪些键。',
         '语言 / Language': '控制插件消息、命令帮助和错误提示的语言。资源文件内置简体中文、繁体中文、香港繁体、英文、日文和巴西葡语。',
@@ -209,7 +237,8 @@
         '自动接话 / Auto reply': '玩家发言后按概率、冷却和长度过滤，偶尔让某个假人接一句话。比 continuous 更省 token。',
         '语料学习 / Learning': '把公共聊天去重、过滤后交给模型总结成可检索片段，回复时按关键词引用。默认关闭，会持续消耗 token 并把聊天内容发给模型。',
         '行为 / Behaviour': '控制发言模式、超时和定时发言间隔。continuous 会持续消耗 token。',
-        '提示词 / Prompts': '系统提示词和消息格式。{name} 代表假人名称，{message} 代表生成内容；私聊格式支持 MiniMessage。'
+        '提示词 / Prompts': '系统提示词和消息格式。{name} 代表假人名称，{message} 代表生成内容；私聊格式支持 MiniMessage。',
+        '脚本策略 / Script policy': '控制 .fpfunction 与 /fp cmd 可以执行哪些命令。默认脚本只允许 sleep、fp、fakeplayer；额外命令需要在 script-commands 中显式放行。规则按命令/子命令前缀匹配，最长前缀优先；修改后执行 /fp reload。'
       };
 
       const branchDocs = {
@@ -240,7 +269,9 @@
         'models.<name>': '自定义模型项的占位示例。实际使用时把 <name> 换成你自己的模型名称。',
         'inventory-context': 'AI 聊天背包上下文总开关。还需要 config.yml 里对应的 default-features 开关同时打开。',
         'auto-reply': '自动接话参数：概率、冷却、消息长度过滤。比 continuous 更省 token。',
-        'learning': '语料学习总开关与各阈值。默认关闭；开启前请确认允许把玩家聊天内容发送给模型 API。'
+        'learning': '语料学习总开关与各阈值。默认关闭；开启前请确认允许把玩家聊天内容发送给模型 API。',
+        'script-commands': '规则键可以是完整命令或子命令前缀（空格分隔，例如 scoreboard 或 scoreboard players），最长匹配优先；未列出的命令在 .fpfunction 中默认拒绝。可以继续添加任意命令键并设为 true / false。',
+        'fp-cmd-commands': '规则格式与 script-commands 相同，控制 /fp cmd（含脚本内调用）允许假人执行的命令；未列出的命令默认允许（保持旧行为），设为 false 可禁用。'
       };
 
       const extraDetails = {
@@ -358,13 +389,20 @@
         'interval-ticks': { tip: '20 tick 约等于 1 秒。默认 200 tick 即 10 秒一次。', related: '/fp aichat interval <ticks>' },
         'system-prompt': { d: '系统提示词，{name} 会替换为假人名称。决定假人说话风格、身份认知和限制。', tip: '不要在里面写太长的内容，否则每次请求都会重复消耗 token。' },
         'turn-prompt': { tip: '每次请求追加一轮用户消息，适合提醒模型“只说一句话”。' },
-        'private-format': { tip: '支持 MiniMessage 标签。{name} 是假人名，{message} 是模型生成内容。' }
+        'private-format': { tip: '支持 MiniMessage 标签。{name} 是假人名，{message} 是模型生成内容。' },
+        'script-allow-fp-cmd': { tip: '只有确实需要在脚本里调用 /fp cmd 时才开启；开启后仍受 fp-cmd-enabled、fp-cmd-commands 和目标命令策略限制。', related: '/fp reload' },
+        'fp-cmd-enabled': { tip: '关闭后手动执行和脚本内调用 /fp cmd 都会被拒绝；不影响其他 fp 子命令。', related: '/fp reload · /fp cmd' },
+        'script-commands.function': { tip: '函数内容不在 .fpfunction 审计范围内，启用等于信任该函数里的全部命令。' },
+        'script-commands.execute': { tip: 'execute ... run 可执行任意命令，启用 execute 等于允许绕过其他单独命令开关。' },
+        'fp-cmd-commands.function': { tip: '函数内容无法审计，启用等于允许函数里的全部命令。' },
+        'fp-cmd-commands.execute': { tip: 'execute ... run 可执行任意命令，启用后其他单独命令开关可被绕过。' }
       };
 
       Object.keys(extraDetails).forEach(function (path) {
         const extra = extraDetails[path];
         const item = configItems.find(function (i) { return i.path === path; })
-          || aiItems.find(function (i) { return i.path === path; });
+          || aiItems.find(function (i) { return i.path === path; })
+          || scriptItems.find(function (i) { return i.path === path; });
         if (!item) return;
         if (extra.d) item.d = extra.d;
         if (extra.n) item.n = extra.n;
@@ -378,7 +416,11 @@
       const count = document.getElementById('count');
       let activeFile = 'config.yml';
 
-      function currentItems() { return activeFile === 'ai-chat.yml' ? aiItems : configItems; }
+      function currentItems() {
+        if (activeFile === 'ai-chat.yml') return aiItems;
+        if (activeFile === 'script.yml') return scriptItems;
+        return configItems;
+      }
 
       function formatValue(item) {
         if (item.t === 'bool' || item.t === 'int' || item.t === 'float' || item.t === 'map') return String(item.v);

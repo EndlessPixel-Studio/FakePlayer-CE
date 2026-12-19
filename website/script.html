@@ -11,11 +11,11 @@
   <meta property="og:site_name" content="FakePlayer CE">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:title" content="假人脚本 · FakePlayer CE">
-  <meta property="og:description" content="在 script 目录放置 .fpfunction 文件，用 sleep 与 fp/fakeplayer 命令按顺序编排假人操作。">
+  <meta property="og:description" content="在 script 目录放置 .fpfunction 文件，用 sleep 与 fp/fakeplayer 命令编排假人操作；在 script.yml 中细粒度配置额外允许的命令。">
   <meta property="og:url" content="https://fpce.endlesspixel.cn/website/script.html">
   <meta property="og:image" content="https://fpce.endlesspixel.cn/website/assets/logo.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="description" content="在 script 目录放置 .fpfunction 文件，用 sleep 与 fp/fakeplayer 命令按顺序编排假人操作。">
+  <meta name="description" content="在 script 目录放置 .fpfunction 文件，用 sleep 与 fp/fakeplayer 命令编排假人操作；在 script.yml 中细粒度配置额外允许的命令。">
   <link rel="stylesheet" href="assets/css/common.css">
   <link rel="stylesheet" href="assets/css/index.css">
   <link rel="stylesheet" href="assets/css/script.css">
@@ -30,14 +30,15 @@
       <p>
         把 <code>.fpfunction</code> 文件放进插件数据目录的 <code>script/</code> 文件夹，即可用
         <code>/fp script run &lt;名称&gt;</code> 按顺序执行假人命令，并用 <code>sleep</code> 控制每一步的间隔。
-        脚本只允许 <code>sleep</code> 与 <code>fp</code> / <code>fakeplayer</code> 命令，不是完整的 mcfunction 执行器。
+        默认只允许 <code>sleep</code> 与 <code>fp</code> / <code>fakeplayer</code>；需要 <code>scoreboard</code>、
+        <code>function</code>、<code>execute</code> 等额外命令时，可在 <code>script.yml</code> 中按命令/子命令前缀细粒度放行。
       </p>
     </header>
 
     <section class="section">
       <div class="section-head">
         <h2>快速开始</h2>
-        <p>插件启动时会自动创建 <code>script/</code> 目录。</p>
+        <p>插件启动时会自动创建 <code>script/</code> 目录与 <code>script.yml</code> 配置文件。</p>
       </div>
       <div class="script-grid">
         <article class="script-card">
@@ -45,6 +46,7 @@
           <p>在插件数据目录下新建 <code>.fpfunction</code> 文件，通常路径为 <code>plugins/FakePlayer-CE/script/</code>：</p>
           <pre class="script-code"><span class="c">plugins/</span>
 └── FakePlayer-CE/
+    ├── script.yml
     └── script/
         └── demo.fpfunction</pre>
         </article>
@@ -55,7 +57,7 @@
 /fp script run demo</pre>
           <p>
             文件名可省略 <code>.fpfunction</code> 后缀，命令补全会自动提示 <code>script/</code> 下的脚本。
-            需要权限 <code>fakeplayer.command.script</code>（默认仅 OP）。
+            需要权限 <code>fakeplayer.command.script</code>（默认仅 OP）；修改 <code>script.yml</code> 后执行 <code>/fp reload</code>。
           </p>
         </article>
       </div>
@@ -85,11 +87,15 @@ fp say once Bot_1 大家好</pre>
               </tr>
               <tr>
                 <td><code>fp ...</code></td>
-                <td>执行任意 <code>/fp</code> 子命令，例如 <code>fp spawn Bot_1</code></td>
+                <td>执行 <code>/fp</code> 子命令，例如 <code>fp spawn Bot_1</code>；<code>fp cmd</code> 另由配置开关控制</td>
               </tr>
               <tr>
                 <td><code>fakeplayer ...</code></td>
                 <td>与 <code>fp ...</code> 相同的完整命令名</td>
+              </tr>
+              <tr>
+                <td><code>scoreboard ...</code> 等</td>
+                <td>默认拒绝；在 <code>script.yml</code> 的 <code>script-commands</code> 中显式设为 <code>true</code> 后才允许</td>
               </tr>
               <tr>
                 <td><code># ...</code></td>
@@ -103,21 +109,59 @@ fp say once Bot_1 大家好</pre>
 
     <section class="section">
       <div class="section-head">
-        <h2>只允许假人命令</h2>
-        <p>出现其他命令时，整个脚本会在执行前被拒绝。</p>
+        <h2>细粒度命令白名单：<code>script.yml</code></h2>
+        <p>配置会自动创建并补全缺失项；修改后执行 <code>/fp reload</code> 生效。</p>
+      </div>
+      <div class="script-grid">
+        <article class="script-card">
+          <h3>示例配置</h3>
+          <pre class="script-code">version: 1
+fp-cmd-enabled: true
+script-allow-fp-cmd: false
+
+script-commands:
+  scoreboard: false
+  scoreboard objectives: false
+  scoreboard players: true
+  function: false
+  execute: false
+
+fp-cmd-commands:
+  scoreboard: false
+  function: false
+  execute: false
+  op: false
+  stop: false</pre>
+          <p>规则键可以写完整命令或子命令前缀（空格分隔），<strong>最长匹配优先</strong>。</p>
+        </article>
+        <article class="script-card">
+          <h3>字段说明</h3>
+          <ul>
+            <li><code>script-commands</code>：<code>.fpfunction</code> 可直接调用的非 fp 命令；未列出的命令默认拒绝。上面的例子只放行 <code>scoreboard players</code> 子命令。</li>
+            <li><code>script-allow-fp-cmd</code>：是否允许脚本内调用 <code>/fp cmd</code>，默认 <code>false</code>，避免脚本通过它绕过命令限制。</li>
+            <li><code>fp-cmd-enabled</code>：是否允许使用 <code>/fp cmd</code>（手动与脚本内都受控），默认 <code>true</code>。</li>
+            <li><code>fp-cmd-commands</code>：<code>/fp cmd</code>（含脚本内）允许假人执行的命令；未列出的命令默认允许，列出并设为 <code>false</code> 可禁用，默认禁用 <code>scoreboard</code>、<code>function</code>、<code>execute</code>、<code>op</code>、<code>deop</code>、<code>stop</code>、<code>ban</code>、<code>kick</code>。</li>
+            <li><code>version</code>：模板版本，由插件自动维护，不要手动修改。</li>
+          </ul>
+        </article>
       </div>
       <div class="script-note">
         <p>
-          脚本不是 mcfunction 文件：<code>say</code>、<code>give</code>、<code>execute</code> 等其他命令会让整个脚本在执行前被拒绝，
-          并指出出错的行号与命令。例如：
+          <strong>注意：</strong>放行 <code>execute</code> 或 <code>function</code> 等于允许它们内部再执行其他命令，会绕过其他单独命令开关；<code>function</code> 的数据包内容无法被插件审计。请只放行可信脚本与数据包。
         </p>
-        <pre class="script-code">第 2 行包含不允许的命令“say”：这不是 mcfunction 文件，如果你需要更高级的功能请制作数据包。</pre>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>校验与执行规则</h2>
+        <p>出现未允许的命令时，整个脚本会在执行前被拒绝。</p>
       </div>
       <div class="script-grid">
         <article class="script-card">
           <h3>执行规则</h3>
           <ul>
-            <li>文件会先整体解析校验，全部合法后才会执行第一行。</li>
+            <li>文件会先整体解析校验，全部合法后才会执行第一行；执行期间若配置被重载导致某行不再允许，会在该行停止并报错。</li>
             <li>命令以执行者身份运行，权限按执行者检查（控制台拥有完整权限）。</li>
             <li>玩家中途退出时，剩余脚本停止执行。</li>
             <li><code>sleep</code> 使用全局调度器延后执行，不会阻塞服务器主线程。</li>
@@ -125,10 +169,12 @@ fp say once Bot_1 大家好</pre>
           </ul>
         </article>
         <article class="script-card">
-          <h3>需要更复杂的功能？</h3>
+          <h3>报错示例与更多说明</h3>
+          <pre class="script-code">第 2 行的命令“say”未被 script.yml 允许；这不是 mcfunction 文件，请在 script.yml 中放行或使用数据包实现更高级功能。</pre>
           <p>
-            <code>.fpfunction</code> 不是用于替代 mcfunction 的完整脚本语言；如果需要选择器、条件判断、变量、
-            循环或调用任意命令，请制作数据包，或通过其他插件提供对应命令。
+            默认未放行任何额外命令时，<code>say</code>、<code>give</code> 等仍会在执行前被拒绝。
+            如果脚本需要选择器、条件判断、变量或循环，请制作数据包；<code>script.yml</code> 所有配置项也可在
+            <a href="config.html">配置讲解页</a>的 <code>script.yml</code> 标签查看。
           </p>
           <p><a href="commands.html?cmd=script">查看 /fp script 命令文档 →</a></p>
         </article>
