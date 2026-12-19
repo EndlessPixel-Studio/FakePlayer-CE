@@ -201,19 +201,16 @@ public class GotoAction implements Action {
     return false;
   }
 
-  /**
-   * 更新 A* 路径并返回本 tick 要走向的落脚点; 返回 null 表示走最终目标 (直线兜底)。
-   * 只计算一次, 卡住脱困时会重置以便重算。
-   */
-  private Node updatePath(
-      Location location, double targetX, double targetY, double targetZ) {
+  /** 更新 A* 路径并返回本 tick 要走向的落脚点; 返回 null 表示走最终目标 (直线兜底)。 只计算一次, 卡住脱困时会重置以便重算。 */
+  private Node updatePath(Location location, double targetX, double targetY, double targetZ) {
     var config = Main.getInjector().getInstance(FakeplayerConfig.class);
     if (!config.isGotoPathfindingEnabled()) {
       return null;
     }
 
-    var goal = new Node((int) Math.floor(targetX), (int) Math.floor(targetY) - 1,
-        (int) Math.floor(targetZ));
+    var goal =
+        new Node(
+            (int) Math.floor(targetX), (int) Math.floor(targetY) - 1, (int) Math.floor(targetZ));
     if (!goal.equals(this.pathGoal)) {
       // 目标改变: 丢弃旧路径重算
       this.pathGoal = goal;
@@ -221,9 +218,10 @@ public class GotoAction implements Action {
       this.pathTried = false;
     }
 
-    var distance = Math.sqrt(
-        (targetX - location.getX()) * (targetX - location.getX())
-            + (targetZ - location.getZ()) * (targetZ - location.getZ()));
+    var distance =
+        Math.sqrt(
+            (targetX - location.getX()) * (targetX - location.getX())
+                + (targetZ - location.getZ()) * (targetZ - location.getZ()));
     if (config.getGotoPathfindingMaxDistance() > 0
         && distance > config.getGotoPathfindingMaxDistance()) {
       return null;
@@ -231,15 +229,19 @@ public class GotoAction implements Action {
 
     if (this.path.isEmpty() && !this.pathTried) {
       this.pathTried = true;
-      var start = new Node((int) Math.floor(location.getX()),
-          (int) Math.floor(location.getY()) - 1, (int) Math.floor(location.getZ()));
+      var start =
+          new Node(
+              (int) Math.floor(location.getX()),
+              (int) Math.floor(location.getY()) - 1,
+              (int) Math.floor(location.getZ()));
       var source = new BukkitBlockSource(location.getWorld());
-      var result = AStarPathfinder.find(
-          source,
-          start,
-          goal,
-          config.getGotoPathfindingMaxNodes(),
-          TimeUnit.MILLISECONDS.toNanos(config.getGotoPathfindingTimeBudgetMs()));
+      var result =
+          AStarPathfinder.find(
+              source,
+              start,
+              goal,
+              config.getGotoPathfindingMaxNodes(),
+              TimeUnit.MILLISECONDS.toNanos(config.getGotoPathfindingTimeBudgetMs()));
       if (result.complete() && result.path().size() > 1) {
         this.path = result.path();
         this.pathIndex = 1; // 跳过起点
@@ -250,8 +252,7 @@ public class GotoAction implements Action {
       var node = this.path.get(this.pathIndex);
       var wx = node.x() + 0.5D - location.getX();
       var wz = node.z() + 0.5D - location.getZ();
-      if (wx * wx + wz * wz < 0.36
-          && Math.abs(node.y() + 1D - location.getY()) < 1.0D) {
+      if (wx * wx + wz * wz < 0.36 && Math.abs(node.y() + 1D - location.getY()) < 1.0D) {
         this.pathIndex++;
       } else {
         return node;

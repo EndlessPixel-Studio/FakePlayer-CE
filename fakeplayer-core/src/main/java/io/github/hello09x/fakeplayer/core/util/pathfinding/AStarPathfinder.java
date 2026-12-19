@@ -8,15 +8,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
-import java.util.Set;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * 轻量级方块 A* 寻路。纯 Java 实现, 不依赖 Bukkit, 便于单元测试。
  *
- * <p>节点是可站立位置 (脚下方块坐标), 边包括水平行走、上台阶、下落和涉水。
- * 启发式用 octile 水平距离 + 非对称 Y 代价 (向上贵、向下便宜), 思路参考 Baritone,
+ * <p>节点是可站立位置 (脚下方块坐标), 边包括水平行走、上台阶、下落和涉水。 启发式用 octile 水平距离 + 非对称 Y 代价 (向上贵、向下便宜), 思路参考 Baritone,
  * 但为独立实现。搜索有节点数与时间预算, 超时返回离目标最近的退化路径。
  */
 public final class AStarPathfinder {
@@ -122,8 +119,7 @@ public final class AStarPathfinder {
       var nx = n.x() + dir[0];
       var nz = n.z() + dir[1];
       // 上台阶: 目标高一格, 且当前头顶有空间可跳起
-      if (source.passable(n.x(), n.y() + 2, n.z())
-          && source.isStandable(nx, n.y() + 1, nz)) {
+      if (source.passable(n.x(), n.y() + 2, n.z()) && source.isStandable(nx, n.y() + 1, nz)) {
         result.add(new Node(nx, n.y() + 1, nz));
       }
       // 平走
@@ -146,7 +142,8 @@ public final class AStarPathfinder {
     return result;
   }
 
-  private static double stepCost(@NotNull BlockSource source, @NotNull Node from, @NotNull Node to) {
+  private static double stepCost(
+      @NotNull BlockSource source, @NotNull Node from, @NotNull Node to) {
     var cost = 0D;
     if (to.y() > from.y()) {
       cost += 2D * (to.y() - from.y()); // 向上跳更贵
