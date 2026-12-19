@@ -251,6 +251,11 @@ public class AiChatConfig {
     }
   }
 
+  /** 是否有任何功能需要读取公共聊天 (自动接话 / 语料学习 / 最近聊天上下文) */
+  public boolean isChatObserved() {
+    return this.recentChatLines > 0 || this.autoReplyEnabled || this.learningEnabled;
+  }
+
   public @Nullable AiChatModel resolveActiveModel() {
     var selected = this.models.get(this.activeModel);
     if (selected != null) {

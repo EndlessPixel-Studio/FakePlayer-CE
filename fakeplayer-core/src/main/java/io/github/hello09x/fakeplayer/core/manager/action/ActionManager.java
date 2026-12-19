@@ -15,7 +15,6 @@ import io.github.hello09x.fakeplayer.core.entity.action.impl.FollowAction;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
-import java.util.stream.Collectors;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
@@ -61,28 +60,36 @@ public class ActionManager {
     // tick 由各假人的 FakeplayerTicker 在实体调度器上按玩家驱动 (Folia 兼容), 见 #tick(Player)
   }
 
+  private static boolean isActive(@NotNull ActionSetting setting) {
+    // -1 表示持续执行 (continuous) 的动作, 与 getActiveActions 的判定保持一致
+    return setting.remains > 0 || setting.remains == -1;
+  }
+
   public boolean hasActiveAction(@NotNull Player player, @NotNull ActionType action) {
-    return Optional.ofNullable(this.managers.get(player.getUniqueId()))
-        .map(manager -> manager.get(action))
-        // -1 表示持续执行 (continuous) 的动作, 与 getActiveActions 的判定保持一致
-        .filter(ac -> ac.getSetting().remains > 0 || ac.getSetting().remains == -1)
-        .isPresent();
+    var manager = this.managers.get(player.getUniqueId());
+    if (manager == null) {
+      return false;
+    }
+    var ticker = manager.get(action);
+    return ticker != null && isActive(ticker.getSetting());
   }
 
   public @NotNull @Unmodifiable Set<ActionType> getActiveActions(@NotNull Player player) {
     var manager = this.managers.get(player.getUniqueId());
-    if (manager == null || managers.isEmpty()) {
+    if (manager == null || manager.isEmpty()) {
       return Collections.emptySet();
     }
 
-    return manager.entrySet().stream()
-        .filter(
-            action -> {
-              int remains = action.getValue().getSetting().remains;
-              return remains > 0 || remains == -1;
-            })
-        .map(Map.Entry::getKey)
-        .collect(Collectors.toSet());
+    Set<ActionType> active = null;
+    for (var entry : manager.entrySet()) {
+      if (isActive(entry.getValue().getSetting())) {
+        if (active == null) {
+          active = EnumSet.noneOf(ActionType.class);
+        }
+        active.add(entry.getKey());
+      }
+    }
+    return active == null ? Collections.emptySet() : Collections.unmodifiableSet(active);
   }
 
   /**
@@ -140,20 +147,31 @@ public class ActionManager {
    * @return 当前所有活跃动作的名称（内置 + 自定义）
    */
   public @NotNull @Unmodifiable Set<String> getActiveActionNames(@NotNull Player player) {
-    var names =
-        new java.util.HashSet<String>(
-            this.getActiveActions(player).stream().map(Enum::name).toList());
-    var custom = this.customManagers.get(player.getUniqueId());
-    if (custom != null) {
-      custom.forEach(
-          (name, ticker) -> {
-            int remains = ticker.getSetting().remains;
-            if (remains > 0 || remains == -1) {
-              names.add(name);
-            }
-          });
+    var id = player.getUniqueId();
+    Set<String> names = null;
+    var tickers = this.managers.get(id);
+    if (tickers != null) {
+      for (var entry : tickers.entrySet()) {
+        if (isActive(entry.getValue().getSetting())) {
+          if (names == null) {
+            names = new HashSet<>();
+          }
+          names.add(entry.getKey().name());
+        }
+      }
     }
-    return Collections.unmodifiableSet(names);
+    var custom = this.customManagers.get(id);
+    if (custom != null) {
+      for (var entry : custom.entrySet()) {
+        if (isActive(entry.getValue().getSetting())) {
+          if (names == null) {
+            names = new HashSet<>();
+          }
+          names.add(entry.getKey());
+        }
+      }
+    }
+    return names == null ? Collections.emptySet() : Collections.unmodifiableSet(names);
   }
 
   public boolean hasActiveAction(@NotNull Player player, @NotNull String actionName) {

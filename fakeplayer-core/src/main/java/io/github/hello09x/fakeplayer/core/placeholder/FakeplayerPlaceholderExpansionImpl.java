@@ -16,7 +16,8 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
-import java.util.Optional;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 import me.clip.placeholderapi.expansion.PlaceholderExpansion;
 import org.bukkit.Bukkit;
@@ -40,6 +41,9 @@ public class FakeplayerPlaceholderExpansionImpl extends PlaceholderExpansion
 
   /** 1 tick = 50ms */
   private static final long TICK_MILLIS = 50L;
+
+  /** DateTimeFormatter 编译较贵, 占位符(记分板/TAB)高频调用时按格式缓存 */
+  private final Map<String, DateTimeFormatter> timeFormatters = new ConcurrentHashMap<>();
 
   private final FakeplayerManager manager;
   private final ActionManager actionManager;
@@ -89,9 +93,26 @@ public class FakeplayerPlaceholderExpansionImpl extends PlaceholderExpansion
 
     // 全局: /papi parse --null fakeplayer_list
     if (key.equals("list")) {
-      return java.util.stream.Stream.concat(
-              manager.getAll().stream().map(Player::getName), packetManager.getNames().stream())
-          .collect(Collectors.joining(separator()));
+      var separator = separator();
+      var all = manager.getAll();
+      var names = packetManager.getNames();
+      var builder = new StringBuilder();
+      var first = true;
+      for (var fake : all) {
+        if (!first) {
+          builder.append(separator);
+        }
+        first = false;
+        builder.append(fake.getName());
+      }
+      for (var name : names) {
+        if (!first) {
+          builder.append(separator);
+        }
+        first = false;
+        builder.append(name);
+      }
+      return builder.toString();
     }
 
     // 全局: /papi parse --null fakeplayer_list_0_name
@@ -109,7 +130,8 @@ public class FakeplayerPlaceholderExpansionImpl extends PlaceholderExpansion
         return "";
       }
       if (index < all.size()) {
-        return Optional.ofNullable(attribute(all.get(index), attribute)).orElse(params);
+        var value = attribute(all.get(index), attribute);
+        return value == null ? params : value;
       }
       var packets = packetManager.getAll();
       var packetIndex = index - all.size();
@@ -136,7 +158,8 @@ public class FakeplayerPlaceholderExpansionImpl extends PlaceholderExpansion
     }
 
     // 假人: /papi parse <fake player> fakeplayer_name
-    return Optional.ofNullable(attribute(player, key)).orElse(params);
+    var value = attribute(player, key);
+    return value == null ? params : value;
   }
 
   /** 取假人的某个属性, 无法识别时返回 null */
@@ -190,12 +213,16 @@ public class FakeplayerPlaceholderExpansionImpl extends PlaceholderExpansion
 
   private @NotNull String formatTime(long millis) {
     var pattern = text("fakeplayer.placeholder.time-format", DEFAULT_TIME_FORMAT);
-    DateTimeFormatter formatter;
-    try {
-      formatter = DateTimeFormatter.ofPattern(pattern);
-    } catch (IllegalArgumentException e) {
-      formatter = DateTimeFormatter.ofPattern(DEFAULT_TIME_FORMAT);
-    }
+    var formatter =
+        this.timeFormatters.computeIfAbsent(
+            pattern,
+            p -> {
+              try {
+                return DateTimeFormatter.ofPattern(p);
+              } catch (IllegalArgumentException e) {
+                return DateTimeFormatter.ofPattern(DEFAULT_TIME_FORMAT);
+              }
+            });
     return formatter.format(
         LocalDateTime.ofInstant(Instant.ofEpochMilli(millis), ZoneId.systemDefault()));
   }
