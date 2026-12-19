@@ -125,7 +125,7 @@ follow this rule (`sender.isOp() ? manager.get(name) : manager.get(sender, name)
 
 ## Translations
 
-Adding or improving a translation is a great first contribution. The built-in locales are `en`, `zh` / `zh_cn`, `zh_tw`, `zh_hk` and `ja` (`zh_cn` is an alias of
+Adding or improving a translation is a great first contribution. The built-in locales are `en`, `zh` / `zh_cn`, `zh_tw`, `zh_hk`, `ja` and `pt_br` (`zh_cn` is an alias of
 `zh`); message files live in
 `fakeplayer-core/src/main/resources/message/`. If you want to add a new locale, add the file,
 register it in the `i18n.locale` comment in `config.yml`, and update the four READMEs' locale list.

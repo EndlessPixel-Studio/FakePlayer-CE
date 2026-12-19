@@ -18,10 +18,12 @@ import io.github.hello09x.fakeplayer.core.repository.UsedIdRepository;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.logging.Logger;
 import org.apache.commons.io.IOUtils;
 import org.apache.commons.lang3.RandomStringUtils;
@@ -345,6 +347,14 @@ public class NameManager {
    * @return 序列名
    */
   public @NotNull SequenceName getRegularName(@NotNull CommandSender creator) {
+    if (config.isNamePoolEnabled()) {
+      var pooled = this.getNameFromPool();
+      if (pooled != null) {
+        return new SequenceName("pool", 0, this.getUUIDFromName(pooled), pooled);
+      }
+      log.warning("Name pool could not produce an available name, falling back to name-template");
+    }
+
     var source = config.getNameTemplate();
     if (source.isBlank()) {
       source = creator.getName();
@@ -393,6 +403,37 @@ public class NameManager {
     throw new IllegalStateException(
         "Failed to generate a name for fake player based on creator '%s'"
             .formatted(creator.getName()));
+  }
+
+  private @Nullable String getNameFromPool() {
+    var pool = NamePool.fromConfig(config);
+    var random = ThreadLocalRandom.current();
+    var tried = new HashSet<String>();
+    var maxAttempts = Math.min(64, Math.max(32, pool.size()));
+    for (int i = 0; i < maxAttempts; i++) {
+      var candidate = pool.next(random);
+      if (candidate == null) {
+        return null;
+      }
+      var name = this.applyDecoration(candidate);
+      if (!tried.add(name)) {
+        continue;
+      }
+      if (name.length() < MIN_LENGTH || name.length() > MAX_LENGTH) {
+        continue;
+      }
+      if (name.startsWith("-")) {
+        continue;
+      }
+      if (!config.getNamePattern().asPredicate().test(name)) {
+        continue;
+      }
+      if (Bukkit.getPlayerExact(name) != null) {
+        continue;
+      }
+      return name;
+    }
+    return null;
   }
 
   /**

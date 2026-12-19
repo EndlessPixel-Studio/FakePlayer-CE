@@ -91,7 +91,7 @@ OP とコンソールは**任意の**偽プレイヤーを名前で操作でき�
 
 ## 翻訳
 
-翻訳の追加・改善は最初の貢献として最適です。組み込みロケールは `en`、`zh` / `zh_cn`、`zh_tw`、`zh_hk`、`ja`（`zh_cn` は `zh` の別名）で、ファイルは `fakeplayer-core/src/main/resources/message/` にあります。新しい言語を追加する場合は、ファイルを追加し、`config.yml` の `i18n.locale` コメントに登録し、4 つの README のロケール一覧も更新してください。
+翻訳の追加・改善は最初の貢献として最適です。組み込みロケールは `en`、`zh` / `zh_cn`、`zh_tw`、`zh_hk`、`ja`、`pt_br`（`zh_cn` は `zh` の別名）で、ファイルは `fakeplayer-core/src/main/resources/message/` にあります。新しい言語を追加する場合は、ファイルを追加し、`config.yml` の `i18n.locale` コメントに登録し、4 つの README のロケール一覧も更新してください。
 
 ## 行動規範
 

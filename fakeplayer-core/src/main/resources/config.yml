@@ -16,7 +16,7 @@ version: 50
 # ============================================================
 # 语言 / Language
 # ============================================================
-# 可选项: en, zh, zh_cn, zh_tw, zh_hk, ja
+# 可选项: en, zh, zh_cn, zh_tw, zh_hk, ja, pt_br
 i18n:
   locale: zh
 
@@ -115,6 +115,33 @@ name-suffix: ''
 # Allowed characters of a custom name (regex, must start with ^ and end with $)
 # A custom name requires the `fakeplayer.spawn.name` permission
 name-pattern: '^[a-zA-Z0-9_]+$'
+
+# 内置名字池（默认关闭）: 开启后生成假人时按权重从中英文名字池随机取名, 并检查在线重名
+# 名字池会与内置词库合并, 配置里的名字会追加到对应语言和等级; 无法抽取时回退到 name-template
+# Built-in name pool (disabled by default): when enabled, generated names are drawn by weight
+# from Chinese-pinyin and English lists with online duplicate checks; configured names are appended
+# to the built-in lists; falls back to name-template when no name is available
+name-pool:
+  enabled: false
+  # 中文拼音名字的比例, 0 表示全部英文, 100 表示全部中文
+  # Percentage of Chinese-pinyin names, 0 = English only, 100 = Chinese only
+  chinese-ratio: 50
+  # 等级权重: common 最常见, normal 次之, rare 最少; 0 表示不使用该等级
+  # Tier weights: common is most frequent, normal medium, rare least; 0 disables a tier
+  weights:
+    common: 3
+    normal: 2
+    rare: 1
+  # 追加自定义名字到内置词库 (只能使用字母/数字/下划线, 长度 3-16)
+  # Extra custom names appended to the built-in lists (letters/digits/underscore, 3-16 chars)
+  chinese:
+    common: []
+    normal: []
+    rare: []
+  english:
+    common: []
+    normal: []
+    rare: []
 
 # Tab 列表中的名称样式
 # 可选项: black, dark_blue, dark_green, dark_aqua, dark_red, dark_purple, gold, gray,
