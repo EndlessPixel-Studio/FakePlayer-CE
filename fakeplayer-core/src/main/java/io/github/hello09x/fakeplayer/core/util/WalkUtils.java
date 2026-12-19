@@ -66,8 +66,8 @@ public final class WalkUtils {
   }
 
   /**
-   * 按给定约束扫描落点。评分用 octile 水平距离 + 非对称 Y 代价:
-   * 向上要跳更贵, 向下落更便宜 (借鉴 Baritone 的 GoalXZ / GoalYLevel 启发式, 独立实现)。
+   * 按给定约束扫描落点。评分用 octile 水平距离 + 非对称 Y 代价: 向上要跳更贵, 向下落更便宜 (借鉴 Baritone 的 GoalXZ / GoalYLevel 启发式,
+   * 独立实现)。
    */
   private static @Nullable Location searchStand(
       World world, Block target, Player player, double maxHorizontalSq, double maxHeightDiff) {
