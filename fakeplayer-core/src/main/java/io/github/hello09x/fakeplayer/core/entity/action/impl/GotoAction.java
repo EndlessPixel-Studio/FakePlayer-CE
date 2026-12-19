@@ -30,12 +30,25 @@ public class GotoAction implements Action {
   private static final double WATER_SPEED = 0.16;
   private static final double JUMP_VELOCITY = 0.42;
 
+  /** 在此 tick 窗口内到目标的水平距离至少要缩短这么多, 否则视为无进展 */
+  private static final int PROGRESS_WINDOW = 40;
+  private static final double MIN_PROGRESS = 0.4;
+  /** 连续脱困这么多次仍无进展就放弃, 避免无限挖/传送 */
+  private static final int MAX_ESCAPES = 4;
+  /** 脱困后的宽限期, 期间不判定无进展 */
+  private static final int GRACE_TICKS = 20;
+
   private final @NotNull NMSServerPlayer nms;
   private final @NotNull Player player;
   private final @NotNull ActionSetting setting;
 
   private int stuckTick;
   private @Nullable Location lastLocation;
+  private double progressBaseline = -1;
+  private int noProgressTick;
+  private int escapeCount;
+  private int graceTick;
+  private double graceStartHorizontal = -1;
 
   public GotoAction(
       @NotNull NMSServerPlayer nms, @NotNull Player player, @NotNull ActionSetting setting) {
@@ -72,7 +85,7 @@ public class GotoAction implements Action {
       return true;
     }
 
-    // 位置几乎不变超过 1.25s 视为卡住, 传送兜底
+    // 两种卡住信号: 位置几乎不变, 或在窗口内没有靠近目标 (借鉴 altoclef 的进度检测)
     if (lastLocation != null
         && lastLocation.getWorld() == location.getWorld()
         && lastLocation.distanceSquared(location) < 0.0004) {
@@ -81,12 +94,36 @@ public class GotoAction implements Action {
       stuckTick = 0;
     }
     lastLocation = location.clone();
-    if (stuckTick >= STUCK_TICKS) {
-      stuckTick = 0;
-      if (setting.gotoAllowDig && GotoEscapeUtils.tryDigObstacle(player, location, dx, dz)) {
-        return false;
+
+    if (graceTick > 0) {
+      // 脱困后的宽限期: 若确实靠近了目标, 说明脱困有效, 清零连续失败计数
+      graceTick--;
+      if (graceStartHorizontal - horizontal >= MIN_PROGRESS) {
+        escapeCount = 0;
+        graceTick = 0;
       }
-      if (setting.gotoAllowTeleport) {
+      progressBaseline = horizontal;
+      noProgressTick = 0;
+    } else if (progressBaseline < 0 || progressBaseline - horizontal >= MIN_PROGRESS) {
+      // 有进展: 刷新基准并清空无进展计数
+      progressBaseline = horizontal;
+      noProgressTick = 0;
+    } else {
+      noProgressTick++;
+    }
+
+    if (stuckTick >= STUCK_TICKS || noProgressTick >= PROGRESS_WINDOW) {
+      stuckTick = 0;
+      noProgressTick = 0;
+      progressBaseline = horizontal;
+      if (++escapeCount > MAX_ESCAPES) {
+        // 多次脱困仍无进展, 放弃并通知创建者, 避免无限挖/传送
+        finishUnreachable();
+        return true;
+      }
+      var escaped =
+          setting.gotoAllowDig && GotoEscapeUtils.tryDigObstacle(player, location, dx, dz);
+      if (!escaped && setting.gotoAllowTeleport) {
         var stand =
             WalkUtils.findStandLocation(
                 player,
@@ -95,7 +132,12 @@ public class GotoAction implements Action {
                     .getBlockAt(targetX.intValue(), targetY.intValue(), targetZ.intValue()));
         if (stand != null) {
           player.teleportAsync(stand);
+          escaped = true;
         }
+      }
+      if (escaped) {
+        graceTick = GRACE_TICKS;
+        graceStartHorizontal = horizontal;
       }
       return false;
     }
@@ -152,6 +194,13 @@ public class GotoAction implements Action {
     setting.remains = 0;
     reset();
     notifyCreator("fakeplayer.command.goto.arrived");
+  }
+
+  /** 多次脱困仍无进展: 结束动作并告知创建者目标不可达 */
+  private void finishUnreachable() {
+    setting.remains = 0;
+    reset();
+    notifyCreator("fakeplayer.command.goto.error.unreachable");
   }
 
   private void notifyCreator(String key) {

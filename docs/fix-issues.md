@@ -97,3 +97,6 @@
 ## yigemingzii/minecraft-fakeplayer-next
 - [yigemingzii/minecraft-fakeplayer-next PR #6](https://github.com/yigemingzii/minecraft-fakeplayer-next/pull/6) — 假人背包控制 GUI，移植时按 CE 命令/权限/消息规范改造
 - [yigemingzii/minecraft-fakeplayer-next PR #8](https://github.com/yigemingzii/minecraft-fakeplayer-next/pull/8) — PacketEvents 创建期踢出兼容，反射逻辑保留，26.x Channel 暴露按 CE 版本模块实现
+
+## gaucho-matrero/altoclef
+- [gaucho-matrero/altoclef](https://github.com/gaucho-matrero/altoclef) (MIT) — 寻路优化参考其进度检测（MovementProgressChecker）、失败放弃与缓存思想，按纯服务端方式重写于 GotoAction/WalkUtils；未使用其 Baritone 客户端依赖
