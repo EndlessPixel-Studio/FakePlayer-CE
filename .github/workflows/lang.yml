@@ -1,0 +1,38 @@
+name: Lang
+
+# 语言文件改动时检查所有 message*.properties 的条目数量与 key 一致性。
+# 独立于 CI 的 Gradle verifyMessageKeys:这里还会抓单个语言包里的重复 key。
+# 只在本 workflow 或语言文件、校验脚本变化时才跑, 避免与 CI 重复。
+on:
+  push:
+    branches:
+      - '**'
+    tags-ignore:
+      - '**'
+    paths:
+      - 'fakeplayer-core/src/main/resources/message/**'
+      - '.github/scripts/check_message_keys.py'
+      - '.github/workflows/lang.yml'
+  pull_request:
+    paths:
+      - 'fakeplayer-core/src/main/resources/message/**'
+      - '.github/scripts/check_message_keys.py'
+      - '.github/workflows/lang.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lang-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check message keys
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check message bundles
+        run: python3 .github/scripts/check_message_keys.py
