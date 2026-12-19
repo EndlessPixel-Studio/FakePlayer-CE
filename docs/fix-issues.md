@@ -100,3 +100,6 @@
 
 ## gaucho-matrero/altoclef
 - [gaucho-matrero/altoclef](https://github.com/gaucho-matrero/altoclef) (MIT) — 寻路优化参考其进度检测（MovementProgressChecker）、失败放弃与缓存思想，按纯服务端方式重写于 GotoAction/WalkUtils；未使用其 Baritone 客户端依赖
+
+## cabaletta/baritone
+- [cabaletta/baritone](https://github.com/cabaletta/baritone) (LGPL-3.0) — 仅学习 A* 启发式思想（octile 水平距离、非对称 Y 代价、超时返回退化路径），在 WalkUtils 中以独立实现重写；未复制任何源码，未使用其客户端/Baritone API
