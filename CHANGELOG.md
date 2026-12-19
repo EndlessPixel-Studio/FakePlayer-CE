@@ -37,6 +37,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **Improved GOTO pathing.** Detects stalls, bounds escape retries, caches unreachable footing, and scores spots with octile/asymmetric-Y heuristics plus relaxed fallback; ideas from [altoclef](https://github.com/gaucho-matrero/altoclef) and [Baritone](https://github.com/cabaletta/baritone).
 - **Performance: lock-free hot paths and cached snapshots.** Action tick budget now uses CAS with per-tick resets, fakeplayer list / packet-only lookups use concurrent maps, and list/placeholder snapshots are cached instead of copied, locked or resorted on every call.
 - **Performance: fewer idle tasks and allocations.** Skin cooldown is checked lazily instead of a per-tick timer, autosleep only schedules enabled fakeplayers, AI chat skips message serialization when unused, and action/creator queries avoid stream and Optional allocations.
+- **Added optional A* GOTO pathfinding ([#242](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/242)).** Off by default; detours steps, water and drops within a node/time budget, falling back to dig/teleport; heuristic ideas from [Baritone](https://github.com/cabaletta/baritone).
 
 ### 中文
 - **新增假人脚本目录与 `/fp script` 命令。** 把 `.fpfunction` 文件放入 `script` 目录后可用 `/fp script run <名称>` 执行或 `/fp script list` 查看，仅允许 `sleep <tick>`（或 `Ns`）以及 `fp`/`fakeplayer` 命令，其他命令会报错提示这不是 mcfunction 文件并建议制作数据包。
@@ -63,6 +64,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **优化 GOTO 寻路的进度检测。** 识别"在动但未接近目标"的卡住、脱困有重试上限、无落脚点短期缓存，落点评分改用 octile 与非对称 Y 并支持放宽约束重试；思路参考 [altoclef](https://github.com/gaucho-matrero/altoclef)（MIT）与 [Baritone](https://github.com/cabaletta/baritone)。
 - **性能优化：热路径去锁与快照缓存。** 动作 tick 预算改为 CAS + 每 tick 重置，假人列表 / 仅数据包假人索引改为并发集合，列表与占位符快照改为懒加载缓存，避免每次调用加锁、复制或重新排序。
 - **性能优化：减少空转任务与对象分配。** 皮肤冷却改为命令触发时惰性检查，自动睡觉只为已启用假人调度任务，AI 聊天未启用时跳过聊天内容序列化，动作与创建者查询不再使用 stream/Optional 临时对象。
+- **为 GOTO 新增可选的 A* 方块寻路（[#242](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/242)）。** 默认关闭，在节点/时间预算内规划绕障、上下台阶、涉水与下落路线，失败回退挖/传送；启发式思路参考 [Baritone](https://github.com/cabaletta/baritone)。
 
 ## fp.build25 - 2026-12-13
 

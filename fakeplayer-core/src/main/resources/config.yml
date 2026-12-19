@@ -10,7 +10,7 @@
 
 # DO NOT EDIT
 # 不要修改
-version: 50
+version: 51
 
 
 # ============================================================
@@ -338,6 +338,19 @@ goto:
     # 目标附近没有落脚点时，允许挖掘出落脚点
     # Allow digging out a stand location when none exists near the target
     dig: false
+  # 实验性 A* 方块寻路: 绕开障碍、上下台阶、涉水与下落, 失败时回退到挖/传送兜底
+  # 计算在假人所属实体线程限时执行, 默认关闭
+  # Experimental A* block pathfinding: detours obstacles, steps, water and drops; falls back to dig/teleport.
+  # Runs with a time budget on the fake player's entity thread, off by default.
+  pathfinding:
+    enabled: false
+    # 单次寻路最多扩展的节点数 / Maximum nodes expanded per search
+    max-nodes: 3000
+    # 单次寻路时间预算 (毫秒) / Time budget per search in milliseconds
+    time-budget-ms: 4
+    # 超过此水平距离不再寻路, 直接走直线 (0 表示不限制)
+    # Skip pathfinding beyond this horizontal distance and walk straight (0 = unlimited)
+    max-distance: 64
 
 
 # ============================================================

@@ -6,9 +6,15 @@ import io.github.hello09x.fakeplayer.api.spi.Action;
 import io.github.hello09x.fakeplayer.api.spi.ActionSetting;
 import io.github.hello09x.fakeplayer.api.spi.NMSServerPlayer;
 import io.github.hello09x.fakeplayer.core.Main;
+import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
 import io.github.hello09x.fakeplayer.core.util.GotoEscapeUtils;
 import io.github.hello09x.fakeplayer.core.util.WalkUtils;
+import io.github.hello09x.fakeplayer.core.util.pathfinding.AStarPathfinder;
+import io.github.hello09x.fakeplayer.core.util.pathfinding.AStarPathfinder.Node;
+import io.github.hello09x.fakeplayer.core.util.pathfinding.BukkitBlockSource;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
 import org.bukkit.Location;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.entity.Player;
@@ -53,6 +59,11 @@ public class GotoAction implements Action {
   private int graceTick;
   private double graceStartHorizontal = -1;
 
+  private List<Node> path = List.of();
+  private int pathIndex;
+  private boolean pathTried;
+  private Node pathGoal;
+
   public GotoAction(
       @NotNull NMSServerPlayer nms, @NotNull Player player, @NotNull ActionSetting setting) {
     this.nms = nms;
@@ -87,6 +98,16 @@ public class GotoAction implements Action {
       finish();
       return true;
     }
+
+    // 实验性 A* 寻路: 计算/更新路径, 决定本 tick 走向的落脚点
+    var waypoint = this.updatePath(location, targetX, targetY, targetZ);
+    var moveX = waypoint == null ? targetX : waypoint.x() + 0.5D;
+    var moveY = waypoint == null ? targetY : waypoint.y() + 1D;
+    var moveZ = waypoint == null ? targetZ : waypoint.z() + 0.5D;
+    var mdx = moveX - location.getX();
+    var mdy = moveY - location.getY();
+    var mdz = moveZ - location.getZ();
+    var moveHorizontal = Math.sqrt(mdx * mdx + mdz * mdz);
 
     // 两种卡住信号: 位置几乎不变, 或在窗口内没有靠近目标 (借鉴 altoclef 的进度检测)
     if (lastLocation != null
@@ -141,26 +162,29 @@ public class GotoAction implements Action {
       if (escaped) {
         graceTick = GRACE_TICKS;
         graceStartHorizontal = horizontal;
+        // 脱困后让 A* 重算路径, 避免继续沿旧路径撞同一障碍
+        this.path = List.of();
+        this.pathTried = false;
       }
       return false;
     }
 
-    lookAt(location, dx, dy, dz);
+    lookAt(location, mdx, mdy, mdz);
 
     var inWater = player.isInWater() || location.getBlock().isLiquid();
     var speed = inWater ? WATER_SPEED : SPEED;
-    var vx = horizontal > 0.001 ? dx / horizontal * speed : 0;
-    var vz = horizontal > 0.001 ? dz / horizontal * speed : 0;
+    var vx = moveHorizontal > 0.001 ? mdx / moveHorizontal * speed : 0;
+    var vz = moveHorizontal > 0.001 ? mdz / moveHorizontal * speed : 0;
 
     if (inWater) {
       nms.setJumping(false);
-      var vy = dy > 0.5 ? 0.08 : dy < -0.5 ? -0.08 : Math.min(player.getVelocity().getY(), 0);
+      var vy = mdy > 0.5 ? 0.08 : mdy < -0.5 ? -0.08 : Math.min(player.getVelocity().getY(), 0);
       move(vx, vy, vz);
       return false;
     }
 
-    var stepX = horizontal > 0.001 ? dx / horizontal : 0;
-    var stepZ = horizontal > 0.001 ? dz / horizontal : 0;
+    var stepX = moveHorizontal > 0.001 ? mdx / moveHorizontal : 0;
+    var stepZ = moveHorizontal > 0.001 ? mdz / moveHorizontal : 0;
     var front = location.clone().add(stepX * 0.7, 0, stepZ * 0.7);
     var frontBlock = front.getBlock();
     var frontAbove = front.clone().add(0, 1, 0).getBlock();
@@ -175,6 +199,68 @@ public class GotoAction implements Action {
       move(vx, player.getVelocity().getY(), vz);
     }
     return false;
+  }
+
+  /** 更新 A* 路径并返回本 tick 要走向的落脚点; 返回 null 表示走最终目标 (直线兜底)。 只计算一次, 卡住脱困时会重置以便重算。 */
+  private Node updatePath(Location location, double targetX, double targetY, double targetZ) {
+    var config = Main.getInjector().getInstance(FakeplayerConfig.class);
+    if (!config.isGotoPathfindingEnabled()) {
+      return null;
+    }
+
+    var goal =
+        new Node(
+            (int) Math.floor(targetX), (int) Math.floor(targetY) - 1, (int) Math.floor(targetZ));
+    if (!goal.equals(this.pathGoal)) {
+      // 目标改变: 丢弃旧路径重算
+      this.pathGoal = goal;
+      this.path = List.of();
+      this.pathTried = false;
+    }
+
+    var distance =
+        Math.sqrt(
+            (targetX - location.getX()) * (targetX - location.getX())
+                + (targetZ - location.getZ()) * (targetZ - location.getZ()));
+    if (config.getGotoPathfindingMaxDistance() > 0
+        && distance > config.getGotoPathfindingMaxDistance()) {
+      return null;
+    }
+
+    if (this.path.isEmpty() && !this.pathTried) {
+      this.pathTried = true;
+      var start =
+          new Node(
+              (int) Math.floor(location.getX()),
+              (int) Math.floor(location.getY()) - 1,
+              (int) Math.floor(location.getZ()));
+      var source = new BukkitBlockSource(location.getWorld());
+      var result =
+          AStarPathfinder.find(
+              source,
+              start,
+              goal,
+              config.getGotoPathfindingMaxNodes(),
+              TimeUnit.MILLISECONDS.toNanos(config.getGotoPathfindingTimeBudgetMs()));
+      if (result.complete() && result.path().size() > 1) {
+        this.path = result.path();
+        this.pathIndex = 1; // 跳过起点
+      }
+    }
+
+    while (this.pathIndex < this.path.size()) {
+      var node = this.path.get(this.pathIndex);
+      var wx = node.x() + 0.5D - location.getX();
+      var wz = node.z() + 0.5D - location.getZ();
+      if (wx * wx + wz * wz < 0.36 && Math.abs(node.y() + 1D - location.getY()) < 1.0D) {
+        this.pathIndex++;
+      } else {
+        return node;
+      }
+    }
+    // 路径走完, 交还给最终目标
+    this.path = List.of();
+    return null;
   }
 
   private void lookAt(Location location, double dx, double dy, double dz) {

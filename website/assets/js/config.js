@@ -13,7 +13,7 @@
         scriptItems.push({ group, path, v, t, d, n: n || '' });
       }
 
-      add('基础', 'version', 50, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
+      add('基础', 'version', 51, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
       add('语言 / Language', 'i18n.locale', 'zh', 'string', '插件消息与命令帮助使用的语言。', '可选：en、zh、zh_cn、zh_tw、zh_hk、ja、pt_br。大小写不敏感，连字符也会被接受。');
       add('数量限制 / Limits', 'server-limit', 1000, 'int', '整台服务器同时存在的假人总数上限。');
       add('数量限制 / Limits', 'player-limit', 1, 'int', '每个玩家默认可召唤的假人数量上限。');
@@ -73,6 +73,10 @@
       add('GOTO 寻路 / GOTO navigation', 'goto.unstuck.teleport', true, 'bool', '假人卡住时是否允许传送到目标附近的可站立位置。', '同时受 fakeplayer.command.goto.teleport 权限控制。');
       add('GOTO 寻路 / GOTO navigation', 'goto.unstuck.dig', false, 'bool', '假人卡住时是否允许挖掉正前方的阻挡方块。', '同时受 fakeplayer.command.goto.dig 权限控制；会触发方块破坏事件。');
       add('GOTO 寻路 / GOTO navigation', 'goto.unreachable.dig', false, 'bool', '目标附近没有落脚点时是否允许挖掘出落脚点。', '同时受 fakeplayer.command.goto.unreachable-dig 权限控制。');
+      add('GOTO 寻路 / GOTO navigation', 'goto.pathfinding.enabled', false, 'bool', '是否启用实验性 A* 方块寻路，绕开障碍与上下地形。', '默认关闭；寻路失败会回退到挖方块/传送兜底，计算在假人所属实体线程限时执行。');
+      add('GOTO 寻路 / GOTO navigation', 'goto.pathfinding.max-nodes', 3000, 'int', '单次 A* 寻路最多扩展的节点数。', '越大越能绕复杂地形，但耗时更高；与 time-budget-ms 任一到达即停止。');
+      add('GOTO 寻路 / GOTO navigation', 'goto.pathfinding.time-budget-ms', 4, 'int', '单次 A* 寻路的时间预算，单位毫秒。');
+      add('GOTO 寻路 / GOTO navigation', 'goto.pathfinding.max-distance', 64, 'int', '超过此水平距离跳过寻路直接走直线，0 表示不限制。', '远距离寻路代价高，建议保持默认。');
       add('命令钩子 / Command hooks', 'pre-spawn-commands', ['', ''], 'list', '创建假人之前执行的命令，可用于加白名单。');
       add('命令钩子 / Command hooks', 'post-spawn-commands', ['', ''], 'list', '假人正在加入游戏时执行的命令（PlayerJoinEvent 内）。');
       add('命令钩子 / Command hooks', 'after-spawn-commands', ['', ''], 'list', '假人创建完成后执行的命令，可用于分配权限组。');
