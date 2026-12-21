@@ -48,7 +48,13 @@
 
 ## Star 趨勢
 
-[![Star History Chart](https://api.star-history.com/svg?repos=EndlessPixel-Studio/FakePlayer-CE&type=Date)](https://star-history.com/#EndlessPixel-Studio/FakePlayer-CE&Date)
+<a href="https://www.star-history.com/?repos=EndlessPixel-Studio%2FFakePlayer-CE&type=date&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=EndlessPixel-Studio/FakePlayer-CE&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=EndlessPixel-Studio/FakePlayer-CE&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=EndlessPixel-Studio/FakePlayer-CE&type=date&legend=top-left" />
+ </picture>
+</a>
 
 ## 貢獻者
 
