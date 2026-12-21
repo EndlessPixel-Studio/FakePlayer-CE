@@ -8,6 +8,7 @@ on:
       - 'docs/**'
       - 'LICENSE'
       - '.gitignore'
+      - 'website/**'
   pull_request:
     branches: [master]
     paths-ignore:
@@ -15,6 +16,7 @@ on:
       - 'docs/**'
       - 'LICENSE'
       - '.gitignore'
+      - 'website/**'
   workflow_dispatch:
 
 permissions:
