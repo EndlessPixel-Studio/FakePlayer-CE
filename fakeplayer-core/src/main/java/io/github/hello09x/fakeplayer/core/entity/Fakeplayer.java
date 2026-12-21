@@ -152,6 +152,20 @@ public class Fakeplayer {
     this.ticking = ticking;
   }
 
+  /**
+   * 让已死亡的假人重生。
+   *
+   * @return 假人未死亡或重生失败时返回 false
+   */
+  public boolean respawn() {
+    if (!this.player.isDead()) {
+      return false;
+    }
+    this.bridge.fromPlayer(this.player).respawn();
+    this.ticker.restart();
+    return true;
+  }
+
   /** 按配置为假人设置初始延迟 (ping) */
   private void applyConfiguredPing() {
     var pings = config.getCustomPing();

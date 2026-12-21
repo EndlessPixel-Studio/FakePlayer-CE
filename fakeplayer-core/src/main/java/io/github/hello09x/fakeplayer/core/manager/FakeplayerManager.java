@@ -497,6 +497,16 @@ public class FakeplayerManager {
     return fake == null ? null : fake.getPlayer();
   }
 
+  /**
+   * 让指定假人重生并恢复 tick 调度。
+   *
+   * @return 目标不是假人、未死亡或重生失败时返回 false
+   */
+  public boolean respawn(@NotNull Player target) {
+    var fake = this.playerList.getByUUID(target.getUniqueId());
+    return fake != null && fake.respawn();
+  }
+
   /** 暂停或恢复假人的 tick 与动作执行。 */
   public void setTicking(@NotNull Player target, boolean ticking) {
     var fake = this.playerList.getByUUID(target.getUniqueId());
