@@ -64,7 +64,10 @@ public class PacketFakeplayerManager {
     }
   }
 
-  public @NotNull SpawnResult spawn(@NotNull CommandSender sender, @NotNull String name) {
+  // 修改索引与 ensureSnapshot 共用 this 锁: 否则 snapshotDirty=true 可能被并发的快照构建覆盖成 false,
+  // 新建的 packet-only 假人会从 getAll()/getNames() 中永久消失直到下次变更。
+  public synchronized @NotNull SpawnResult spawn(
+      @NotNull CommandSender sender, @NotNull String name) {
     if (!packets.isSupported()) {
       return SpawnResult.UNSUPPORTED;
     }
@@ -92,7 +95,7 @@ public class PacketFakeplayerManager {
     return SpawnResult.OK;
   }
 
-  public @Nullable PacketFakeplayer remove(@NotNull String name) {
+  public synchronized @Nullable PacketFakeplayer remove(@NotNull String name) {
     var fake = find(name);
     if (fake == null) {
       return null;
@@ -166,7 +169,7 @@ public class PacketFakeplayerManager {
     // 命令直接可用, 重载时不需要清理已有条目
   }
 
-  public void clear() {
+  public synchronized void clear() {
     var all = new ArrayList<>(getAll());
     var ids = new ArrayList<>(byUuid.keySet());
     byName.clear();
