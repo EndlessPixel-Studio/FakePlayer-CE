@@ -142,7 +142,7 @@
         ['teleport', '传送假人'], ['look', '设置朝向'], ['hold', '切换主手槽位'],
         ['swap', '交换主副手物品'], ['goto', '寻路前往坐标'], ['setping', '设置 Tab 列表延迟'],
         ['sneak', '切换或设置潜行'], ['sprint', '切换或设置疾跑'], ['cmd', '以假人身份执行命令'],
-        ['reload', '重载配置与语言'], ['batch', '批量接口：/kickall、/killall、/sayall']
+        ['reload', '重载配置与语言'], ['script', '列出并执行脚本：/script/list、/script/run'], ['batch', '批量接口：/kickall、/killall、/sayall']
       ].forEach(function (e) { add('HTTP 管理 / HTTP admin', 'http-admin.interface.' + e[0], true, 'bool', e[1], '关闭后对应接口不可访问。'); });
 
       addAi('基础', 'version', 3, 'int', 'AI 聊天配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；旧配置缺少该字段时会自动补齐并生成 .bak 备份。');
@@ -364,6 +364,7 @@
         'http-admin.rate-limit.requests-per-minute': { tip: '按来源 IP 计数。面板轮询频繁时可适当调高，但要配合 token 保护。' },
         'http-admin.rate-limit.auth-failures': { tip: '连续失败达到阈值会临时锁定该 IP；0 表示不锁定。' },
         'http-admin.interface.cmd': { tip: '以假人身份执行任意命令，风险很高。不需要远程执行时建议关闭。' },
+        'http-admin.interface.script': { tip: '以控制台身份执行 .fpfunction 脚本（仍受 script.yml 策略限制），不需要远程触发脚本时建议关闭。' },
         'http-admin.interface.batch': { tip: '批量端点包括 /kickall、/killall、/sayall，误操作影响面很大。' },
         'enabled': { tip: '在 ai-chat.yml 填好 api 和密钥后设为 true，再执行 /fp reload。', related: '/fp reload · /fp aichat' },
         'api': { tip: 'OpenAI 兼容接口地址，不要带 /chat/completions。Ollama 本地地址示例：http://127.0.0.1:11434/v1。' },

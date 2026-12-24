@@ -33,6 +33,8 @@
     { group: '移动', name: '疾跑', path: '/sprint', desc: '设置或切换假人的疾跑状态。', params: [['name', true, '假人名称'], ['state', false, 'true / false；省略则切换']], resp200: '{\n  "status": "success"\n}', err400: '假人不存在或 state 不是布尔值。' },
 
     // 管理
+    { group: '管理', name: '脚本列表', path: '/script/list', desc: '列出 script 目录下的 .fpfunction 脚本名称（不含扩展名）。', params: [], resp200: '{\n  "status": "success",\n  "count": 2,\n  "scripts": [\n    "demo",\n    "miner"\n  ]\n}', err400: '服务异常时返回 failure。' },
+    { group: '管理', name: '执行脚本', path: '/script/run', desc: '以控制台身份执行 script 目录下的 .fpfunction 脚本，遵守 script.yml 的命令策略。', params: [['name', true, '脚本名称，可带或不带 .fpfunction']], resp200: '{\n  "status": "success",\n  "name": "demo",\n  "started": true\n}', err400: '缺少 name、脚本解析失败或命令被脚本策略禁用。' },
     { group: '管理', name: '执行命令', path: '/cmd', desc: '以假人身份执行命令。风险很高，不要给假人 OP。', params: [['name', true, '假人名称'], ['command', true, '要执行的命令']], resp200: '{\n  "status": "success"\n}', err400: '假人不存在或缺少 command。' },
     { group: '管理', name: '重载配置', path: '/reload', desc: '重载配置、假人延迟显示设置与翻译文件。', params: [], resp200: '{\n  "status": "success"\n}', err400: '配置文件损坏时返回 failure。' },
     { group: '管理', name: '移除全部假人', path: '/kickall', desc: '移除当前全部假人。', params: [], resp200: '{\n  "status": "success",\n  "count": 3\n}', err400: '服务异常时返回 failure。' },

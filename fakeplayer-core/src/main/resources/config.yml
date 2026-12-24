@@ -10,7 +10,7 @@
 
 # DO NOT EDIT
 # 不要修改
-version: 51
+version: 52
 
 
 # ============================================================
@@ -700,4 +700,5 @@ http-admin:
     # 其他 / Others
     cmd: true           # GET /cmd          以假人身份执行命令    run a command as the fake player
     reload: true        # GET /reload       重载配置与语言        reload config and translations
+    script: true        # GET /script/list /script/run            列出并执行脚本      list and run scripts
     batch: true         # GET /kickall /killall /sayall            批量操作 batch operations

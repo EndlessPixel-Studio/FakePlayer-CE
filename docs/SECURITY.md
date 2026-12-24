@@ -58,6 +58,8 @@ enable it, keep the following in mind.
 - **`/cmd` runs commands as a fake player**, with that fake player's permissions. It is the most
   dangerous endpoint — leave `http-admin.interface.cmd` disabled unless you need it, and
   **never OP a fake player**: anyone who can drive that fake player inherits those permissions.
+- **`/script/run` runs scripts as the console**, limited only by the allowlist in `script.yml`.
+  Disable `http-admin.interface.script` unless remote script execution is needed, and grant it only to trusted API keys.
 - **Keep the token secret.** Treat it like a root password. Rotate it if it ever appears in a
   screenshot, a log paste, or a public repository.
 - **Expose only what you need.** Every endpoint has a switch under `http-admin.interface`; turn

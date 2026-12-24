@@ -413,6 +413,9 @@ public class FakeplayerConfig extends PluginConfig {
   /** 是否启用 reload 接口 */
   private boolean httpAdminReload;
 
+  /** 是否启用 script 接口 (/script/list, /script/run) */
+  private boolean httpAdminScript;
+
   /** 是否允许 GET 请求。关闭后仅接受 POST */
   private boolean httpAdminAllowGet;
 
@@ -659,6 +662,7 @@ public class FakeplayerConfig extends PluginConfig {
     this.httpAdminSneak = interfaceEnabled(file, "sneak");
     this.httpAdminSprint = interfaceEnabled(file, "sprint");
     this.httpAdminReload = interfaceEnabled(file, "reload");
+    this.httpAdminScript = interfaceEnabled(file, "script");
     this.httpAdminAllowGet = file.getBoolean("http-admin.allow-get", true);
     this.httpAdminAllowedHosts = nonBlankList(file, "http-admin.allowed-hosts");
     this.httpAdminCorsEnabled = file.getBoolean("http-admin.cors.enabled", false);
