@@ -358,9 +358,6 @@ public class ScriptManager {
       }
     }
   }
-      }
-    }
-  }
 
   private static boolean isOnOwnerThread(@NotNull Player player) {
     return Platforms.current().isSpigot()
