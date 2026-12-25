@@ -103,6 +103,22 @@ class NamePoolTest {
   }
 
   @Test
+  void fallsBackWhenPreferredLanguageHasZeroWeight() {
+    var pool =
+        new NamePool(
+            List.of(
+                new NamePool.Entry("xiaoming", NamePool.Language.CHINESE, NamePool.Tier.COMMON),
+                new NamePool.Entry("alex", NamePool.Language.ENGLISH, NamePool.Tier.RARE)),
+            1.0,
+            0,
+            0,
+            1);
+    for (int i = 0; i < 20; i++) {
+      assertEquals("alex", pool.next(new Random(i)));
+    }
+  }
+
+  @Test
   void zeroWeightsReturnNullInsteadOfThrowing() {
     var pool =
         new NamePool(

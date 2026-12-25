@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import org.jetbrains.annotations.NotNull;
@@ -118,7 +119,10 @@ public final class NamePool {
 
   private static final List<Entry> BUILT_IN_ENTRIES = buildBuiltInEntries();
 
+  private record Group(@NotNull List<Entry> entries, double totalWeight) {}
+
   private final List<Entry> entries;
+  private final Map<Language, Group> groups;
   private final double chineseRatio;
   private final double[] tierWeights;
 
@@ -137,6 +141,19 @@ public final class NamePool {
         new double[] {
           Math.max(0D, commonWeight), Math.max(0D, normalWeight), Math.max(0D, rareWeight)
         };
+    // 按语言预分组并预计算总权重: next() 在命名重试循环中可能被调用几十次,
+    // 避免每次都 stream 过滤重建列表并重复遍历求和。
+    var chinese = new ArrayList<Entry>();
+    var english = new ArrayList<Entry>();
+    for (var entry : this.entries) {
+      (entry.language() == Language.CHINESE ? chinese : english).add(entry);
+    }
+    this.groups =
+        Map.of(
+            Language.CHINESE,
+            new Group(List.copyOf(chinese), totalWeight(chinese)),
+            Language.ENGLISH,
+            new Group(List.copyOf(english), totalWeight(english)));
   }
 
   public static @NotNull List<Entry> builtInEntries() {
@@ -210,37 +227,36 @@ public final class NamePool {
 
   public @Nullable String next(@NotNull Random random) {
     var chooseChinese = random.nextDouble() < chineseRatio;
-    var chosen = pick(entriesFor(chooseChinese ? Language.CHINESE : Language.ENGLISH), random);
+    var primary = chooseChinese ? Language.CHINESE : Language.ENGLISH;
+    var fallback = chooseChinese ? Language.ENGLISH : Language.CHINESE;
+    var chosen = pick(groups.get(primary), random);
     if (chosen != null) {
       return chosen;
     }
-    return pick(entriesFor(chooseChinese ? Language.ENGLISH : Language.CHINESE), random);
+    return pick(groups.get(fallback), random);
   }
 
-  private @Nullable String pick(@NotNull List<Entry> candidates, @NotNull Random random) {
-    if (candidates.isEmpty()) {
-      return null;
-    }
+  private double totalWeight(@NotNull List<Entry> candidates) {
     var total = 0D;
     for (var entry : candidates) {
       total += tierWeight(entry.tier());
     }
-    if (total <= 0) {
+    return total;
+  }
+
+  private @Nullable String pick(@NotNull Group group, @NotNull Random random) {
+    if (group.totalWeight() <= 0) {
       return null;
     }
-    var roll = random.nextDouble() * total;
+    var roll = random.nextDouble() * group.totalWeight();
     var accumulated = 0D;
-    for (var entry : candidates) {
+    for (var entry : group.entries()) {
       accumulated += tierWeight(entry.tier());
       if (roll < accumulated) {
         return entry.name();
       }
     }
-    return candidates.get(candidates.size() - 1).name();
-  }
-
-  private List<Entry> entriesFor(Language language) {
-    return entries.stream().filter(entry -> entry.language() == language).toList();
+    return group.entries().get(group.entries().size() - 1).name();
   }
 
   private double tierWeight(Tier tier) {
