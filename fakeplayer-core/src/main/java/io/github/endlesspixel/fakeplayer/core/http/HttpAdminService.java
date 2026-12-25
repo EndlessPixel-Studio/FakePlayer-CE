@@ -6,7 +6,6 @@ import io.github.endlesspixel.fakeplayer.core.aichat.AiChatConfig;
 import io.github.endlesspixel.fakeplayer.core.aichat.AiChatManager;
 import io.github.hello09x.devtools.core.translation.PluginTranslator;
 import io.github.hello09x.fakeplayer.api.spi.NMSBridge;
-import io.github.hello09x.fakeplayer.core.command.impl.ReloadCommand;
 import io.github.hello09x.fakeplayer.core.command.impl.SysInfoCommand;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.config.HttpApiKey;
