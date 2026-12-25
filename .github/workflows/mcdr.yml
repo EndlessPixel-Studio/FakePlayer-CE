@@ -1,18 +1,18 @@
 name: MCDR
 
 # MCDReforged 单服插件独立检查与打包, 与主插件 fp.buildN 发布错开。
-# 版本由 mcdr/mcdreforged.plugin.json 单独维护 (fp-mcdr.buildN)。
+# 版本由 fakeplayer-mcdr/mcdreforged.plugin.json 单独维护 (fp-mcdr.buildN)。
 on:
   push:
     # 非 master 分支的检查由 pull_request 覆盖, 避免重复运行
     branches: [master]
     paths:
-      - 'mcdr/**'
+      - 'fakeplayer-mcdr/**'
       - '.github/workflows/mcdr.yml'
   pull_request:
     branches: [master]
     paths:
-      - 'mcdr/**'
+      - 'fakeplayer-mcdr/**'
       - '.github/workflows/mcdr.yml'
   workflow_dispatch:
 
@@ -34,14 +34,14 @@ jobs:
         with:
           python-version: '3.12'
       - name: Check Python syntax
-        run: python3 -m compileall -q mcdr
+        run: python3 -m compileall -q fakeplayer-mcdr
       - name: Run unit tests
-        run: python3 -m unittest discover -s mcdr/tests -v
+        run: python3 -m unittest discover -s fakeplayer-mcdr/tests -v
       - name: Validate plugin metadata
         run: |
           python3 - <<'PY'
           import json, re
-          with open('mcdr/mcdreforged.plugin.json', encoding='utf-8') as f:
+          with open('fakeplayer-mcdr/mcdreforged.plugin.json', encoding='utf-8') as f:
               meta = json.load(f)
           assert meta['id'] == 'fakeplayer_ce', meta['id']
           assert re.fullmatch(r'fp-mcdr\.build\d+', meta['version']), meta['version']
@@ -63,7 +63,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os, zipfile
-          root = 'mcdr'
+          root = 'fakeplayer-mcdr'
           with open(os.path.join(root, 'mcdreforged.plugin.json'), encoding='utf-8') as f:
               version = json.load(f)['version']
           out = f'fakeplayer_ce-{version}.mcdr'

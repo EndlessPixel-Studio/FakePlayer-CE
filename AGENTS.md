@@ -13,7 +13,7 @@ fakeplayer-api     SPI / 公共层：事件、ActionRegistry、反射工具、Ab
 fakeplayer-core    平台层：命令、管理器、配置、HTTP Admin API、监听器（不直接依赖 NMS）
 versions/*         每个 NMS 兼容组一个 Gradle 模块，目录名直接列出覆盖的 MC 版本（如 fakeplayer-v1_20_2-v1_20_3-v1_20_4），NMS 代码只放这里
 fakeplayer-dist    打包成 fakeplayer-fp.buildN.jar
-mcdr/              MCDReforged 单服配套插件（Python），打包成 fakeplayer_ce-fp-mcdr.buildN.mcdr，版本与主插件独立、发布错开
+fakeplayer-mcdr/   MCDReforged 单服配套插件（Python），打包成 fakeplayer_ce-fp-mcdr.buildN.mcdr，版本与主插件独立、发布错开
 website/           静态站点（首页 / 安装指南 / FAQ / 配置讲解 / API 文档）
 docs/              四语 BUILD / CONTRIBUTING / CODE_OF_CONDUCT / SECURITY / fix-issues
 ```
@@ -94,7 +94,7 @@ docs/              四语 BUILD / CONTRIBUTING / CODE_OF_CONDUCT / SECURITY / fi
 - 每条 ≤2 句、≤300 字符，以加粗短语开头；中英条目数一致。
 - 发布后立即预置下一版本：`build.gradle.kts` 的 `allprojects.version` + CHANGELOG 顶部占位段
   `## fp.buildN - (Not published | 未发布)`。判断是否已发布查 tag / `gh release list`。
-- `mcdr/` 的版本由 `mcdr/mcdreforged.plugin.json` 单独维护，格式 `fp-mcdr.buildN`，与主插件
+- `fakeplayer-mcdr/` 的版本由 `mcdr/mcdreforged.plugin.json` 单独维护，格式 `fp-mcdr.buildN`，与主插件
   `fp.buildN` 发布错开；打包与检查走 `.github/workflows/mcdr.yml`（Python 语法检查、单元测试、
   元数据校验）。
 
