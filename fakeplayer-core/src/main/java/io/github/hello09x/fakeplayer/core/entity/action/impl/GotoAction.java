@@ -50,6 +50,9 @@ public class GotoAction implements Action {
   private final @NotNull NMSServerPlayer nms;
   private final @NotNull Player player;
   private final @NotNull ActionSetting setting;
+  private final @NotNull FakeplayerConfig config;
+  private final double originalStepHeight;
+  private boolean stepHeightRaised;
 
   private int stuckTick;
   private @Nullable Location lastLocation;
@@ -69,10 +72,17 @@ public class GotoAction implements Action {
     this.nms = nms;
     this.player = player;
     this.setting = setting;
+    this.config = Main.getInjector().getInstance(FakeplayerConfig.class);
     this.lastLocation = null;
     var attribute = player.getAttribute(Attribute.GENERIC_STEP_HEIGHT);
-    if (attribute != null && attribute.getBaseValue() < STEP_HEIGHT) {
-      attribute.setBaseValue(STEP_HEIGHT);
+    if (attribute != null) {
+      this.originalStepHeight = attribute.getBaseValue();
+      if (this.originalStepHeight < STEP_HEIGHT) {
+        attribute.setBaseValue(STEP_HEIGHT);
+        this.stepHeightRaised = true;
+      }
+    } else {
+      this.originalStepHeight = DEFAULT_STEP_HEIGHT;
     }
   }
 
@@ -117,7 +127,7 @@ public class GotoAction implements Action {
     } else {
       stuckTick = 0;
     }
-    lastLocation = location.clone();
+    lastLocation = location;
 
     if (graceTick > 0) {
       // 脱困后的宽限期: 若确实靠近了目标, 说明脱困有效, 清零连续失败计数
@@ -153,7 +163,10 @@ public class GotoAction implements Action {
                 player,
                 location
                     .getWorld()
-                    .getBlockAt(targetX.intValue(), targetY.intValue(), targetZ.intValue()));
+                    .getBlockAt(
+                        (int) Math.floor(targetX),
+                        (int) Math.floor(targetY),
+                        (int) Math.floor(targetZ)));
         if (stand != null) {
           player.teleportAsync(stand);
           escaped = true;
@@ -203,7 +216,6 @@ public class GotoAction implements Action {
 
   /** 更新 A* 路径并返回本 tick 要走向的落脚点; 返回 null 表示走最终目标 (直线兜底)。 只计算一次, 卡住脱困时会重置以便重算。 */
   private Node updatePath(Location location, double targetX, double targetY, double targetZ) {
-    var config = Main.getInjector().getInstance(FakeplayerConfig.class);
     if (!config.isGotoPathfindingEnabled()) {
       return null;
     }
@@ -305,9 +317,12 @@ public class GotoAction implements Action {
     nms.setDeltaMovement(new Vector(0, 0, 0));
     player.setVelocity(new Vector(0, 0, 0));
     // 不能依赖 previousStepHeight: /fp stop 会更换 ticker, 新实例读到的是已被抬高的值
-    var attribute = player.getAttribute(Attribute.GENERIC_STEP_HEIGHT);
-    if (attribute != null && attribute.getBaseValue() > DEFAULT_STEP_HEIGHT) {
-      attribute.setBaseValue(DEFAULT_STEP_HEIGHT);
+    if (stepHeightRaised) {
+      var attribute = player.getAttribute(Attribute.GENERIC_STEP_HEIGHT);
+      if (attribute != null) {
+        attribute.setBaseValue(originalStepHeight);
+      }
+      stepHeightRaised = false;
     }
   }
 

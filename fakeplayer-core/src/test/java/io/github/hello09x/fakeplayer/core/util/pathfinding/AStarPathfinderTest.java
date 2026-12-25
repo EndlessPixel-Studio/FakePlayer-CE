@@ -122,6 +122,24 @@ class AStarPathfinderTest {
   }
 
   @Test
+  void coordinatesFourThousandBlocksApartDoNotCollide() {
+    var source = new FlatSource();
+    var goal = new Node(4096, 0, 0);
+    var result = find(source, new Node(0, 0, 0), goal);
+    assertTrue(result.complete());
+    assertEquals(goal, result.path().get(result.path().size() - 1));
+  }
+
+  @Test
+  void negativeCoordinatesAreDistinguished() {
+    var source = new FlatSource();
+    var goal = new Node(-1, 0, 0);
+    var result = find(source, new Node(4095, 0, 0), goal);
+    assertTrue(result.complete());
+    assertEquals(goal, result.path().get(result.path().size() - 1));
+  }
+
+  @Test
   void waterAddsCostButStillPassable() {
     var source = new FlatSource();
     source.water(2, 0);

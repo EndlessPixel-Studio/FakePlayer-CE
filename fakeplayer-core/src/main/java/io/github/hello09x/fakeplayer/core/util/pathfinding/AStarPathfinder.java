@@ -56,12 +56,11 @@ public final class AStarPathfinder {
 
     var deadline = System.nanoTime() + timeBudgetNanos;
     var open = new PriorityQueue<Scored>(Comparator.comparingDouble(Scored::f));
-    var gScore = new HashMap<Long, Double>();
-    var cameFrom = new HashMap<Long, Node>();
-    var visited = new HashSet<Long>();
+    var gScore = new HashMap<Node, Double>();
+    var cameFrom = new HashMap<Node, Node>();
+    var visited = new HashSet<Node>();
 
-    var startKey = key(start);
-    gScore.put(startKey, 0D);
+    gScore.put(start, 0D);
     open.add(new Scored(start, heuristic(start, goal)));
 
     var best = start;
@@ -70,8 +69,7 @@ public final class AStarPathfinder {
 
     while (!open.isEmpty() && count < maxNodes) {
       var current = open.poll().node();
-      var currentKey = key(current);
-      if (!visited.add(currentKey)) {
+      if (!visited.add(current)) {
         continue;
       }
       count++;
@@ -82,26 +80,25 @@ public final class AStarPathfinder {
         best = current;
       }
       if (current.equals(goal)) {
-        return new Result(reconstruct(cameFrom, currentKey, current), true, count);
+        return new Result(reconstruct(cameFrom, current), true, count);
       }
       // 每个节点检查一次: 单次 neighbors() 会做数十次方块查询, 攒够 64 个节点再检查会严重超时
       if (System.nanoTime() > deadline) {
         break;
       }
 
-      var g = gScore.get(currentKey);
+      var g = gScore.get(current);
       for (var neighbor : neighbors(source, current)) {
-        var nk = key(neighbor);
-        if (visited.contains(nk)) {
+        if (visited.contains(neighbor)) {
           continue;
         }
         var tentative = g + stepCost(source, current, neighbor);
-        var known = gScore.get(nk);
+        var known = gScore.get(neighbor);
         if (known != null && known - tentative <= MIN_IMPROVEMENT) {
           continue;
         }
-        gScore.put(nk, tentative);
-        cameFrom.put(nk, current);
+        gScore.put(neighbor, tentative);
+        cameFrom.put(neighbor, current);
         var nh = heuristic(neighbor, goal);
         open.add(new Scored(neighbor, tentative + nh));
       }
@@ -111,7 +108,7 @@ public final class AStarPathfinder {
     if (best.equals(start)) {
       return new Result(List.of(), false, count);
     }
-    return new Result(reconstruct(cameFrom, key(best), best), false, count);
+    return new Result(reconstruct(cameFrom, best), false, count);
   }
 
   private static @NotNull List<Node> neighbors(@NotNull BlockSource source, @NotNull Node n) {
@@ -169,23 +166,16 @@ public final class AStarPathfinder {
   }
 
   private static @NotNull List<Node> reconstruct(
-      @NotNull Map<Long, Node> cameFrom, long endKey, @NotNull Node end) {
+      @NotNull Map<Node, Node> cameFrom, @NotNull Node end) {
     var path = new ArrayDeque<Node>();
     var cursor = end;
     path.addFirst(cursor);
     var guard = 0;
-    while (cameFrom.containsKey(key(cursor)) && guard++ < 100000) {
-      cursor = cameFrom.get(key(cursor));
+    while (cameFrom.containsKey(cursor) && guard++ < 100000) {
+      cursor = cameFrom.get(cursor);
       path.addFirst(cursor);
     }
     return List.copyOf(path);
-  }
-
-  private static long key(@NotNull Node n) {
-    // 坐标用 26 位编码 (足够覆盖 MC 世界范围), 打包进一个 long
-    return (((long) n.x() & 0x3FFFFFF) << 52)
-        | (((long) n.y() & 0x3FFFFFF) << 26)
-        | ((long) n.z() & 0x3FFFFFF);
   }
 
   private record Scored(Node node, double f) {}
