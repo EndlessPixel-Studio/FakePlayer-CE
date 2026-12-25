@@ -8,6 +8,7 @@ import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -44,7 +45,7 @@ public class WildFakeplayerManager implements PluginMessageListener, Listener {
 
   private final FakeplayerManager manager;
   private final FakeplayerConfig config;
-  private final Map<String, AtomicInteger> offline = new HashMap<>();
+  private final Map<String, AtomicInteger> offline = new ConcurrentHashMap<>();
 
   @Inject
   public WildFakeplayerManager(FakeplayerManager manager, FakeplayerConfig config) {
@@ -79,6 +80,10 @@ public class WildFakeplayerManager implements PluginMessageListener, Listener {
             if (Bukkit.getPlayer(creatorUuid) != null) {
               return;
             }
+            // Do not remove a different fake that was created with the same name while waiting.
+            if (manager.get(target.getName()) != target) {
+              return;
+            }
             manager.remove(target.getName(), "Creator offline");
           });
     }
@@ -91,20 +96,40 @@ public class WildFakeplayerManager implements PluginMessageListener, Listener {
       return;
     }
 
-    @SuppressWarnings("UnstableApiUsage")
-    var in = ByteStreams.newDataInput(message);
-    if (!in.readUTF().equals(SUB_CHANNEL)) {
-      return;
-    }
-
-    if (!in.readUTF().equals("ALL")) {
+    final String payload;
+    try {
+      @SuppressWarnings("UnstableApiUsage")
+      var in = ByteStreams.newDataInput(message);
+      if (!in.readUTF().equals(SUB_CHANNEL)) {
+        return;
+      }
+      if (!in.readUTF().equals("ALL")) {
+        return;
+      }
+      payload = in.readUTF();
+    } catch (RuntimeException e) {
+      log.warning("Ignored malformed BungeeCord PlayerList response: " + e.getMessage());
       return;
     }
 
     var players = new HashSet<String>();
-    players.addAll(Arrays.asList(in.readUTF().split(", ")));
+    for (var name : payload.split(", ")) {
+      if (!name.isBlank()) {
+        players.add(name);
+      }
+    }
     players.addAll(Bukkit.getOnlinePlayers().stream().map(Player::getName).toList());
-    this.cleanup0(players);
+    var snapshot = Set.copyOf(players);
+    // Plugin messages arrive on a Netty thread; cleanup mutates manager state and must run on
+    // the server's global thread where the periodic cleanup also runs.
+    Schedulers.global(
+        Main.getInstance(),
+        () -> {
+          if (!config.isFollowQuiting()) {
+            return;
+          }
+          this.cleanup0(snapshot);
+        });
   }
 
   /**
@@ -135,6 +160,7 @@ public class WildFakeplayerManager implements PluginMessageListener, Listener {
       for (var target : targets) {
         manager.remove(target.getName(), "Creator offline");
       }
+      offline.remove(creator);
       log.info(
           "%s is offline more than %d ticks, removing %d fake players"
               .formatted(creator, CLEANUP_PERIOD * CLEANUP_THRESHOLD, targets.size()));
@@ -143,6 +169,8 @@ public class WildFakeplayerManager implements PluginMessageListener, Listener {
     for (var player : online) {
       offline.remove(player);
     }
+    // Drop counters for creators that no longer own any fake players (bounded memory).
+    offline.keySet().removeIf(creator -> !group.containsKey(creator));
   }
 
   /** 清理召唤者下线的假人 */
