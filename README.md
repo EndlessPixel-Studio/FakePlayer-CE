@@ -45,6 +45,7 @@ All guides, references and FAQs are maintained on the project website:
 - **Stable**: [GitHub Releases](https://github.com/EndlessPixel-Studio/FakePlayer-CE/releases) (recommended)
 - **Hangar**: [hangar.papermc.io/EndlessPixel/FakePlayer-CE](https://hangar.papermc.io/EndlessPixel/FakePlayer-CE)
 - **Latest build**: [GitHub Actions](https://github.com/EndlessPixel-Studio/FakePlayer-CE/actions) → any successful run → Artifacts → `fakeplayer-dist`
+- **MCDReforged (single server)**: `mcdr/` → [MCDR workflow](https://github.com/EndlessPixel-Studio/FakePlayer-CE/actions/workflows/mcdr.yml) → Artifacts → `mcdr-plugin` (`fp-mcdr.buildN`, released separately from the main plugin)
 
 ## Star History
 

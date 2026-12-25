@@ -45,6 +45,7 @@
 - **安定版**：[GitHub Releases](https://github.com/EndlessPixel-Studio/FakePlayer-CE/releases)（推奨）
 - **Hangar**：[hangar.papermc.io/EndlessPixel/FakePlayer-CE](https://hangar.papermc.io/EndlessPixel/FakePlayer-CE)
 - **最新ビルド**：[GitHub Actions](https://github.com/EndlessPixel-Studio/FakePlayer-CE/actions) → 成功した run → Artifacts → `fakeplayer-dist`
+- **MCDReforged（単一サーバーのみ）**：`mcdr/` → [MCDR ワークフロー](https://github.com/EndlessPixel-Studio/FakePlayer-CE/actions/workflows/mcdr.yml) → Artifacts → `mcdr-plugin`（`fp-mcdr.buildN`、メインプラグインとは別リリース）
 
 ## スター履歴
 

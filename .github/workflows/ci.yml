@@ -36,6 +36,12 @@ jobs:
       - name: Check command args
         run: python3 .github/scripts/check_command_args.py
 
+      - name: Check Python syntax
+        run: python3 -m compileall -q mcdr .github/scripts
+
+      - name: Test MCDR plugin
+        run: python3 -m unittest discover -s mcdr/tests -v
+
   build:
     name: Build
     needs: check
