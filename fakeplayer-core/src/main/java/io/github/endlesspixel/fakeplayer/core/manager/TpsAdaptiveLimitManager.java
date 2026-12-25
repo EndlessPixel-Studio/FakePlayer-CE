@@ -42,6 +42,7 @@ public class TpsAdaptiveLimitManager {
   private final ScheduledExecutorService executor;
 
   private volatile int reduction = 0;
+  private boolean stopped = false;
   private ScheduledFuture<?> task;
 
   @Inject
@@ -59,19 +60,23 @@ public class TpsAdaptiveLimitManager {
   }
 
   /** 启动定时器；配置未启用时不注册任何任务 */
-  public void start() {
+  public synchronized void start() {
+    if (this.stopped) {
+      return;
+    }
     this.reschedule();
   }
 
   /** 配置重载后按新参数重新注册定时器 */
-  public void reload() {
+  public synchronized void reload() {
     this.reduction = 0;
     this.reschedule();
   }
 
   /** 插件停用时停止定时器并恢复上限 */
-  public void shutdown() {
+  public synchronized void shutdown() {
     this.reduction = 0;
+    this.stopped = true;
     if (this.task != null) {
       this.task.cancel(false);
       this.task = null;
@@ -101,7 +106,7 @@ public class TpsAdaptiveLimitManager {
       this.task.cancel(false);
       this.task = null;
     }
-    if (!this.config.isTpsAdaptiveEnabled()) {
+    if (this.stopped || this.executor.isShutdown() || !this.config.isTpsAdaptiveEnabled()) {
       return;
     }
     var interval = Math.max(1, this.config.getTpsAdaptiveInterval());
@@ -119,45 +124,68 @@ public class TpsAdaptiveLimitManager {
     }
   }
 
-  private void check() {
-    var tps = Bukkit.getServer().getTPS()[0];
+  void check() {
+    var tpsArray = Bukkit.getServer().getTPS();
+    // 空数组或 NaN/Infinity 样本不可用于判断: 跳过本轮, 避免误降上限或抛 AIOOBE 中断检查
+    if (tpsArray == null || tpsArray.length == 0 || !Double.isFinite(tpsArray[0])) {
+      return;
+    }
+    var tps = tpsArray[0];
     if (tps >= this.config.getTpsAdaptiveThreshold()) {
-      if (this.reduction > 0) {
+      synchronized (this) {
+        if (this.stopped || this.reduction <= 0) {
+          return;
+        }
         this.reduction--;
-        var tpsText = text(String.valueOf(tps), GOLD);
-        Schedulers.global(
-            Main.getInstance(),
-            () -> {
-              for (Player player : Bukkit.getOnlinePlayers()) {
-                if (this.manager.get().isFake(player)) {
-                  continue;
-                }
-                LangUtils.send(
-                    player,
-                    translatable(
-                            "fakeplayer.tps-adaptive.limit-recovered",
-                            tpsText,
-                            text(this.effectiveLimit(player), GOLD))
-                        .color(GREEN));
-              }
-            });
       }
+      if (Bukkit.getOnlinePlayers().isEmpty()) {
+        return;
+      }
+      var tpsText = text(String.valueOf(tps), GOLD);
+      Schedulers.global(
+          Main.getInstance(),
+          () -> {
+            var mgr = this.manager.get();
+            for (Player player : Bukkit.getOnlinePlayers()) {
+              if (player.isOp() || mgr.isFake(player)) {
+                continue;
+              }
+              LangUtils.send(
+                  player,
+                  translatable(
+                          "fakeplayer.tps-adaptive.limit-recovered",
+                          tpsText,
+                          text(this.effectiveLimit(player), GOLD))
+                      .color(GREEN));
+            }
+          });
       return;
     }
 
-    var maxReduction =
-        Math.max(0, this.config.getMaxSpawnLimit() - this.config.getTpsAdaptiveMinCount());
-    if (this.reduction >= maxReduction) {
+    synchronized (this) {
+      if (this.stopped) {
+        return;
+      }
+      var maxReduction =
+          Math.max(
+              0L, (long) this.config.getMaxSpawnLimit() - this.config.getTpsAdaptiveMinCount());
+      if (this.reduction >= maxReduction) {
+        return;
+      }
+      this.reduction++;
+    }
+    if (Bukkit.getOnlinePlayers().isEmpty()) {
       return;
     }
-    this.reduction++;
     var tpsText = text(String.valueOf(tps), GOLD);
 
     Schedulers.global(
         Main.getInstance(),
         () -> {
+          var mgr = this.manager.get();
           for (Player player : Bukkit.getOnlinePlayers()) {
-            if (this.manager.get().isFake(player)) {
+            // OP 不受上限约束 (与 FakeplayerManager.checkLimit 一致), 也不应被 TPS 自适应清理假人
+            if (player.isOp() || mgr.isFake(player)) {
               continue;
             }
             var limit = this.effectiveLimit(player);
@@ -165,9 +193,12 @@ public class TpsAdaptiveLimitManager {
                 player,
                 translatable("fakeplayer.tps-adaptive.limit-decreased", tpsText, text(limit, GOLD))
                     .color(RED));
-            List<Player> fakes = this.manager.get().getAll(player);
-            for (var i = fakes.size() - 1; i >= limit; i--) {
-              this.manager.get().remove(fakes.get(i).getName(), "TPS adaptive limit");
+            List<Player> fakes = mgr.getAll(player);
+            for (var i = fakes.size() - 1; i >= limit && i >= 0; i--) {
+              var fake = fakes.get(i);
+              if (fake != null) {
+                mgr.remove(fake.getName(), "TPS adaptive limit");
+              }
             }
           }
         });
