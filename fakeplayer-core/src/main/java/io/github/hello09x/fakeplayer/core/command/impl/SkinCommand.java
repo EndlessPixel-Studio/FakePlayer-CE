@@ -127,23 +127,26 @@ public class SkinCommand extends AbstractCommand {
   }
 
   private boolean isSpamming(@NotNull CommandSender sender) {
+    var now = System.currentTimeMillis();
+    this.pruneExpired(now);
     if (sender.isOp()) {
       return false;
     }
     var until = this.spamUntil.get(sender);
-    if (until == null) {
-      return false;
-    }
-    if (until <= System.currentTimeMillis()) {
-      this.spamUntil.remove(sender);
-      return false;
-    }
-    return true;
+    return until != null && until > now;
   }
 
   private void markSpam(@NotNull CommandSender sender) {
-    if (!sender.isOp()) {
-      this.spamUntil.put(sender, System.currentTimeMillis() + SPAM_COOLDOWN_MILLIS);
+    if (sender.isOp()) {
+      return;
     }
+    var now = System.currentTimeMillis();
+    this.pruneExpired(now);
+    this.spamUntil.put(sender, now + SPAM_COOLDOWN_MILLIS);
+  }
+
+  /** 冷却已过的 CommandSender 不会再被再次检查到, 需要在每次执行命令时顺手清理 */
+  private void pruneExpired(long now) {
+    this.spamUntil.entrySet().removeIf(entry -> entry.getValue() <= now);
   }
 }
