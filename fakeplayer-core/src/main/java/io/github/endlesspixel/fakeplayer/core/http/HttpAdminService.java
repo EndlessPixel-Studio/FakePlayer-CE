@@ -101,8 +101,7 @@ public class HttpAdminService extends HttpSupport {
       AiChatManager aiChatManager,
       AiChatConfig aiChatConfig,
       ScriptManager scriptManager,
-      SysInfoCommand sysInfoCommand,
-      ReloadCommand reloadCommand) {
+      SysInfoCommand sysInfoCommand) {
     super(
         manager,
         config,
@@ -123,8 +122,7 @@ public class HttpAdminService extends HttpSupport {
             pingSetter,
             translator,
             aiChatManager,
-            aiChatConfig,
-            reloadCommand);
+            aiChatConfig);
     this.actionHandlers =
         new HttpActionHandler(
             manager,

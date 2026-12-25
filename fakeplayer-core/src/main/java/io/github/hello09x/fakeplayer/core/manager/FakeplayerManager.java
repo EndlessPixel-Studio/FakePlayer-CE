@@ -484,7 +484,7 @@ public class FakeplayerManager {
               var world = Bukkit.getWorlds().get(0);
               PlayerDataMigration.migrate(world, oldUuid, newSequence.uuid());
               skinRepository.updatePlayerId(oldUuid, newSequence.uuid());
-              nameManager.releaseBoundName(oldKey);
+              nameManager.releaseName(oldKey);
             })
         .thenCompose(
             ignored -> this.spawnAsync(creator, newName, location, lifespan, newSequence.uuid()));
