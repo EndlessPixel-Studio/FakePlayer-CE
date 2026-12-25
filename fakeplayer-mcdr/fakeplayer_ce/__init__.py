@@ -61,4 +61,6 @@ def on_info(server, info) -> None:
 
 def on_unload(server) -> None:
     global bridge
+    if bridge is not None:
+        bridge.close()
     bridge = None
