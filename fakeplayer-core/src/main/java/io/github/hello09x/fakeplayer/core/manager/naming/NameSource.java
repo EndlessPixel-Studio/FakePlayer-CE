@@ -1,20 +1,19 @@
 package io.github.hello09x.fakeplayer.core.manager.naming;
 
-import java.util.Collections;
-import java.util.LinkedList;
+import java.util.TreeSet;
 
 public class NameSource {
 
-  /** 接下来可以使用的名称序号 */
-  private final LinkedList<Integer> names;
+  /** 接下来可以使用的名称序号 (有序且天然去重) */
+  private final TreeSet<Integer> names;
 
   /** 容量 */
   private int capacity;
 
   public NameSource(int initializeCapacity) {
-    this.capacity = initializeCapacity;
-    this.names = new LinkedList<>();
-    for (int i = 0; i < initializeCapacity; i++) {
+    this.capacity = Math.max(0, initializeCapacity);
+    this.names = new TreeSet<>();
+    for (int i = 0; i < this.capacity; i++) {
       names.add(i);
     }
   }
@@ -36,7 +35,7 @@ public class NameSource {
       }
       this.capacity = newCapacity;
     }
-    return names.pop();
+    return names.pollFirst();
   }
 
   /**
@@ -45,19 +44,14 @@ public class NameSource {
    * @param i 名称序号
    */
   public synchronized void push(int i) {
-    if (i >= capacity) {
+    if (i < 0 || i >= capacity) {
       return;
     }
-
-    if (names.contains(i)) {
-      return;
-    }
-
-    names.push(i);
-    this.sort();
+    // TreeSet.add 自带去重并保持有序, 替代 LinkedList.contains O(n) 加全表 sort
+    names.add(i);
   }
 
   public synchronized void sort() {
-    Collections.sort(this.names);
+    // TreeSet 始终保持有序
   }
 }

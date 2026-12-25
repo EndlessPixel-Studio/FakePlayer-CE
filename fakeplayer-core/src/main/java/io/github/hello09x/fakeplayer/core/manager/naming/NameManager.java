@@ -19,6 +19,7 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -53,6 +54,49 @@ public class NameManager {
           .build();
 
   private final String serverId;
+
+  private volatile NamePool cachedPool;
+  private volatile NamePoolKey cachedPoolKey;
+
+  /** 名字池不可变配置快照, 配置重载后键变化会自动重建, 无需额外挂钩子。 */
+  private record NamePoolKey(
+      List<String> chineseCommon,
+      List<String> chineseNormal,
+      List<String> chineseRare,
+      List<String> englishCommon,
+      List<String> englishNormal,
+      List<String> englishRare,
+      int chineseRatio,
+      double commonWeight,
+      double normalWeight,
+      double rareWeight) {}
+
+  private static List<String> copyNames(@Nullable List<String> list) {
+    return list == null ? List.of() : List.copyOf(list);
+  }
+
+  private NamePool namePool() {
+    var key =
+        new NamePoolKey(
+            copyNames(config.getNamePoolChineseCommon()),
+            copyNames(config.getNamePoolChineseNormal()),
+            copyNames(config.getNamePoolChineseRare()),
+            copyNames(config.getNamePoolEnglishCommon()),
+            copyNames(config.getNamePoolEnglishNormal()),
+            copyNames(config.getNamePoolEnglishRare()),
+            config.getNamePoolChineseRatio(),
+            config.getNamePoolCommonWeight(),
+            config.getNamePoolNormalWeight(),
+            config.getNamePoolRareWeight());
+    var pool = this.cachedPool;
+    if (pool != null && key.equals(this.cachedPoolKey)) {
+      return pool;
+    }
+    pool = NamePool.fromConfig(config);
+    this.cachedPool = pool;
+    this.cachedPoolKey = key;
+    return pool;
+  }
 
   @Inject
   public NameManager(
@@ -382,24 +426,34 @@ public class NameManager {
     var base =
         suffix.isEmpty() ? decorated : decorated.substring(0, decorated.length() - suffix.length());
 
-    for (int i = 0; i < 10; i++) {
-      var seq =
-          nameSources
-              .computeIfAbsent(source, ignored -> new NameSource(config.getMaxSpawnLimit()))
-              .pop();
-      var seqSuffix = "_" + (seq + 1);
-      var budget = MAX_LENGTH - seqSuffix.length() - suffix.length();
-      if (budget <= 0) {
-        break;
-      }
-      var nameBase = base.length() > budget ? base.substring(0, budget) : base;
-      var name = nameBase + seqSuffix + suffix;
+    var ns =
+        nameSources.computeIfAbsent(source, ignored -> new NameSource(config.getMaxSpawnLimit()));
+    var popped = new int[10];
+    var poppedCount = 0;
+    try {
+      for (int i = 0; i < 10; i++) {
+        var seq = ns.pop();
+        popped[poppedCount++] = seq;
+        var seqSuffix = "_" + (seq + 1);
+        var budget = MAX_LENGTH - seqSuffix.length() - suffix.length();
+        if (budget <= 0) {
+          break;
+        }
+        var nameBase = base.length() > budget ? base.substring(0, budget) : base;
+        var name = nameBase + seqSuffix + suffix;
 
-      if (this.isNameTaken(name)) {
-        continue;
-      }
+        if (this.isNameTaken(name)) {
+          continue;
+        }
 
-      return new SequenceName(source, seq, this.getUUIDFromName(name), name);
+        poppedCount--; // 该序号已随新名称占用, 不归还
+        return new SequenceName(source, seq, this.getUUIDFromName(name), name);
+      }
+    } finally {
+      // 未成功使用的序号必须归还 NameSource, 否则重名跳过或预算耗尽会永久跳号并撑大池容量
+      for (int j = 0; j < poppedCount; j++) {
+        ns.push(popped[j]);
+      }
     }
 
     String name;
@@ -421,7 +475,7 @@ public class NameManager {
   }
 
   private @Nullable String getNameFromPool() {
-    var pool = NamePool.fromConfig(config);
+    var pool = namePool();
     var random = ThreadLocalRandom.current();
     var tried = new HashSet<String>();
     var maxAttempts = Math.min(64, Math.max(32, pool.size()));
@@ -458,6 +512,9 @@ public class NameManager {
    * @param sequence 序列
    */
   public void unregister(@NotNull String group, int sequence) {
+    if (sequence < 0) {
+      return;
+    }
     Optional.ofNullable(nameSources.get(group)).ifPresent(ns -> ns.push(sequence));
   }
 
@@ -467,6 +524,13 @@ public class NameManager {
    * @param sn 序列名
    */
   public void unregister(@NotNull SequenceName sn) {
+    // pool/custom/random 的 sequence=0 只是固定占位, 并非从 NameSource 弹出, 不能归还到同名模板池
+    if (sn.sequence() == 0
+        && (sn.group().equals("pool")
+            || sn.group().equals("custom")
+            || sn.group().equals("random"))) {
+      return;
+    }
     this.unregister(sn.group(), sn.sequence());
   }
 }
