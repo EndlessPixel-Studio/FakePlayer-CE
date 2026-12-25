@@ -16,6 +16,8 @@ import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.bukkit.Bukkit;
@@ -28,9 +30,15 @@ import org.jetbrains.annotations.Nullable;
 @Singleton
 public class ScriptManager {
 
+  private static final long MAX_SCRIPT_FILE_BYTES = 1024L * 1024L;
+  private static final int MAX_SCRIPT_ACTIONS = 10_000;
+
   private final Path scriptsFolder;
   private final Logger log;
   private final ScriptConfig scriptConfig;
+
+  /** Active script chains per sender; prevents scripts from recursively launching scripts. */
+  private final Map<String, Integer> activeScripts = new ConcurrentHashMap<>();
 
   @Inject
   public ScriptManager(ScriptConfig scriptConfig) {
@@ -82,8 +90,19 @@ public class ScriptManager {
 
     List<ScriptParser.Action> actions;
     try {
+      if (Files.size(file) > MAX_SCRIPT_FILE_BYTES) {
+        return ioError(sender, notifySender, name, file, "Script file is too large (limit 1 MiB)");
+      }
       var policy = scriptConfig.getPolicy();
       actions = ScriptParser.parse(Files.readAllLines(file, StandardCharsets.UTF_8), policy);
+      if (actions.size() > MAX_SCRIPT_ACTIONS) {
+        return ioError(
+            sender,
+            notifySender,
+            name,
+            file,
+            "Too many script actions (limit " + MAX_SCRIPT_ACTIONS + ")");
+      }
     } catch (NoSuchFileException e) {
       if (notifySender) {
         sendNotFound(sender, name);
@@ -107,8 +126,68 @@ public class ScriptManager {
       return new RunResult(RunStatus.PARSE_ERROR, name, e, null);
     }
 
-    executeFrom(sender, actions, 0);
+    var activeKey = senderKey(sender);
+    activeScripts.merge(activeKey, 1, Integer::sum);
+    executeFrom(sender, actions, 0, activeKey);
     return new RunResult(RunStatus.STARTED, scriptName(file), null, null);
+  }
+
+  private @NotNull RunResult ioError(
+      @NotNull CommandSender sender,
+      boolean notifySender,
+      @NotNull String name,
+      @NotNull Path file,
+      @NotNull String reason) {
+    if (notifySender) {
+      LangUtils.send(
+          sender,
+          translatable(
+              "fakeplayer.command.script.error.io",
+              RED,
+              text(file.getFileName().toString()),
+              text(reason)));
+    }
+    return new RunResult(RunStatus.IO_ERROR, name, null, reason);
+  }
+
+  private static @NotNull String senderKey(@NotNull CommandSender sender) {
+    if (sender instanceof org.bukkit.entity.Entity entity) {
+      return entity.getUniqueId().toString();
+    }
+    return sender.getClass().getName() + ":" + sender.getName();
+  }
+
+  static boolean isScriptRunnerCommand(@Nullable String commandLine) {
+    var tokens = ScriptCommandPolicy.tokenize(commandLine);
+    if (tokens.size() < 3) {
+      return false;
+    }
+    var root = tokens.get(0);
+    if (!root.equals("fp")
+        && !root.equals("fakeplayer")
+        && !root.equals("fpce")
+        && !root.equals("fakeplayerce")) {
+      return false;
+    }
+    if (tokens.get(1).equals("script") && tokens.get(2).equals("run")) {
+      return true;
+    }
+    if (tokens.get(1).equals("cmd") && tokens.size() >= 6) {
+      var target = tokens.subList(3, tokens.size());
+      var targetRoot = target.get(0);
+      return (targetRoot.equals("fp")
+              || targetRoot.equals("fakeplayer")
+              || targetRoot.equals("fpce")
+              || targetRoot.equals("fakeplayerce"))
+          && target.size() >= 3
+          && target.get(1).equals("script")
+          && target.get(2).equals("run");
+    }
+    return false;
+  }
+
+  private void releaseActive(@NotNull String key) {
+    activeScripts.computeIfPresent(key, (k, count) -> count <= 1 ? null : count - 1);
   }
 
   private static @NotNull String scriptName(@NotNull Path file) {
@@ -149,37 +228,55 @@ public class ScriptManager {
   }
 
   private void executeFrom(
-      @NotNull CommandSender sender, @NotNull List<ScriptParser.Action> actions, int startIndex) {
+      @NotNull CommandSender sender,
+      @NotNull List<ScriptParser.Action> actions,
+      int startIndex,
+      @NotNull String activeKey) {
     var index = startIndex;
-    while (index < actions.size()) {
-      if (sender instanceof Player player && !player.isOnline()) {
-        return;
-      }
-      var action = actions.get(index++);
-      if (action instanceof ScriptParser.Sleep sleep) {
-        if (sleep.ticks() > 0) {
-          var next = index;
-          Schedulers.globalLater(
-              Main.getInstance(), sleep.ticks(), () -> executeFrom(sender, actions, next));
+    var keepActive = false;
+    try {
+      while (index < actions.size()) {
+        if (sender instanceof Player player && !player.isOnline()) {
           return;
         }
-        continue;
-      }
-
-      var command = (ScriptParser.RunCommand) action;
-      var policy = scriptConfig.getPolicy();
-      if (!policy.isScriptLineAllowed(command.command())) {
-        sendCommandDisabled(
-            sender, command.lineNumber(), ScriptParser.describeCommand(command.command()));
-        return;
-      }
-      try {
-        if (!Bukkit.getServer().dispatchCommand(sender, command.command())) {
-          sendDispatchError(sender, command, command.command());
+        var action = actions.get(index++);
+        if (action instanceof ScriptParser.Sleep sleep) {
+          if (sleep.ticks() > 0) {
+            var next = index;
+            Schedulers.globalLater(
+                Main.getInstance(),
+                sleep.ticks(),
+                () -> executeFrom(sender, actions, next, activeKey));
+            keepActive = true;
+            return;
+          }
+          continue;
         }
-      } catch (Exception e) {
-        log.log(Level.WARNING, "Failed to execute script command: " + command.command(), e);
-        sendDispatchError(sender, command, String.valueOf(e.getMessage()));
+
+        var command = (ScriptParser.RunCommand) action;
+        var policy = scriptConfig.getPolicy();
+        if (!policy.isScriptLineAllowed(command.command())) {
+          sendCommandDisabled(
+              sender, command.lineNumber(), ScriptParser.describeCommand(command.command()));
+          return;
+        }
+        if (isScriptRunnerCommand(command.command())
+            && activeScripts.getOrDefault(activeKey, 0) > 0) {
+          sendDispatchError(sender, command, "Recursive script execution is not allowed");
+          return;
+        }
+        try {
+          if (!Bukkit.getServer().dispatchCommand(sender, command.command())) {
+            sendDispatchError(sender, command, command.command());
+          }
+        } catch (Exception e) {
+          log.log(Level.WARNING, "Failed to execute script command: " + command.command(), e);
+          sendDispatchError(sender, command, String.valueOf(e.getMessage()));
+        }
+      }
+    } finally {
+      if (!keepActive) {
+        releaseActive(activeKey);
       }
     }
   }
