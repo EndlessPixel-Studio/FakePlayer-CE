@@ -72,6 +72,11 @@ public class ActionSetting implements Cloneable {
     return new ActionSetting(-1, 0);
   }
 
+  /** 与 {@code equals(ActionSetting.stop())} 判定一致但不产生新对象，供每 tick 热路径使用。 */
+  public boolean isStop() {
+    return this.maximum == 0 && this.interval == 0 && this.wait == 0;
+  }
+
   @Override
   public ActionSetting clone() {
     try {

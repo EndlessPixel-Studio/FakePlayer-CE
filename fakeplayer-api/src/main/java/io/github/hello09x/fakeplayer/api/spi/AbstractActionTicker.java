@@ -31,25 +31,31 @@ public abstract class AbstractActionTicker implements ActionTicker {
 
   @Override
   public boolean tick() {
+    var currentAction = this.action;
+    if (currentAction == null) {
+      // 子类未填充 action 时直接结束本 ticker, 避免调用方每 tick 捕获 NPE 刷屏
+      return true;
+    }
+
     // 修复使用盾牌无法停止
-    if (this.setting.equals(ActionSetting.stop())) {
-      this.action.stop();
+    if (this.setting.isStop()) {
+      currentAction.stop();
       return true;
     }
 
     if (setting.wait > 0) {
       this.setting.wait--;
-      this.inactiveTick();
+      currentAction.inactiveTick();
       return false;
     }
 
     if (this.setting.remains == 0) {
-      this.inactiveTick();
+      currentAction.inactiveTick();
       return true;
     }
 
     try {
-      if (this.action.tick()) {
+      if (currentAction.tick()) {
         if (this.setting.remains > 0) {
           this.setting.remains--;
         }
@@ -64,11 +70,15 @@ public abstract class AbstractActionTicker implements ActionTicker {
 
   @Override
   public void inactiveTick() {
-    action.inactiveTick();
+    if (this.action != null) {
+      this.action.inactiveTick();
+    }
   }
 
   @Override
   public void stop() {
-    action.stop();
+    if (this.action != null) {
+      this.action.stop();
+    }
   }
 }

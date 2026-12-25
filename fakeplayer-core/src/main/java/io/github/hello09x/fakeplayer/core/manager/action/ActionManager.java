@@ -183,7 +183,7 @@ public class ActionManager {
       return this.hasActiveAction(player, builtIn);
     }
     var ticker = this.custom(player, key(actionName));
-    return ticker != null && (ticker.getSetting().remains > 0 || ticker.getSetting().remains == -1);
+    return ticker != null && isActive(ticker.getSetting());
   }
 
   /**
@@ -240,33 +240,33 @@ public class ActionManager {
   }
 
   public void stop(@NotNull Player player) {
-    var managers = this.managers.get(player.getUniqueId());
+    var id = player.getUniqueId();
+    var managers = this.managers.get(id);
     if (managers != null) {
       for (var entry : managers.entrySet()) {
-        // 原先把 ticker 直接和 ActionSetting 比 equals，类型不同恒 false，守卫一直没生效
-        var previous = entry.getValue();
-        if (!previous.getSetting().equals(ActionSetting.stop())) {
-          this.stopTicker(previous);
-          entry.setValue(bridge.createAction(player, entry.getKey(), ActionSetting.stop()));
-        }
+        this.stopTicker(entry.getValue());
+      }
+      managers.clear();
+      if (managers.isEmpty()) {
+        this.managers.remove(id, managers);
       }
     }
 
-    var custom = this.customManagers.get(player.getUniqueId());
+    var custom = this.customManagers.get(id);
     if (custom != null) {
       for (var entry : custom.entrySet()) {
-        var previous = entry.getValue();
-        if (!previous.getSetting().equals(ActionSetting.stop())) {
-          this.stopTicker(previous);
-          entry.setValue(this.createCustom(player, entry.getKey(), ActionSetting.stop()));
-        }
+        this.stopTicker(entry.getValue());
+      }
+      custom.clear();
+      if (custom.isEmpty()) {
+        this.customManagers.remove(id, custom);
       }
     }
   }
 
   /** 替换/停止动作前先让旧动作收尾, 避免 GotoAction 等设置的临时状态残留 */
   private void stopTicker(@Nullable ActionTicker ticker) {
-    if (ticker == null || ticker.getSetting().equals(ActionSetting.stop())) {
+    if (ticker == null || ticker.getSetting().isStop()) {
       return;
     }
     try {
@@ -321,10 +321,14 @@ public class ActionManager {
     this.managers.remove(id);
     this.customManagers.remove(id);
     if (tickers != null) {
-      tickers.values().forEach(ActionTicker::stop);
+      for (var ticker : tickers.values()) {
+        this.stopTicker(ticker);
+      }
     }
     if (custom != null) {
-      custom.values().forEach(ActionTicker::stop);
+      for (var ticker : custom.values()) {
+        this.stopTicker(ticker);
+      }
     }
   }
 
@@ -332,7 +336,7 @@ public class ActionManager {
     var iterator = tickers.entrySet().iterator();
     while (iterator.hasNext()) {
       var ticker = iterator.next().getValue();
-      if (!ticker.getSetting().equals(ActionSetting.stop()) && !budget.tryAcquire()) {
+      if (!ticker.getSetting().isStop() && !budget.tryAcquire()) {
         continue;
       }
       try {
@@ -340,7 +344,10 @@ public class ActionManager {
           iterator.remove();
         }
       } catch (Throwable e) {
+        // 持续抛异常的动作若留在表里会每 tick 重试并刷整段堆栈, 停掉并移除避免日志洪泛
         log.warning(Throwables.getStackTraceAsString(e));
+        iterator.remove();
+        this.stopTicker(ticker);
       }
     }
   }
