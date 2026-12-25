@@ -45,6 +45,11 @@ public class NameManager {
   private final FakeplayerConfig config;
   private final Map<String, NameSource> nameSources = new ConcurrentHashMap<>();
 
+  /** NamePool.fromConfig scans every configured list; cache it until config reloads. */
+  private volatile NamePool cachedNamePool;
+
+  private volatile long cachedNamePoolGeneration = Long.MIN_VALUE;
+
   /** 名称 -> 已绑定 UUID 的缓存, 减少重复生成 / 查询同一名称时的 JDBC 查询 (#198) */
   private final Cache<String, UUID> boundUuidCache =
       CacheBuilder.newBuilder()
@@ -264,15 +269,26 @@ public class NameManager {
   }
 
   /**
-   * 解除名称绑定, 使该名称下次被使用时可以拿到新的 UUID。
+   * 解除未装饰名称及其装饰形式的绑定, 使该名称下次被使用时可以拿到新的 UUID。
    *
-   * @param name 名称
+   * @param name 未装饰名称
    */
   public void releaseName(@NotNull String name) {
+    var decorated = this.applyDecoration(name);
     this.profileRepository.deleteByName(name);
-    this.profileRepository.deleteByName(this.applyDecoration(name));
+    this.profileRepository.deleteByName(decorated);
     this.boundUuidCache.invalidate(name);
-    this.boundUuidCache.invalidate(this.applyDecoration(name));
+    this.boundUuidCache.invalidate(decorated);
+  }
+
+  /**
+   * 解除一个已经带有前后缀的实际名称绑定 (重命名旧名称等场景)。
+   *
+   * <p>不能再叠加一次前后缀, 否则会误删恰好等于「双重装饰」名称的另一个假人绑定。
+   */
+  public void releaseBoundName(@NotNull String boundName) {
+    this.profileRepository.deleteByName(boundName);
+    this.boundUuidCache.invalidate(boundName);
   }
 
   /**
@@ -420,8 +436,25 @@ public class NameManager {
             .formatted(creator.getName()));
   }
 
+  private @NotNull NamePool namePool() {
+    var generation = config.getReloadGeneration();
+    var pool = this.cachedNamePool;
+    if (pool != null && this.cachedNamePoolGeneration == generation) {
+      return pool;
+    }
+    synchronized (this) {
+      if (this.cachedNamePool != null && this.cachedNamePoolGeneration == generation) {
+        return this.cachedNamePool;
+      }
+      pool = NamePool.fromConfig(config);
+      this.cachedNamePool = pool;
+      this.cachedNamePoolGeneration = generation;
+      return pool;
+    }
+  }
+
   private @Nullable String getNameFromPool() {
-    var pool = NamePool.fromConfig(config);
+    var pool = this.namePool();
     var random = ThreadLocalRandom.current();
     var tried = new HashSet<String>();
     var maxAttempts = Math.min(64, Math.max(32, pool.size()));
