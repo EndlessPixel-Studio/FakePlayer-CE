@@ -11,7 +11,7 @@ Minecraft **1.20.1 ~ 26.4.1**（JDK 25）。上游 issue 引用一律写绝对 U
 ```
 fakeplayer-api     SPI / 公共层：事件、ActionRegistry、反射工具、AbstractActionTicker（不依赖 NMS）
 fakeplayer-core    平台层：命令、管理器、配置、HTTP Admin API、监听器（不直接依赖 NMS）
-versions/*         每个 MC 版本一个 Gradle 模块，NMS 代码只放这里
+versions/*         每个 NMS 兼容组一个 Gradle 模块，目录名直接列出覆盖的 MC 版本（如 fakeplayer-v1_20_2-v1_20_3-v1_20_4），NMS 代码只放这里
 fakeplayer-dist    打包成 fakeplayer-fp.buildN.jar
 website/           静态站点（首页 / 安装指南 / FAQ / 配置讲解 / API 文档）
 docs/              四语 BUILD / CONTRIBUTING / CODE_OF_CONDUCT / SECURITY / fix-issues
@@ -53,7 +53,7 @@ docs/              四语 BUILD / CONTRIBUTING / CODE_OF_CONDUCT / SECURITY / fi
 
 - `fakeplayer-core` 与 `fakeplayer-api` **不得直接引用 NMS 类**；版本相关逻辑放 `versions/fakeplayer-vX`。
 - 实体相关操作必须在实体自己的线程上执行（Folia 兼容）；调度优先用现有 `Schedulers` / `Platforms` 抽象。
-- 发包统一经 `FakeServerGamePacketListenerImpl#send` → `PacketSendGuard`；新增版本模块照已有 14 个模块的模式补齐。
+- 发包统一经 `FakeServerGamePacketListenerImpl#send` → `PacketSendGuard`；兼容版本合并进已有版本模块（更新 NMSBridgeImpl.SUPPORTS，并让目录名列出全部覆盖版本）；确需新模块则照现有模式补齐，并同步 settings.gradle.kts、fakeplayer-dist 与 SPI 服务文件。
 - `api.util.Reflections.getHandle/getServer` 与 `Schedulers.asyncLater` 等公共入口被外部/版本模块使用，
   删除前必须全仓确认引用。
 

@@ -82,8 +82,8 @@ def authenticate():
 def platform_versions_from_tag(tag):
     """从 tag 上各 NMSBridge 声明的 SUPPORTS 读出支持的 MC 版本。
 
-    不能用目录名推断: 一个模块可以覆盖多个版本, 例如 v1_21_3 同时声明
-    "1.21.2" 和 "1.21.3", v1_20_1 同时声明 "1.20" 和 "1.20.1"。
+    目录名虽列出覆盖版本，但仍以 SUPPORTS 为准（例如目录
+    v1_20_2-v1_20_3-v1_20_4 内声明 "1.20.2"、"1.20.3"、"1.20.4"）。
 
     旧 tag (build9 及以前) 的模块放在仓库根目录 (fakeplayer-v1_20_1/...),
     之后才收拢到 versions/ 下, 所以两条路径都要找。
