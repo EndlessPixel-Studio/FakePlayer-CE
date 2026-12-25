@@ -47,7 +47,7 @@ public class FakePlayerCommandArgument extends Argument<CommandResult> implement
             return Suggestions.empty();
           }
           var commandMap = CommandAPIBukkit.get().getNMS().getSimpleCommandMap();
-          var command = info.currentArg();
+          var command = info.currentArg().stripLeading();
 
           // Setup context for errors
           var context = new StringReader(command);
@@ -78,14 +78,12 @@ public class FakePlayerCommandArgument extends Argument<CommandResult> implement
                   .createWithContext(context);
             }
 
-            // Remove / that gets prefixed to command name if the sender is a player
-            if (sender instanceof Player) {
-              for (String result : results) {
-                builder.suggest(result.substring(1));
-              }
-            } else {
-              for (String result : results) {
-                builder.suggest(result);
+            // 玩家端 SimpleCommandMap 可能给命令名加 / 前缀，也可能不加；只去掉确实存在的 /
+            boolean playerSender = sender instanceof Player;
+            for (String result : results) {
+              var suggestion = cleanSuggestion(result, playerSender);
+              if (suggestion != null) {
+                builder.suggest(suggestion);
               }
             }
 
@@ -102,8 +100,11 @@ public class FakePlayerCommandArgument extends Argument<CommandResult> implement
           }
 
           // Get arguments
-          var arguments = command.split(" ");
-          if (!arguments[0].isEmpty() && command.endsWith(" ")) {
+          var arguments = splitCommandTokens(command);
+          if (arguments.length == 0) {
+            return Suggestions.empty();
+          }
+          if (command.endsWith(" ")) {
             // If command ends with space add an empty argument
             arguments = Arrays.copyOf(arguments, arguments.length + 1);
             arguments[arguments.length - 1] = "";
@@ -145,9 +146,15 @@ public class FakePlayerCommandArgument extends Argument<CommandResult> implement
             }
           }
 
-          // Build suggestions for new argument
-          for (var tabCompletion : target.tabComplete(sender, commandLabel, arguments, location)) {
-            builder.suggest(tabCompletion);
+          // Build suggestions for new argument; Bukkit Command#tabComplete 允许返回 null 或含 null 项
+          var completions = target.tabComplete(sender, commandLabel, arguments, location);
+          if (completions != null) {
+            for (var tabCompletion : completions) {
+              var suggestion = cleanSuggestion(tabCompletion, false);
+              if (suggestion != null) {
+                builder.suggest(suggestion);
+              }
+            }
           }
           return builder.buildFuture();
         });
@@ -245,7 +252,12 @@ public class FakePlayerCommandArgument extends Argument<CommandResult> implement
       }
     }
 
-    var arguments = command.split(" ");
+    var arguments = splitCommandTokens(command);
+    if (arguments.length == 0) {
+      throw CommandSyntaxException.BUILT_IN_EXCEPTIONS
+          .dispatcherUnknownCommand()
+          .createWithContext(context);
+    }
     var commandLabel = arguments[0];
     var cmd = commandMap.getCommand(commandLabel);
     if (cmd == null) {
@@ -259,16 +271,23 @@ public class FakePlayerCommandArgument extends Argument<CommandResult> implement
     return new CommandResult(cmd, Arrays.copyOfRange(arguments, 1, arguments.length));
   }
 
-  private @Nullable Player getTarget(@NotNull SuggestionInfo<CommandSender> info) {
-    var args = info.previousArgs().fullInput().split(" ");
-    if (args.length < 3) {
+  /** 仅对确实带 {@code /} 的补全去前缀；跳过 null 和去后为空串的项，避免截坏首字符或抛越界异常。 */
+  static @Nullable String cleanSuggestion(@Nullable String raw, boolean stripSlash) {
+    if (raw == null || raw.isEmpty()) {
       return null;
     }
-    var name = args[2];
-    var manager = Main.getInjector().getInstance(FakeplayerManager.class);
-    if (info.sender().isOp()) {
-      return manager.get(name);
-    }
-    return manager.get(info.sender(), name);
+    var value = stripSlash && raw.startsWith("/") ? raw.substring(1) : raw;
+    return value.isEmpty() ? null : value;
+  }
+
+  /** 按任意空白切分命令 token 并去掉首尾空白，避免连续空格产生空参数或全空白导致下标越界。 */
+  static String[] splitCommandTokens(String command) {
+    var trimmed = command.strip();
+    return trimmed.isEmpty() ? new String[0] : trimmed.split("\\s+");
+  }
+
+  private @Nullable Player getTarget(@NotNull SuggestionInfo<CommandSender> info) {
+    // previousArgs 已由 CommandAPI 解析并做过假人权限校验，直接用解析出的 Player 实例
+    return info.previousArgs().get("name") instanceof Player player ? player : null;
   }
 }

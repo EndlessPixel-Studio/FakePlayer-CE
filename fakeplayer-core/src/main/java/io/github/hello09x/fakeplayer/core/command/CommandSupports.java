@@ -81,43 +81,7 @@ public abstract class CommandSupports {
 
   public static @NotNull Argument<Player> fakeplayer(
       @NotNull String nodeName, @Nullable Predicate<Player> predicate) {
-    return new CustomArgument<>(
-            new StringArgument(nodeName),
-            info -> {
-              var sender = info.sender();
-              if (info.currentInput().equals("-a")) {
-                // 实际展开在命令执行器里完成, 这里只让参数解析通过
-                return null;
-              }
-              var target =
-                  sender.isOp()
-                      ? manager().get(info.currentInput())
-                      : manager().get(sender, info.currentInput());
-              if (predicate != null && target != null && !predicate.test(target)) {
-                target = null;
-              }
-              return target;
-            })
-        .replaceSuggestions(
-            ArgumentSuggestions.strings(
-                info -> {
-                  var sender = info.sender();
-                  var arg = info.currentArg();
-
-                  var targets =
-                      sender.isOp()
-                          ? manager().getAll(predicate)
-                          : manager().getAll(sender, predicate);
-
-                  var names = Stream.concat(targets.stream().map(Player::getName), Stream.of("-a"));
-                  if (!arg.isEmpty()) {
-                    // 玩家名是大小写不敏感的, 但用户敲进来的片段可能是大写, 所以两边都要归一化
-                    var keyword = arg.toLowerCase(Locale.ROOT);
-                    names = names.filter(n -> n.toLowerCase(Locale.ROOT).contains(keyword));
-                  }
-
-                  return names.toArray(String[]::new);
-                }));
+    return new TargetPlayerArgument(nodeName, predicate);
   }
 
   public static @NotNull Argument<Player> fakeplayer(@NotNull String nodeName) {
@@ -131,19 +95,84 @@ public abstract class CommandSupports {
    * name 是字符串, 不能换成 {@link CustomArgument} 那种假人参数 (否则 1234 会因为解析不出假人而直接报错), 所以这里只额外挂上 TAB 补全。
    */
   public static @NotNull Argument<String> fakeplayerName(@NotNull String nodeName) {
-    return new StringArgument(nodeName)
-        .replaceSuggestions(
-            ArgumentSuggestions.strings(
-                info -> {
-                  var sender = info.sender();
-                  var arg = info.currentArg().toLowerCase(Locale.ROOT);
+    return new TargetNameArgument(nodeName);
+  }
 
-                  var targets = sender.isOp() ? manager().getAll() : manager().getAll(sender);
+  private static final class TargetPlayerArgument extends CustomArgument<Player, String>
+      implements FakePlayerTargetArgument {
 
-                  return Stream.concat(targets.stream().map(Player::getName), Stream.of("-a"))
-                      .filter(name -> name.toLowerCase(Locale.ROOT).contains(arg))
-                      .toArray(String[]::new);
-                }));
+    private final Predicate<Player> predicate;
+
+    TargetPlayerArgument(String nodeName, Predicate<Player> predicate) {
+      super(
+          new StringArgument(nodeName),
+          info -> {
+            var sender = info.sender();
+            if (info.currentInput().equals("-a")) {
+              // 实际展开在命令执行器里完成, 这里只让参数解析通过
+              return null;
+            }
+            var target =
+                sender.isOp()
+                    ? manager().get(info.currentInput())
+                    : manager().get(sender, info.currentInput());
+            if (predicate != null && target != null && !predicate.test(target)) {
+              target = null;
+            }
+            return target;
+          });
+      this.predicate = predicate;
+      replaceSuggestions(
+          ArgumentSuggestions.strings(
+              info -> {
+                var sender = info.sender();
+                var arg = info.currentArg();
+
+                var targets =
+                    sender.isOp()
+                        ? manager().getAll(predicate)
+                        : manager().getAll(sender, predicate);
+
+                var names = Stream.concat(targets.stream().map(Player::getName), Stream.of("-a"));
+                if (!arg.isEmpty()) {
+                  // 玩家名是大小写不敏感的, 但用户敲进来的片段可能是大写, 所以两边都要归一化
+                  var keyword = arg.toLowerCase(Locale.ROOT);
+                  names = names.filter(n -> n.toLowerCase(Locale.ROOT).contains(keyword));
+                }
+
+                return names.toArray(String[]::new);
+              }));
+    }
+
+    @Override
+    public @Nullable Predicate<Player> predicate() {
+      return this.predicate;
+    }
+  }
+
+  private static final class TargetNameArgument extends StringArgument
+      implements FakePlayerTargetArgument {
+
+    TargetNameArgument(String nodeName) {
+      super(nodeName);
+      replaceSuggestions(
+          ArgumentSuggestions.strings(
+              info -> {
+                var sender = info.sender();
+                var arg = info.currentArg().toLowerCase(Locale.ROOT);
+
+                var targets = sender.isOp() ? manager().getAll() : manager().getAll(sender);
+
+                return Stream.concat(targets.stream().map(Player::getName), Stream.of("-a"))
+                    .filter(name -> name.toLowerCase(Locale.ROOT).contains(arg))
+                    .toArray(String[]::new);
+              }));
+    }
+
+    @Override
+    public @Nullable Predicate<Player> predicate() {
+      return null;
+    }
   }
 
   public static @NotNull Argument<List<Player>> fakeplayers(@NotNull String nodeName) {
