@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
@@ -216,7 +217,14 @@ abstract class HttpSupport {
   }
 
   protected static <T> T callSync(Callable<T> callable) throws Exception {
-    return Schedulers.callGlobal(Main.getInstance(), callable).get(10, TimeUnit.SECONDS);
+    var future = Schedulers.callGlobal(Main.getInstance(), callable);
+    try {
+      return future.get(10, TimeUnit.SECONDS);
+    } catch (TimeoutException e) {
+      // Cancel queued work so a timed-out admin call cannot mutate the server later.
+      future.cancel(true);
+      throw new IllegalStateException("Timed out waiting for the main thread", e);
+    }
   }
 
   /**

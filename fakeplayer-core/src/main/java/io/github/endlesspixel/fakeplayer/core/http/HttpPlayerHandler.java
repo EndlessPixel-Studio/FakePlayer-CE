@@ -7,6 +7,7 @@ import io.github.hello09x.fakeplayer.api.spi.ActionSetting;
 import io.github.hello09x.fakeplayer.api.spi.ActionType;
 import io.github.hello09x.fakeplayer.api.spi.NMSBridge;
 import io.github.hello09x.fakeplayer.core.Main;
+import io.github.hello09x.fakeplayer.core.command.impl.ReloadCommand;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.entity.FakeplayerTicker;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerList;
@@ -38,6 +39,8 @@ final class HttpPlayerHandler extends HttpSupport {
 
   private record StatusSnapshot(long at, int count, String body) {}
 
+  private final ReloadCommand reloadCommand;
+
   HttpPlayerHandler(
       FakeplayerManager manager,
       FakeplayerConfig config,
@@ -47,7 +50,9 @@ final class HttpPlayerHandler extends HttpSupport {
       FakeplayerPingSetter pingSetter,
       PluginTranslator translator,
       AiChatManager aiChatManager,
-      AiChatConfig aiChatConfig) {
+      AiChatConfig aiChatConfig,
+      ReloadCommand reloadCommand) {
+    this.reloadCommand = reloadCommand;
     super(
         manager,
         config,
@@ -153,17 +158,21 @@ final class HttpPlayerHandler extends HttpSupport {
       sendJson(ex, 400, "failure", "The dummy does not exist.");
       return;
     }
-    if (fake.isDead()) {
-      sendJson(ex, 400, "failure", "The dummy is already dead.");
-      return;
-    }
     try {
-      callOnEntity(
-          fake,
-          () -> {
-            fake.setHealth(0D);
-            return null;
-          });
+      var killed =
+          callOnEntity(
+              fake,
+              () -> {
+                if (fake.isDead()) {
+                  return false;
+                }
+                fake.setHealth(0D);
+                return true;
+              });
+      if (!killed) {
+        sendJson(ex, 400, "failure", "The dummy is already dead.");
+        return;
+      }
       sendJson(ex, 200, "success", null);
     } catch (Exception e) {
       sendJson(ex, 500, "failure", rootMsg(e));
@@ -267,17 +276,16 @@ final class HttpPlayerHandler extends HttpSupport {
       return;
     }
     try {
-      config.reload();
-      Main.getInstance().getEconomyService().reload();
-      Main.getInstance().getPacketFakeplayerManager().reload();
-      pingSetter.restart();
-      Main.getInstance().getTabTeamManager().rebuild();
-      translator.reload();
+      // Run the complete reload (the same work as /fp reload) on the server thread.
+      var outOfDate =
+          callSync(
+              () -> {
+                var outdated = reloadCommand.reloadAll();
+                translator.reload();
+                return outdated;
+              });
       sendJson(
-          ex,
-          200,
-          "success",
-          config.isConfigFileOutOfDate() ? "Config reloaded, but config.yml is out of date" : null);
+          ex, 200, "success", outOfDate ? "Config reloaded, but config.yml is out of date" : null);
     } catch (Exception e) {
       sendJson(ex, 500, "failure", rootMsg(e));
     }
@@ -329,24 +337,26 @@ final class HttpPlayerHandler extends HttpSupport {
     if (!preflight(ex, config.isHttpAdminBatch())) {
       return;
     }
-    try {
-      var count =
-          callSync(
-              () -> {
-                var killed = 0;
-                for (var fake : manager.getAll()) {
+    var killed = 0;
+    for (var fake : manager.getAll()) {
+      try {
+        if (Boolean.TRUE.equals(
+            callOnEntity(
+                fake,
+                () -> {
                   if (fake.isDead()) {
-                    continue;
+                    return false;
                   }
                   fake.setHealth(0D);
-                  killed++;
-                }
-                return killed;
-              });
-      sendJson(ex, 200, successWithCount(count));
-    } catch (Exception e) {
-      sendJson(ex, 500, "failure", rootMsg(e));
+                  return true;
+                }))) {
+          killed++;
+        }
+      } catch (Exception e) {
+        log.warning("Failed to kill fake player " + fake.getName() + ": " + rootMsg(e));
+      }
     }
+    sendJson(ex, 200, successWithCount(killed));
   }
 
   public void handleSayAll(Exchange ex) throws IOException {
@@ -358,22 +368,23 @@ final class HttpPlayerHandler extends HttpSupport {
       sendJson(ex, 400, "failure", "Message is required");
       return;
     }
-    try {
-      var count =
-          callSync(
-              () -> {
-                var said = 0;
-                for (var fake : manager.getAll()) {
-                  var setting = ActionSetting.once().clone();
-                  setting.message = message;
-                  actionManager.setAction(fake, ActionType.SAY, setting);
-                  said++;
-                }
-                return said;
-              });
-      sendJson(ex, 200, successWithCount(count));
-    } catch (Exception e) {
-      sendJson(ex, 500, "failure", rootMsg(e));
+    var said = 0;
+    for (var fake : manager.getAll()) {
+      try {
+        callOnEntity(
+            fake,
+            () -> {
+              var setting = ActionSetting.once().clone();
+              setting.message = message;
+              actionManager.setAction(fake, ActionType.SAY, setting);
+              return null;
+            });
+        said++;
+      } catch (Exception e) {
+        log.warning(
+            "Failed to send message from fake player " + fake.getName() + ": " + rootMsg(e));
+      }
     }
+    sendJson(ex, 200, successWithCount(said));
   }
 }

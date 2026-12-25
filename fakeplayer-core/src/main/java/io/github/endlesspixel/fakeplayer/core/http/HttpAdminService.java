@@ -6,6 +6,7 @@ import io.github.endlesspixel.fakeplayer.core.aichat.AiChatConfig;
 import io.github.endlesspixel.fakeplayer.core.aichat.AiChatManager;
 import io.github.hello09x.devtools.core.translation.PluginTranslator;
 import io.github.hello09x.fakeplayer.api.spi.NMSBridge;
+import io.github.hello09x.fakeplayer.core.command.impl.ReloadCommand;
 import io.github.hello09x.fakeplayer.core.command.impl.SysInfoCommand;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.config.HttpApiKey;
@@ -95,7 +96,8 @@ public class HttpAdminService extends HttpSupport {
       AiChatManager aiChatManager,
       AiChatConfig aiChatConfig,
       ScriptManager scriptManager,
-      SysInfoCommand sysInfoCommand) {
+      SysInfoCommand sysInfoCommand,
+      ReloadCommand reloadCommand) {
     super(
         manager,
         config,
@@ -116,7 +118,8 @@ public class HttpAdminService extends HttpSupport {
             pingSetter,
             translator,
             aiChatManager,
-            aiChatConfig);
+            aiChatConfig,
+            reloadCommand);
     this.actionHandlers =
         new HttpActionHandler(
             manager,
