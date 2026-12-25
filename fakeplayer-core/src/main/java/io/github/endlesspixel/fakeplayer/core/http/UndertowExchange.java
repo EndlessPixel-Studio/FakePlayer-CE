@@ -6,6 +6,9 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.List;
+import java.util.Map;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -13,6 +16,9 @@ import org.jetbrains.annotations.Nullable;
 final class UndertowExchange implements Exchange {
 
   private final HttpServerExchange exchange;
+
+  private volatile URI requestUri;
+  private volatile Map<String, List<String>> queryParameters;
 
   UndertowExchange(@NotNull HttpServerExchange exchange) {
     this.exchange = exchange;
@@ -25,7 +31,41 @@ final class UndertowExchange implements Exchange {
 
   @Override
   public @NotNull URI getRequestURI() {
-    return URI.create(this.exchange.getRequestURI());
+    var cached = this.requestUri;
+    if (cached != null) {
+      return cached;
+    }
+    URI parsed;
+    try {
+      parsed = URI.create(this.exchange.getRequestURI());
+    } catch (IllegalArgumentException e) {
+      // 查询串里带裸 % 等非法 URI 字符时 URI.create 会抛异常, 不能让请求直接断开而拿不到 HTTP 响应
+      try {
+        parsed =
+            new URI(
+                "http", null, this.exchange.getRequestPath(), this.exchange.getQueryString(), null);
+      } catch (URISyntaxException ex) {
+        parsed = URI.create("http://localhost/");
+      }
+    }
+    this.requestUri = parsed;
+    return parsed;
+  }
+
+  @Override
+  public @Nullable String getRawQuery() {
+    return this.exchange.getQueryString();
+  }
+
+  @Override
+  public @NotNull Map<String, List<String>> getQueryParameters() {
+    var cached = this.queryParameters;
+    if (cached != null) {
+      return cached;
+    }
+    var parsed = HttpSupport.parseQuery(getRawQuery());
+    this.queryParameters = parsed;
+    return parsed;
   }
 
   @Override

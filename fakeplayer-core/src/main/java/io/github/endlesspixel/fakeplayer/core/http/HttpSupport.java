@@ -18,7 +18,9 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -262,21 +264,58 @@ abstract class HttpSupport {
   }
 
   protected static String query(Exchange ex, String key) {
-    var q = ex.getRequestURI().getQuery();
-    if (q == null) {
-      return null;
+    var params = queryParameters(ex);
+    var values = params.get(key);
+    return values == null || values.isEmpty() ? null : values.get(0);
+  }
+
+  private static @Nullable String rawQuery(Exchange ex) {
+    var raw = ex.getRawQuery();
+    if (raw != null) {
+      return raw;
     }
-    for (var pair : q.split("&")) {
-      var kv = pair.split("=", 2);
-      if (kv.length == 2 && kv[0].equals(key)) {
-        try {
-          return URLDecoder.decode(kv[1], StandardCharsets.UTF_8);
-        } catch (IllegalArgumentException e) {
-          return kv[1];
-        }
+    var uri = ex.getRequestURI();
+    return uri != null ? uri.getRawQuery() : null;
+  }
+
+  private static Map<String, List<String>> queryParameters(Exchange ex) {
+    var cached = ex.getQueryParameters();
+    var raw = rawQuery(ex);
+    // Mockito mock 未打桩 getQueryParameters() 时返回空 Map, 此时按原始串解析一次
+    if (cached == null || (cached.isEmpty() && raw != null && !raw.isEmpty())) {
+      return parseQuery(raw);
+    }
+    return cached;
+  }
+
+  static Map<String, List<String>> parseQuery(@Nullable String rawQuery) {
+    if (rawQuery == null || rawQuery.isEmpty()) {
+      return Map.of();
+    }
+    // 必须先按原始串切分再解码: 若先整体解码, %26/%3D 会把值切碎并伪造参数, 且二次解码会把 %2B 变成空格
+    var result = new LinkedHashMap<String, List<String>>();
+    for (var pair : rawQuery.split("&")) {
+      if (pair.isEmpty()) {
+        continue;
       }
+      var eq = pair.indexOf('=');
+      var rawKey = eq >= 0 ? pair.substring(0, eq) : pair;
+      var rawValue = eq >= 0 ? pair.substring(eq + 1) : "";
+      var key = decodeQueryPart(rawKey);
+      if (key.isEmpty()) {
+        continue;
+      }
+      result.computeIfAbsent(key, k -> new ArrayList<>()).add(decodeQueryPart(rawValue));
     }
-    return null;
+    return Collections.unmodifiableMap(result);
+  }
+
+  private static String decodeQueryPart(String value) {
+    try {
+      return URLDecoder.decode(value, StandardCharsets.UTF_8);
+    } catch (IllegalArgumentException e) {
+      return value;
+    }
   }
 
   protected static String toJsonArray(List<String> items) {
@@ -435,7 +474,8 @@ abstract class HttpSupport {
       Exchange ex, int code, String status, String detail, boolean withQuery) {
     var uri = ex.getRequestURI();
     var sb = new StringBuilder(uri.getPath());
-    var q = uri.getQuery();
+    // 用未解码串切分再脱敏, 否则值里的 %26 会先变成 & 把后半段 token 暴露到日志
+    var q = rawQuery(ex);
     if (withQuery && q != null && !q.isEmpty()) {
       sb.append('?')
           .append(

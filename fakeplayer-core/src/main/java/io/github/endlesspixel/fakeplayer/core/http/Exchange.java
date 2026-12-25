@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
 import java.net.URI;
+import java.util.List;
+import java.util.Map;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -19,6 +21,17 @@ public interface Exchange {
 
   @NotNull
   URI getRequestURI();
+
+  /** 原始未解码查询串; 默认从 URI 读取, 底层服务器能直接给出原始串时应覆盖以避免解析异常。 */
+  default @Nullable String getRawQuery() {
+    var uri = getRequestURI();
+    return uri != null ? uri.getRawQuery() : null;
+  }
+
+  /** 按原始查询串单次解码后的参数表, 实现可缓存以避免同一请求内反复 split 与 decode。 */
+  default @NotNull Map<String, List<String>> getQueryParameters() {
+    return HttpSupport.parseQuery(getRawQuery());
+  }
 
   @Nullable
   String getRequestHeader(@NotNull String name);

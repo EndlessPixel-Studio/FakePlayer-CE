@@ -26,6 +26,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Level;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -76,6 +77,10 @@ public class HttpAdminService extends HttpSupport {
   private final Map<String, Route> routes = new LinkedHashMap<>();
 
   private final Map<String, ClientState> clients = new ConcurrentHashMap<>();
+
+  final ClientState overflowClient = new ClientState();
+
+  private final AtomicLong lastClientCleanupAt = new AtomicLong();
 
   private HttpAdminAuth auth = new HttpAdminAuth(null, List.of());
 
@@ -306,14 +311,21 @@ public class HttpAdminService extends HttpSupport {
     route.handler().handle(ex);
   }
 
-  private ClientState client(String ip) {
+  ClientState client(String ip) {
     var state = clients.get(ip);
     if (state != null) {
       return state;
     }
+    var now = System.currentTimeMillis();
     if (clients.size() >= MAX_TRACKED_CLIENTS) {
-      var now = System.currentTimeMillis();
-      clients.entrySet().removeIf(entry -> entry.getValue().isExpired(now));
+      var lastCleanup = lastClientCleanupAt.get();
+      if (now - lastCleanup >= 30_000L && lastClientCleanupAt.compareAndSet(lastCleanup, now)) {
+        clients.entrySet().removeIf(entry -> entry.getValue().isExpired(now));
+      }
+      // 清理后仍满则走共享兜底状态, 既不突破上限也不因伪造源 IP 反复全表扫描
+      if (clients.size() >= MAX_TRACKED_CLIENTS) {
+        return this.overflowClient;
+      }
     }
     return clients.computeIfAbsent(ip, key -> new ClientState());
   }
@@ -473,7 +485,7 @@ public class HttpAdminService extends HttpSupport {
     return (colon < 0 ? host : host.substring(0, colon)).toLowerCase(Locale.ROOT);
   }
 
-  private static final class ClientState {
+  static final class ClientState {
 
     private final ArrayDeque<Long> requests = new ArrayDeque<>();
 
@@ -488,6 +500,14 @@ public class HttpAdminService extends HttpSupport {
     }
 
     synchronized boolean isExpired(long now) {
+      // 只有 allowRequest 清理 requests 时, 发过请求的 IP 永远 requests 非空, 导致 clients 永不收缩
+      var cutoff = now - 60_000L;
+      while (!requests.isEmpty() && requests.peekFirst() < cutoff) {
+        requests.pollFirst();
+      }
+      if (failures != 0 && now - lastFailureAt > 60_000L) {
+        failures = 0;
+      }
       return requests.isEmpty()
           && failures == 0
           && now - lastFailureAt > 300_000L
