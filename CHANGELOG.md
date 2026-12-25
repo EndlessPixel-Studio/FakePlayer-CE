@@ -20,6 +20,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **Added HTTP script endpoints.** `GET /script/list` lists `.fpfunction` scripts, and `GET /script/run?name=<name>` runs a script as the console while still enforcing `script.yml` allowlists. Both are controlled by `http-admin.interface.script`, and `config.yml` reaches version 52.
 - **Fake players follow vanilla rules and range ([#246](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/246)).** Fall damage uses the vanilla check on 26.3+, `immediate_respawn` respawns dead fake players, range reads `entity_interaction_range`, and `/fp respawn` restarts the tick task.
 - **Added an MCDReforged companion plugin ([#245](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/245)).** `fakeplayer-mcdr/` provides `!!fp` commands with MCDR permissions and TAB completion for a single server; released separately as `fp-mcdr.buildN`.
+- **Added HTTP `GET /sysinfo`.** Returns the same CPU / memory / disk / TPS / fake-player diagnostics as `/fp sysinfo` directly as JSON without writing a file; `config.yml` reaches version 53.
 
 ### 中文
 - **修复 packet-only 快照竞态与皮肤冷却缓存残留。** packet-only 假人的生成/移除/清空与快照构建共用同一把锁，避免并发读取列表时丢失新条目；已过期的 `/fp skin` 冷却记录会在每次命令时清理，不再永久保留旧发送者。
@@ -29,6 +30,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **新增 HTTP 脚本接口。** `GET /script/list` 列出 `.fpfunction` 脚本，`GET /script/run?name=<名称>` 以控制台身份执行脚本并继续遵守 `script.yml` 白名单。两项接口由 `http-admin.interface.script` 控制，`config.yml` 升级到版本 52。
 - **假人现在遵循原版游戏规则与交互距离（[#246](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/246)）。** 26.3+ 的假人会通过与原版玩家相同的检测累积摔落伤害；`kick-on-dead` 为 false 时 `immediate_respawn` 会自动重生死亡假人；攻击/索敌距离改为读取 `entity_interaction_range` 属性（旧版本回退为 3/5 格）；`/fp respawn` 会重新调度假人的 tick 任务，重生后重力、击退与动作恢复正常。
 - **新增 MCDReforged 单服配套插件（[#245](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/245)）。** `fakeplayer-mcdr/` 提供带 MCDR 权限与 TAB 补全的 `!!fp` 命令，仅管理本服；以 `fp-mcdr.buildN` 独立发布。
+- **新增 HTTP `GET /sysinfo` 接口。** 直接返回与 `/fp sysinfo` 同源的 CPU / 内存 / 磁盘 / TPS / 假人诊断数据，不生成文件；`config.yml` 版本升至 53。
 
 ## fp.build26 - 2026-12-19
 

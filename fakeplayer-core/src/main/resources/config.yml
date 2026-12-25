@@ -10,7 +10,7 @@
 
 # DO NOT EDIT
 # 不要修改
-version: 52
+version: 53
 
 
 # ============================================================
@@ -679,6 +679,7 @@ http-admin:
     list: true          # GET /list         列出在线假人          list online fake players
     status: true        # GET /status       假人详细状态          detailed state (location/health/inventory/actions)
     info: true          # GET /info         插件与服务端信息      plugin and server info
+    sysinfo: true       # GET /sysinfo      系统诊断数据(直接返回, 不写文件)  system diagnostics (returned inline, no file)
     # 生命周期 / Lifecycle
     spawn: true         # GET /spawn        生成假人              spawn a fake player
     kick: true          # GET /kick         移除假人              remove a fake player
