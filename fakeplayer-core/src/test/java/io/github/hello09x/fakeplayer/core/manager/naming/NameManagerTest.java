@@ -41,13 +41,13 @@ class NameManagerTest {
   }
 
   @Test
-  void releaseBoundNameDoesNotDoubleApplyDecoration() throws Exception {
+  void releaseNameDoesNotDoubleApplyDecoration() throws Exception {
     var profiles = mock(FakeplayerProfileRepository.class);
     var config = mock(FakeplayerConfig.class);
     when(config.getNamePrefix()).thenReturn("Bot_");
     when(config.getNameSuffix()).thenReturn("");
 
-    new NameManager(mock(UsedIdRepository.class), profiles, config).releaseBoundName("Bot_Foo");
+    new NameManager(mock(UsedIdRepository.class), profiles, config).releaseName("Bot_Foo");
 
     verify(profiles).deleteByName("Bot_Foo");
     verify(profiles, never()).deleteByName("Bot_Bot_Foo");
