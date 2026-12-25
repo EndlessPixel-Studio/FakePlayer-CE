@@ -23,7 +23,7 @@ fakeplayer-dist/build/libs/fakeplayer-fp.buildX.jar
 
 ## 運作原理
 
-每個版本模組（如 `fakeplayer-v1_21_9` 或 `fakeplayer-v26_4`）透過 `paperweight.paperDevBundle()` 宣告所需的 Paper dev bundle，目前覆蓋 `1.20.1 ~ 26.4.1`，
+每個版本模組（如 `fakeplayer-v1_21_9-v1_21_10` 或 `fakeplayer-v26_3-v26_4-v26_4_1`）透過 `paperweight.paperDevBundle()` 宣告所需的 Paper dev bundle，目前覆蓋 `1.20.1 ~ 26.4.1`，
 外掛會自動完成：
 
 1. 下載對應版本的 Paper 伺服器端 jar
