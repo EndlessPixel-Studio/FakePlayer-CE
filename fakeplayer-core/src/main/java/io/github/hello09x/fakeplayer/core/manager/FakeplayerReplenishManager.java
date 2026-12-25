@@ -8,13 +8,14 @@ import io.github.hello09x.fakeplayer.core.command.Permission;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.constant.MetadataKeys;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
-import java.util.HashMap;
-import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.Material;
+import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.Chest;
 import org.bukkit.enchantments.Enchantment;
@@ -30,6 +31,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemBreakEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerItemDamageEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.Damageable;
@@ -45,9 +47,11 @@ public class FakeplayerReplenishManager implements Listener {
 
   private final FakeplayerManager manager;
   private final FakeplayerConfig config;
-  private final Set<ReplenishRequest> pendingReplenishments = new HashSet<>();
-  private final Set<ReplenishRequest> pendingContainerReturns = new HashSet<>();
-  private final Map<ReplenishRequest, Boolean> pendingToolReplacements = new HashMap<>();
+  // Folia runs events for different players on different region threads; these collections are
+  // shared across all players and must be thread-safe.
+  private final Set<ReplenishRequest> pendingReplenishments = ConcurrentHashMap.newKeySet();
+  private final Set<ReplenishRequest> pendingContainerReturns = ConcurrentHashMap.newKeySet();
+  private final Map<ReplenishRequest, Boolean> pendingToolReplacements = new ConcurrentHashMap<>();
 
   @Inject
   public FakeplayerReplenishManager(FakeplayerManager manager, FakeplayerConfig config) {
@@ -236,32 +240,45 @@ public class FakeplayerReplenishManager implements Listener {
       return;
     }
 
-    Schedulers.entityLater(
-        Main.getInstance(),
-        target,
-        1,
-        () -> {
-          this.pendingReplenishments.remove(request);
-          var allowRemainderStorage = this.pendingContainerReturns.remove(request);
-          if (!target.isOnline()) {
-            return;
-          }
-          var held = target.getInventory().getItem(slot);
-          if (held != null && !held.getType().isAir() && held.getAmount() != 0) {
-            if (allowRemainderStorage) {
-              this.replenishAfterContainerReturn(target, slot, requires, held);
-            }
-            return;
-          }
+    var scheduled =
+        Schedulers.entityLater(
+            Main.getInstance(),
+            target,
+            1,
+            () -> {
+              this.pendingReplenishments.remove(request);
+              var allowRemainderStorage = this.pendingContainerReturns.remove(request);
+              if (!target.isOnline() || target.isDead()) {
+                return;
+              }
+              var held = target.getInventory().getItem(slot);
+              if (held != null && !held.getType().isAir() && held.getAmount() != 0) {
+                if (allowRemainderStorage) {
+                  this.replenishAfterContainerReturn(target, slot, requires, held);
+                }
+                return;
+              }
 
-          if (!this.replenishFromInventory(target, slot, requires)) {
-            if (Optional.ofNullable(manager.getCreator(target))
-                .filter(creator -> creator.hasPermission(Permission.replenishFromChest))
-                .isPresent()) {
-              this.replenishFromNearbyChest(target, slot, requires);
-            }
-          }
-        }); // delay 1 是因为要等手上的物品在此 tick 消耗完
+              if (!this.replenishFromInventory(target, slot, requires)) {
+                if (Optional.ofNullable(manager.getCreator(target))
+                    .filter(creator -> creator.hasPermission(Permission.replenishFromChest))
+                    .isPresent()) {
+                  this.replenishFromNearbyChest(target, slot, requires);
+                }
+              }
+            }); // delay 1 是因为要等手上的物品在此 tick 消耗完
+    if (scheduled == null) {
+      this.pendingReplenishments.remove(request);
+      this.pendingContainerReturns.remove(request);
+    }
+  }
+
+  @EventHandler(priority = EventPriority.MONITOR)
+  public void onQuit(@NotNull PlayerQuitEvent event) {
+    var playerId = event.getPlayer().getUniqueId();
+    this.pendingReplenishments.removeIf(request -> request.playerId().equals(playerId));
+    this.pendingContainerReturns.removeIf(request -> request.playerId().equals(playerId));
+    this.pendingToolReplacements.keySet().removeIf(request -> request.playerId().equals(playerId));
   }
 
   /**
@@ -414,7 +431,18 @@ public class FakeplayerReplenishManager implements Listener {
       @NotNull ItemStack item,
       boolean matchToolType) {
     var blocks = BlockUtils.getNearbyBlocks(target.getLocation(), 4, Material.CHEST);
-    for (var block : blocks) {
+    this.tryNextChest(target, slot, item, matchToolType, blocks, 0);
+  }
+
+  private void tryNextChest(
+      @NotNull Player target,
+      @NotNull EquipmentSlot slot,
+      @NotNull ItemStack item,
+      boolean matchToolType,
+      @NotNull List<Block> blocks,
+      int start) {
+    for (var i = start; i < blocks.size(); i++) {
+      var block = blocks.get(i);
       var openEvent =
           new PlayerInteractEvent(
               target,
@@ -431,50 +459,69 @@ public class FakeplayerReplenishManager implements Listener {
         continue;
       }
 
-      Schedulers.entityLater(
-          Main.getInstance(),
-          target,
-          20,
-          () -> {
-            if (!target.isOnline()) {
-              return;
-            }
-            var view = target.getOpenInventory();
-            if (view == null) {
-              return;
-            }
-            var inv = view.getTopInventory();
-            if (inv.getType() != InventoryType.CHEST) {
-              // 被其他插件取消了, 变成打开自己的背包了
-              target.closeInventory(InventoryCloseEvent.Reason.PLAYER);
-              return;
-            }
-            for (int i = inv.getSize() - 1; i >= 0; i--) {
-              var replacement = inv.getItem(i);
-              if (replacement != null
-                  && (matchToolType
-                      ? this.isToolReplacementCandidate(replacement, item)
-                      : this.isReplenishmentMatch(replacement, item))) {
-                var event =
-                    new InventoryClickEvent(
-                        view,
-                        InventoryType.SlotType.CONTAINER,
-                        i,
-                        ClickType.SHIFT_LEFT,
-                        InventoryAction.MOVE_TO_OTHER_INVENTORY);
-                if (!event.callEvent()) {
-                  // 无法操作箱子
-                  break;
-                }
-
-                target.getInventory().setItem(slot, replacement);
-                inv.setItem(i, null);
-                break;
-              }
-            }
-            target.closeInventory(InventoryCloseEvent.Reason.PLAYER);
-          });
+      var next = i + 1;
+      var scheduled =
+          Schedulers.entityLater(
+              Main.getInstance(),
+              target,
+              20,
+              () -> this.takeFromOpenChest(target, slot, item, matchToolType, blocks, next));
+      if (scheduled == null) {
+        target.closeInventory(InventoryCloseEvent.Reason.PLAYER);
+      }
       return;
+    }
+  }
+
+  private void takeFromOpenChest(
+      @NotNull Player target,
+      @NotNull EquipmentSlot slot,
+      @NotNull ItemStack item,
+      boolean matchToolType,
+      @NotNull List<Block> blocks,
+      int nextChest) {
+    if (!target.isOnline() || target.isDead()) {
+      return;
+    }
+    var view = target.getOpenInventory();
+    if (view == null) {
+      return;
+    }
+    var inv = view.getTopInventory();
+    if (inv.getType() != InventoryType.CHEST) {
+      // 被其他插件取消了, 变成打开自己的背包了
+      target.closeInventory(InventoryCloseEvent.Reason.PLAYER);
+      this.tryNextChest(target, slot, item, matchToolType, blocks, nextChest);
+      return;
+    }
+    var taken = false;
+    for (int i = inv.getSize() - 1; i >= 0; i--) {
+      var replacement = inv.getItem(i);
+      if (replacement != null
+          && (matchToolType
+              ? this.isToolReplacementCandidate(replacement, item)
+              : this.isReplenishmentMatch(replacement, item))) {
+        var event =
+            new InventoryClickEvent(
+                view,
+                InventoryType.SlotType.CONTAINER,
+                i,
+                ClickType.SHIFT_LEFT,
+                InventoryAction.MOVE_TO_OTHER_INVENTORY);
+        if (!event.callEvent()) {
+          // 无法操作箱子
+          break;
+        }
+
+        target.getInventory().setItem(slot, replacement);
+        inv.setItem(i, null);
+        taken = true;
+        break;
+      }
+    }
+    target.closeInventory(InventoryCloseEvent.Reason.PLAYER);
+    if (!taken) {
+      this.tryNextChest(target, slot, item, matchToolType, blocks, nextChest);
     }
   }
 
@@ -562,52 +609,56 @@ public class FakeplayerReplenishManager implements Listener {
       return;
     }
 
-    Schedulers.entityLater(
-        Main.getInstance(),
-        target,
-        1,
-        () -> {
-          var wasBroken = Boolean.TRUE.equals(this.pendingToolReplacements.remove(request));
-          if (!target.isOnline() || !this.isReplaceTools(target)) {
-            return;
-          }
-
-          var held = target.getInventory().getItem(slot);
-          var current = held == null || held.getType().isAir() ? null : held;
-          if (current != null) {
-            if (!this.isToolReplacementMatch(current, required)
-                || !(current.getItemMeta() instanceof Damageable damageable)) {
-              return;
-            }
-            var maxDurability = current.getType().getMaxDurability();
-            if (maxDurability <= 0) {
-              return;
-            }
-            var remainingDurability = maxDurability - damageable.getDamage();
-            if (wasBroken && remainingDurability <= 0) {
-              target.getInventory().setItem(slot, null);
-              current = null;
-            } else if (wasBroken) {
-              // GCA keeps a currently valid replacement candidate in hand.
-              if (this.isToolReplacementCandidate(current, required)) {
+    var scheduled =
+        Schedulers.entityLater(
+            Main.getInstance(),
+            target,
+            1,
+            () -> {
+              var wasBroken = Boolean.TRUE.equals(this.pendingToolReplacements.remove(request));
+              if (!target.isOnline() || target.isDead() || !this.isReplaceTools(target)) {
                 return;
               }
-            } else if (!this.hasMendingEnchant(current)
-                || remainingDurability
-                    > this.config.getToolReplacementRemainingDurabilityThreshold()) {
-              return;
-            }
-          }
 
-          if (!this.replaceToolFromInventory(target, slot, current == null ? required : current)
-              && current == null
-              && this.isReplenish(target)
-              && Optional.ofNullable(manager.getCreator(target))
-                  .filter(creator -> creator.hasPermission(Permission.replenishFromChest))
-                  .isPresent()) {
-            this.replenishFromNearbyChest(target, slot, required, true);
-          }
-        });
+              var held = target.getInventory().getItem(slot);
+              var current = held == null || held.getType().isAir() ? null : held;
+              if (current != null) {
+                if (!this.isToolReplacementMatch(current, required)
+                    || !(current.getItemMeta() instanceof Damageable damageable)) {
+                  return;
+                }
+                var maxDurability = current.getType().getMaxDurability();
+                if (maxDurability <= 0) {
+                  return;
+                }
+                var remainingDurability = maxDurability - damageable.getDamage();
+                if (wasBroken && remainingDurability <= 0) {
+                  target.getInventory().setItem(slot, null);
+                  current = null;
+                } else if (wasBroken) {
+                  // GCA keeps a currently valid replacement candidate in hand.
+                  if (this.isToolReplacementCandidate(current, required)) {
+                    return;
+                  }
+                } else if (!this.hasMendingEnchant(current)
+                    || remainingDurability
+                        > this.config.getToolReplacementRemainingDurabilityThreshold()) {
+                  return;
+                }
+              }
+
+              if (!this.replaceToolFromInventory(target, slot, current == null ? required : current)
+                  && current == null
+                  && this.isReplenish(target)
+                  && Optional.ofNullable(manager.getCreator(target))
+                      .filter(creator -> creator.hasPermission(Permission.replenishFromChest))
+                      .isPresent()) {
+                this.replenishFromNearbyChest(target, slot, required, true);
+              }
+            });
+    if (scheduled == null) {
+      this.pendingToolReplacements.remove(request);
+    }
   }
 
   /** Use the first GCA-eligible item of the same type, then swap slots. */

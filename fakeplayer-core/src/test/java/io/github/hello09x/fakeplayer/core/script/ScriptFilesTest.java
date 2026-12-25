@@ -34,6 +34,12 @@ class ScriptFilesTest {
   }
 
   @Test
+  void allowsDotsInsideScriptNames(@TempDir Path folder) throws Exception {
+    var file = Files.writeString(folder.resolve("my..script.fpfunction"), "fp list");
+    assertEquals(file, ScriptFiles.resolve(folder, "my..script"));
+  }
+
+  @Test
   void listsOnlyDirectScriptFiles(@TempDir Path folder) throws Exception {
     Files.writeString(folder.resolve("b.fpfunction"), "fp list");
     Files.writeString(folder.resolve("A.fpfunction"), "fp list");

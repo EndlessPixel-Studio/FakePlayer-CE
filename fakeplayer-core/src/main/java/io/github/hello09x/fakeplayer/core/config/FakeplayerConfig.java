@@ -88,6 +88,9 @@ public class FakeplayerConfig extends PluginConfig {
   private List<String> namePoolEnglishNormal;
   private List<String> namePoolEnglishRare;
 
+  /** Incremented after each reload so derived config caches can invalidate cheaply. */
+  private volatile long reloadGeneration;
+
   /** 名称样式, 颜色 */
   private NamedTextColor nameStyleColor;
 
@@ -778,6 +781,7 @@ public class FakeplayerConfig extends PluginConfig {
       log.warning("destroy-commands is deprecated, use post-quit-commands instead.");
       this.postQuitCommands.addAll(destroyCommands);
     }
+    this.reloadGeneration++;
   }
 
   /**

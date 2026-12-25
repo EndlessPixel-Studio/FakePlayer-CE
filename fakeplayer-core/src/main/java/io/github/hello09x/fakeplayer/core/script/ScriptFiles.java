@@ -19,10 +19,7 @@ public final class ScriptFiles {
 
   public static @Nullable Path resolve(@NotNull Path folder, @NotNull String name) {
     var trimmed = name.trim();
-    if (trimmed.isEmpty()
-        || trimmed.indexOf('/') >= 0
-        || trimmed.indexOf('\\') >= 0
-        || trimmed.contains("..")) {
+    if (trimmed.isEmpty() || trimmed.indexOf('/') >= 0 || trimmed.indexOf('\\') >= 0) {
       return null;
     }
     var fileName = hasScriptExtension(trimmed) ? trimmed : trimmed + EXTENSION;

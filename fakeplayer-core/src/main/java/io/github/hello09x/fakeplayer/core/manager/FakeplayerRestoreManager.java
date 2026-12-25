@@ -13,6 +13,7 @@ import io.github.hello09x.fakeplayer.core.util.OfflineCreator;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
@@ -110,8 +111,7 @@ public class FakeplayerRestoreManager implements Listener {
     if (content == null || content.equals(this.lastSnapshot)) {
       return;
     }
-    // 内容没变就不落盘, 避免每 30 秒无谓写文件
-    this.lastSnapshot = content;
+    // 内容没变就不落盘, 避免每 30 秒无谓写文件; lastSnapshot 只在写盘成功后更新
     this.enqueueWrite(content);
   }
 
@@ -129,6 +129,9 @@ public class FakeplayerRestoreManager implements Listener {
         this.writer.submit(() -> this.writeContent(content)).get(5, TimeUnit.SECONDS);
       }
     } catch (Exception e) {
+      if (e instanceof InterruptedException) {
+        Thread.currentThread().interrupt();
+      }
       if (content != null) {
         this.writeContent(content);
       }
@@ -295,10 +298,22 @@ public class FakeplayerRestoreManager implements Listener {
       if (!folder.exists() && !folder.mkdirs()) {
         return;
       }
-      var tmp = folder.toPath().resolve(FILE_NAME + ".tmp");
       var target = folder.toPath().resolve(FILE_NAME);
-      Files.writeString(tmp, content, StandardCharsets.UTF_8);
-      Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+      // A unique temp file avoids two concurrent writes (background writer + shutdown fallback)
+      // clobbering each other's temporary file.
+      var tmp = Files.createTempFile(folder.toPath(), FILE_NAME + "-", ".tmp");
+      try {
+        Files.writeString(tmp, content, StandardCharsets.UTF_8);
+        try {
+          Files.move(
+              tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException e) {
+          Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+        }
+      } finally {
+        Files.deleteIfExists(tmp);
+      }
+      this.lastSnapshot = content;
     } catch (IOException e) {
       log.warning("Failed to save fake player restore list: " + e);
     }
@@ -440,7 +455,9 @@ public class FakeplayerRestoreManager implements Listener {
   }
 
   /**
-   * 编码为 {@code TYPE,maximum,remains,interval,wait,message,tx,ty,tz}, 多个动作以 {@code ;} 分隔。
+   * 编码为 {@code
+   * TYPE,maximum,remains,interval,wait,message,tx,ty,tz,allowTeleport,allowDig,allowUnreachableDig},
+   * 多个动作以 {@code ;} 分隔。
    *
    * <p>只有 message 是自由文本, 用 Base64 避免与分隔符冲突。
    */
@@ -476,7 +493,13 @@ public class FakeplayerRestoreManager implements Listener {
           .append(',')
           .append(setting.targetY == null ? "" : setting.targetY)
           .append(',')
-          .append(setting.targetZ == null ? "" : setting.targetZ);
+          .append(setting.targetZ == null ? "" : setting.targetZ)
+          .append(',')
+          .append(setting.gotoAllowTeleport)
+          .append(',')
+          .append(setting.gotoAllowDig)
+          .append(',')
+          .append(setting.gotoAllowUnreachableDig);
     }
     return encoded.toString();
   }
@@ -504,6 +527,10 @@ public class FakeplayerRestoreManager implements Listener {
         setting.targetX = fields[6].isEmpty() ? null : Double.parseDouble(fields[6]);
         setting.targetY = fields[7].isEmpty() ? null : Double.parseDouble(fields[7]);
         setting.targetZ = fields[8].isEmpty() ? null : Double.parseDouble(fields[8]);
+        // Older snapshots stop at field 8; keep ActionSetting's defaults for missing flags.
+        setting.gotoAllowTeleport = fields.length <= 9 || Boolean.parseBoolean(fields[9]);
+        setting.gotoAllowDig = fields.length > 10 && Boolean.parseBoolean(fields[10]);
+        setting.gotoAllowUnreachableDig = fields.length > 11 && Boolean.parseBoolean(fields[11]);
         actions.add(new ActionEntry(ActionType.valueOf(fields[0]), setting));
       } catch (RuntimeException e) {
         log.warning("Failed to decode restored action: " + part);
