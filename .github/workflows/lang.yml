@@ -5,15 +5,14 @@ name: Lang
 # 只在本 workflow 或语言文件、校验脚本变化时才跑, 避免与 CI 重复。
 on:
   push:
-    branches:
-      - '**'
-    tags-ignore:
-      - '**'
+    # 非 master 分支的检查由 pull_request 覆盖, 避免重复运行
+    branches: [master]
     paths:
       - 'fakeplayer-core/src/main/resources/message/**'
       - '.github/scripts/check_message_keys.py'
       - '.github/workflows/lang.yml'
   pull_request:
+    branches: [master]
     paths:
       - 'fakeplayer-core/src/main/resources/message/**'
       - '.github/scripts/check_message_keys.py'

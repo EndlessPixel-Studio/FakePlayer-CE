@@ -1,7 +1,6 @@
 name: Format
 
-# 每次 push (任意分支) 与 PR 都检查 google-java-format,
-# 不受 ci.yml 的 paths-ignore / 分支限制。
+# 只在 Java 源码变化时跑 google-java-format, 避免文档/网站/MCDR/CI 改动启动 Gradle。
 # push 到仓库分支时直接格式化并提交回该分支; PR (含 fork) 只校验。
 on:
   push:
@@ -13,18 +12,13 @@ on:
     # 自动提交那步根本推不回去)
     tags-ignore:
       - '**'
-    # 纯文档改动不需要跑格式化
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
-      - 'LICENSE'
-      - '.gitignore'
+    # spotless 只格式化 src/main/java 与 src/test/java
+    paths:
+      - '**.java'
   pull_request:
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
-      - 'LICENSE'
-      - '.gitignore'
+    branches: [master]
+    paths:
+      - '**.java'
 
 concurrency:
   group: format-${{ github.ref }}

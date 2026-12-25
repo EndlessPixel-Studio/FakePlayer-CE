@@ -59,9 +59,9 @@ are handled inside the version modules.
 ### Code style
 
 - Formatting is **google-java-format** (2-space indent, 100 columns), enforced by `spotlessCheck` in CI.
-  `.github/workflows/format.yml` runs on every push to any branch and on every pull request: on a
-  branch push it formats the code and commits the result back as `github-actions[bot]`, while pull
-  requests are only verified and fail when the code is unformatted.
+  `.github/workflows/format.yml` runs when Java files change (push to any branch, or pull request
+  targeting `master`): on a branch push it formats the code and commits the result back as
+  `github-actions[bot]`, while pull requests are only verified and fail when the code is unformatted.
 - Run `./gradlew spotlessApply` before committing to avoid an extra bot commit.
 
 ### Commits

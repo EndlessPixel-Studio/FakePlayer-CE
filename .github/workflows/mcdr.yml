@@ -4,14 +4,13 @@ name: MCDR
 # 版本由 mcdr/mcdreforged.plugin.json 单独维护 (fp-mcdr.buildN)。
 on:
   push:
-    branches:
-      - '**'
-    tags-ignore:
-      - '**'
+    # 非 master 分支的检查由 pull_request 覆盖, 避免重复运行
+    branches: [master]
     paths:
       - 'mcdr/**'
       - '.github/workflows/mcdr.yml'
   pull_request:
+    branches: [master]
     paths:
       - 'mcdr/**'
       - '.github/workflows/mcdr.yml'

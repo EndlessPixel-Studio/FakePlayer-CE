@@ -3,20 +3,31 @@ name: CI
 on:
   push:
     branches: [master]
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
-      - 'LICENSE'
-      - '.gitignore'
-      - 'website/**'
+    # 只为主插件代码与 Gradle 构建触发; 文档/网站/MCDR/脚本由各自 workflow 负责
+    paths:
+      - 'fakeplayer-api/**'
+      - 'fakeplayer-core/**'
+      - 'fakeplayer-dist/**'
+      - 'versions/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/wrapper/**'
+      - '.github/scripts/check_command_args.py'
+      - '.github/workflows/ci.yml'
   pull_request:
     branches: [master]
-    paths-ignore:
-      - '**/*.md'
-      - 'docs/**'
-      - 'LICENSE'
-      - '.gitignore'
-      - 'website/**'
+    paths:
+      - 'fakeplayer-api/**'
+      - 'fakeplayer-core/**'
+      - 'fakeplayer-dist/**'
+      - 'versions/**'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/wrapper/**'
+      - '.github/scripts/check_command_args.py'
+      - '.github/workflows/ci.yml'
   workflow_dispatch:
 
 permissions:
@@ -35,12 +46,6 @@ jobs:
       - uses: actions/checkout@v7
       - name: Check command args
         run: python3 .github/scripts/check_command_args.py
-
-      - name: Check Python syntax
-        run: python3 -m compileall -q mcdr .github/scripts
-
-      - name: Test MCDR plugin
-        run: python3 -m unittest discover -s mcdr/tests -v
 
   build:
     name: Build
