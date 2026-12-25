@@ -67,7 +67,8 @@ public class ReloadCommand extends AbstractCommand {
     this.scriptConfig = scriptConfig;
   }
 
-  public void reload(@NotNull CommandSender sender, @NotNull CommandArguments args) {
+  /** Reloads every configuration-backed component; returns whether config.yml is out of date. */
+  public boolean reloadAll() {
     config.reload();
     aiChatConfig.reload();
     scriptConfig.reload();
@@ -77,8 +78,13 @@ public class ReloadCommand extends AbstractCommand {
     tabTeamManager.rebuild();
     tpsLimiter.reload();
     autoScheduleManager.reload();
+    return config.isConfigFileOutOfDate();
+  }
+
+  public void reload(@NotNull CommandSender sender, @NotNull CommandArguments args) {
+    var outOfDate = reloadAll();
     LangUtils.send(sender, translatable("fakeplayer.command.generic.success", GRAY));
-    if (config.isConfigFileOutOfDate()) {
+    if (outOfDate) {
       LangUtils.send(sender, translatable("fakeplayer.configuration.out-of-date", GRAY));
     }
   }
