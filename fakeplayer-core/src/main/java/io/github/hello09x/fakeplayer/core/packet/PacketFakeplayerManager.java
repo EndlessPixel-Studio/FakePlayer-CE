@@ -115,10 +115,15 @@ public class PacketFakeplayerManager {
     }
     Schedulers.global(
         Main.getInstance(),
-        () ->
-            Bukkit.getServer()
-                .sendMessage(
-                    net.kyori.adventure.text.Component.text("<" + fake.name() + "> " + message)));
+        () -> {
+          // The fake may have been removed while this task was queued.
+          if (byUuid.get(fake.uuid()) != fake) {
+            return;
+          }
+          Bukkit.getServer()
+              .sendMessage(
+                  net.kyori.adventure.text.Component.text("<" + fake.name() + "> " + message));
+        });
     return true;
   }
 
@@ -160,13 +165,41 @@ public class PacketFakeplayerManager {
     if (!packets.isSupported()) {
       return;
     }
-    var all = new ArrayList<>(getAll());
-    Schedulers.globalLater(Main.getInstance(), 1, () -> packets.show(all, viewer));
-    Schedulers.globalLater(Main.getInstance(), 20, () -> packets.show(all, viewer));
+    var all = List.copyOf(getAll());
+    Schedulers.globalLater(Main.getInstance(), 1, () -> this.showStillPresent(viewer, all));
+    Schedulers.globalLater(Main.getInstance(), 20, () -> this.showStillPresent(viewer, all));
   }
 
-  public void reload() {
-    // 命令直接可用, 重载时不需要清理已有条目
+  private void showStillPresent(@NotNull Player viewer, @NotNull List<PacketFakeplayer> snapshot) {
+    if (!viewer.isOnline()) {
+      return;
+    }
+    // Filter against the live map: a fake removed during the 1/20 tick delay must not be
+    // re-added to the viewer's tab list as a ghost entry.
+    var alive = snapshot.stream().filter(fake -> byUuid.get(fake.uuid()) == fake).toList();
+    if (!alive.isEmpty()) {
+      packets.show(alive, viewer);
+    }
+  }
+
+  public synchronized void reload() {
+    if (packets.isSupported() && !byName.isEmpty()) {
+      var latency = config.getPacketOnlyLatency();
+      var updated = new ArrayList<PacketFakeplayer>();
+      for (var old : new ArrayList<>(byName.values())) {
+        if (old.latency() == latency) {
+          continue;
+        }
+        var replacement = new PacketFakeplayer(old.name(), old.uuid(), old.creatorName(), latency);
+        byName.put(replacement.name(), replacement);
+        byUuid.put(replacement.uuid(), replacement);
+        updated.add(replacement);
+      }
+      if (!updated.isEmpty()) {
+        this.snapshotDirty = true;
+        Schedulers.global(Main.getInstance(), () -> packets.show(updated));
+      }
+    }
   }
 
   public synchronized void clear() {
