@@ -17,6 +17,7 @@ import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
@@ -47,6 +48,8 @@ public class AutoScheduleManager {
   private final Object taskLock = new Object();
 
   private volatile @Nullable String sceneOverride;
+  private volatile @Nullable List<String> cachedAvailableScenes;
+  private volatile @Nullable Map<String, ?> cachedScenesSource;
   private @Nullable TaskHandle task;
 
   @Inject
@@ -77,6 +80,8 @@ public class AutoScheduleManager {
   public void reload() {
     synchronized (taskLock) {
       this.sceneOverride = null;
+      this.cachedAvailableScenes = null;
+      this.cachedScenesSource = null;
       this.reschedule();
     }
   }
@@ -115,10 +120,18 @@ public class AutoScheduleManager {
   }
 
   public @NotNull List<String> availableScenes() {
-    var names = new ArrayList<String>();
+    var source = this.config.getAutoScheduleScenes();
+    var cached = this.cachedAvailableScenes;
+    if (cached != null && this.cachedScenesSource == source) {
+      return cached;
+    }
+    var names = new ArrayList<String>(source.size() + 1);
     names.add(AutoSchedulePlanner.AUTO);
-    names.addAll(this.config.getAutoScheduleScenes().keySet());
-    return List.copyOf(names);
+    names.addAll(source.keySet());
+    var copy = List.copyOf(names);
+    this.cachedScenesSource = source;
+    this.cachedAvailableScenes = copy;
+    return copy;
   }
 
   /**
@@ -250,7 +263,7 @@ public class AutoScheduleManager {
 
   private double currentTps() {
     var tps = Bukkit.getServer().getTPS();
-    return tps.length == 0 ? 20D : tps[0];
+    return tps == null || tps.length == 0 || !Double.isFinite(tps[0]) ? 20D : tps[0];
   }
 
   private void spawn(@NotNull FakeplayerManager manager, int count) {
