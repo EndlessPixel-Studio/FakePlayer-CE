@@ -328,21 +328,25 @@ final class HttpActionHandler extends HttpSupport {
           return;
         }
       } else {
-        callOnEntity(
-            fake,
-            () -> {
-              var current = fake.getLocation();
-              var target =
-                  new Location(
-                      targetWorld == null ? current.getWorld() : targetWorld,
-                      x == null ? current.getX() : x,
-                      y == null ? current.getY() : y,
-                      z == null ? current.getZ() : z,
-                      yaw == null ? current.getYaw() : yaw.floatValue(),
-                      pitch == null ? current.getPitch() : pitch.floatValue());
-              fake.teleport(target);
-              return null;
-            });
+        var ok =
+            callOnEntity(
+                fake,
+                () -> {
+                  var current = fake.getLocation();
+                  var target =
+                      new Location(
+                          targetWorld == null ? current.getWorld() : targetWorld,
+                          x == null ? current.getX() : x,
+                          y == null ? current.getY() : y,
+                          z == null ? current.getZ() : z,
+                          yaw == null ? current.getYaw() : yaw.floatValue(),
+                          pitch == null ? current.getPitch() : pitch.floatValue());
+                  return fake.teleport(target);
+                });
+        if (!Boolean.TRUE.equals(ok)) {
+          sendJson(ex, 500, "failure", "Teleport failed or was cancelled");
+          return;
+        }
       }
       sendJson(ex, 200, "success", null);
     } catch (TimeoutException e) {
@@ -391,6 +395,10 @@ final class HttpActionHandler extends HttpSupport {
       try {
         for (int i = 0; i < 3; i++) {
           at[i] = Double.parseDouble(parts[i].trim());
+          // NaN/Infinity 同样能被 parseDouble 接受, 传进 LookUtils 会把 yaw/pitch 算坏
+          if (!Double.isFinite(at[i])) {
+            throw new NumberFormatException("non-finite coordinate");
+          }
         }
       } catch (NumberFormatException e) {
         sendJson(ex, 400, "failure", "at must be in the form x,y,z");
@@ -519,79 +527,66 @@ final class HttpActionHandler extends HttpSupport {
       return;
     }
 
-    var world = fake.getWorld();
-    var worldName = query(ex, "world");
-    if (worldName != null && !worldName.isBlank()) {
-      var requested = Bukkit.getWorld(worldName);
-      if (requested == null) {
-        sendJson(ex, 400, "failure", "Unknown world: " + worldName);
-        return;
-      }
-      if (requested != world) {
-        sendJson(ex, 400, "failure", "The fake player cannot walk to another world");
-        return;
-      }
-    }
-
-    var target = new Location(world, x, y, z);
-    if (!WalkUtils.withinHeight(world, y)) {
-      sendJson(ex, 400, "failure", "Target is outside the world height range");
-      return;
-    }
-    if (!world.getWorldBorder().isInside(target)) {
-      sendJson(ex, 400, "failure", "This location is unreachable");
-      return;
-    }
-    if (target.distance(fake.getLocation()) > MAX_GOTO_DISTANCE) {
-      sendJson(
-          ex,
-          400,
-          "failure",
-          "Target is too far away (max " + (int) MAX_GOTO_DISTANCE + " blocks)");
-      return;
-    }
-    final Location stand;
+    final String worldName = query(ex, "world");
+    // 世界边界/距离等读取也必须在实体线程; 与 setAction 合并为单次实体任务, 减少一半阻塞往返
+    final String error;
     try {
-      stand =
+      error =
           callOnEntity(
               fake,
               () -> {
+                var world = fake.getWorld();
+                if (world == null) {
+                  return "This location is unreachable";
+                }
+                if (worldName != null && !worldName.isBlank()) {
+                  var requested = Bukkit.getWorld(worldName);
+                  if (requested == null) {
+                    return "Unknown world: " + worldName;
+                  }
+                  if (requested != world) {
+                    return "The fake player cannot walk to another world";
+                  }
+                }
+                var target = new Location(world, x, y, z);
+                if (!WalkUtils.withinHeight(world, y)) {
+                  return "Target is outside the world height range";
+                }
+                if (!world.getWorldBorder().isInside(target)) {
+                  return "This location is unreachable";
+                }
+                if (target.distance(fake.getLocation()) > MAX_GOTO_DISTANCE) {
+                  return "Target is too far away (max " + (int) MAX_GOTO_DISTANCE + " blocks)";
+                }
                 var found = WalkUtils.findStandLocation(fake, target.getBlock());
                 if (found == null && config.isGotoUnreachableDig()) {
                   if (!GotoEscapeUtils.tryDigForStand(fake, target.getBlock())) {
-                    return null;
+                    return "This location is unreachable (no safe footing nearby)";
                   }
                   found = WalkUtils.findStandLocation(fake, target.getBlock());
                 }
-                return found;
+                if (found == null) {
+                  return "This location is unreachable (no safe footing nearby)";
+                }
+                var setting = ActionSetting.continuous();
+                setting.targetX = found.getX();
+                setting.targetY = found.getY();
+                setting.targetZ = found.getZ();
+                setting.gotoAllowTeleport = config.isGotoUnstuckTeleport();
+                setting.gotoAllowDig = config.isGotoUnstuckDig();
+                setting.gotoAllowUnreachableDig = config.isGotoUnreachableDig();
+                actionManager.setAction(fake, ActionType.GOTO, setting);
+                return null;
               });
     } catch (Exception e) {
       sendJson(ex, 500, "failure", rootMsg(e));
       return;
     }
-    if (stand == null) {
-      sendJson(ex, 400, "failure", "This location is unreachable (no safe footing nearby)");
+    if (error != null) {
+      sendJson(ex, 400, "failure", error);
       return;
     }
-
-    var setting = ActionSetting.continuous();
-    setting.targetX = stand.getX();
-    setting.targetY = stand.getY();
-    setting.targetZ = stand.getZ();
-    setting.gotoAllowTeleport = config.isGotoUnstuckTeleport();
-    setting.gotoAllowDig = config.isGotoUnstuckDig();
-    setting.gotoAllowUnreachableDig = config.isGotoUnreachableDig();
-    try {
-      callOnEntity(
-          fake,
-          () -> {
-            actionManager.setAction(fake, ActionType.GOTO, setting);
-            return null;
-          });
-      sendJson(ex, 200, "success", null);
-    } catch (Exception e) {
-      sendJson(ex, 500, "failure", rootMsg(e));
-    }
+    sendJson(ex, 200, "success", null);
   }
 
   public void handleSetPing(Exchange ex) throws IOException {
