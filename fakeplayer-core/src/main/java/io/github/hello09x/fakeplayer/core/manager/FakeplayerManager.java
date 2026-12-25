@@ -163,23 +163,32 @@ public class FakeplayerManager {
       @Nullable String snbt) {
     var destination = spawnAt.clone();
     var result = new CompletableFuture<Player>();
-    // 名称解析包含 JDBC 与 usercache 查询, 放到专用线程串行执行, 不阻塞主线程 (#198)
-    CompletableFuture.supplyAsync(() -> this.resolveSequenceName(creator, name, uuid), nameResolver)
-        .whenComplete(
-            (sn, error) -> {
-              if (error != null) {
-                result.completeExceptionally(unwrap(error));
-                return;
-              }
-              try {
-                Schedulers.global(
-                    Main.getInstance(),
-                    () -> this.continueSpawn(creator, sn, destination, lifespan, snbt, result));
-              } catch (RuntimeException scheduleError) {
-                this.nameManager.unregister(sn);
-                result.completeExceptionally(scheduleError);
-              }
-            });
+    if (this.stopping || this.nameResolver.isShutdown()) {
+      result.completeExceptionally(new IllegalStateException("Plugin is disabled"));
+      return result;
+    }
+    try {
+      // 名称解析包含 JDBC 与 usercache 查询, 放到专用线程串行执行, 不阻塞主线程 (#198)
+      CompletableFuture.supplyAsync(
+              () -> this.resolveSequenceName(creator, name, uuid), nameResolver)
+          .whenComplete(
+              (sn, error) -> {
+                if (error != null) {
+                  result.completeExceptionally(unwrap(error));
+                  return;
+                }
+                try {
+                  Schedulers.global(
+                      Main.getInstance(),
+                      () -> this.continueSpawn(creator, sn, destination, lifespan, snbt, result));
+                } catch (RuntimeException scheduleError) {
+                  this.nameManager.unregister(sn);
+                  result.completeExceptionally(scheduleError);
+                }
+              });
+    } catch (java.util.concurrent.RejectedExecutionException e) {
+      result.completeExceptionally(new IllegalStateException("Plugin is disabled", e));
+    }
     return result;
   }
 
@@ -408,7 +417,9 @@ public class FakeplayerManager {
           new CommandException(
               translatable("fakeplayer.command.not-exists", text(oldName, GOLD)).color(RED)));
     }
-    if (!target.isCreatedBy(operator)) {
+    if (!operator.isOp()
+        && !(operator instanceof ConsoleCommandSender)
+        && !target.isCreatedBy(operator)) {
       return CompletableFuture.failedFuture(
           new CommandException(
               translatable("fakeplayer.command.not-owner", text(oldName, GOLD)).color(RED)));
@@ -1124,7 +1135,7 @@ public class FakeplayerManager {
     // 动态 TPS 上限: 只收紧玩家自己的上限, 不改配置文件
     var limit = this.tpsLimiter.effectiveLimit(creator);
     var tpsLimited = this.tpsLimiter.getReduction() > 0;
-    if (this.playerList.getByCreator(creator.getName()).size() >= limit) {
+    if (this.playerList.countByCreator(creator.getName()) >= limit) {
       throw new CommandException(
           translatable(
               tpsLimited
@@ -1146,6 +1157,16 @@ public class FakeplayerManager {
   public void onDisable() {
     synchronized (playerList) {
       this.stopping = true;
+    }
+    // 关闭名称解析线程并等它退出, 避免 Main 随后关掉 Hikari 数据源后后台仍在跑 JDBC, 也避免重载泄漏线程
+    this.nameResolver.shutdown();
+    try {
+      if (!this.nameResolver.awaitTermination(3, java.util.concurrent.TimeUnit.SECONDS)) {
+        this.nameResolver.shutdownNow();
+      }
+    } catch (InterruptedException e) {
+      Thread.currentThread().interrupt();
+      this.nameResolver.shutdownNow();
     }
     this.autoScheduleManager.shutdown();
     this.tpsLimiter.shutdown();
