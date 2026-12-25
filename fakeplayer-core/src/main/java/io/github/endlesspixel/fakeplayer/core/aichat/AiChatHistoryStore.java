@@ -55,6 +55,9 @@ public class AiChatHistoryStore {
   /** 待写任务, messages 为 null 表示删除; 由 writeLock 保护 */
   private final Map<UUID, PendingWrite> pending = new HashMap<>();
 
+  /** 正在写盘的任务; 与 pending 一起保证 load 不会读到写盘前的旧文件 */
+  private final Map<UUID, PendingWrite> inFlight = new HashMap<>();
+
   private final Object writeLock = new Object();
   private boolean writing;
   private boolean closed;
@@ -72,6 +75,20 @@ public class AiChatHistoryStore {
     }
     var limit = this.messageLimit();
     if (limit <= 0) {
+      return result;
+    }
+    PendingWrite queued;
+    synchronized (writeLock) {
+      queued = pending.get(id);
+      if (queued == null) {
+        queued = inFlight.get(id);
+      }
+    }
+    if (queued != null) {
+      if (queued.messages() == null) {
+        return result;
+      }
+      addTrimmed(result, queued.messages(), limit);
       return result;
     }
     try {
@@ -123,11 +140,23 @@ public class AiChatHistoryStore {
   public void flush() {
     synchronized (writeLock) {
       closed = true;
+      if (!pending.isEmpty() && !writing) {
+        writing = true;
+        try {
+          writer.execute(this::drain);
+        } catch (RuntimeException e) {
+          writing = false;
+          log.warning("排队保存 AI 对话历史失败: " + e.getMessage());
+        }
+      }
     }
     try {
       writer.shutdown();
       if (!writer.awaitTermination(5, TimeUnit.SECONDS)) {
         log.warning("AI 对话历史写盘超时");
+      } else if (!pending.isEmpty()) {
+        // The writer may have stopped right after a transient IO failure; retry once.
+        drain();
       }
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
@@ -148,7 +177,6 @@ public class AiChatHistoryStore {
         writer.execute(this::drain);
       } catch (RuntimeException e) {
         writing = false;
-        pending.remove(id);
         log.warning("排队保存 AI 对话历史失败: " + e.getMessage());
       }
     }
@@ -164,6 +192,7 @@ public class AiChatHistoryStore {
         }
         batch = new HashMap<>(pending);
         pending.clear();
+        inFlight.putAll(batch);
       }
       try {
         var root = this.readRoot();
@@ -175,8 +204,22 @@ public class AiChatHistoryStore {
           root.add(entry.getKey().toString(), toArray(entry.getValue().messages()));
         }
         this.writeRoot(root);
+        synchronized (writeLock) {
+          batch.forEach(inFlight::remove);
+        }
       } catch (IOException | RuntimeException e) {
         log.warning("保存 AI 对话历史失败: " + e.getMessage());
+        synchronized (writeLock) {
+          // Keep failed writes (unless a newer write for the same id arrived) so a later
+          // enqueue/flush retries them instead of silently dropping the batch.
+          batch.forEach(
+              (id, write) -> {
+                pending.putIfAbsent(id, write);
+                inFlight.remove(id, write);
+              });
+          writing = false;
+          return;
+        }
       }
     }
   }
@@ -217,6 +260,14 @@ public class AiChatHistoryStore {
       }
     } finally {
       Files.deleteIfExists(temp);
+    }
+  }
+
+  private static void addTrimmed(
+      @NotNull Deque<ChatMessage> target, @NotNull List<ChatMessage> messages, int limit) {
+    var start = Math.max(0, messages.size() - limit);
+    for (var i = start; i < messages.size(); i++) {
+      target.addLast(messages.get(i));
     }
   }
 
