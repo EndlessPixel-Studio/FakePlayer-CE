@@ -246,6 +246,8 @@ abstract class HttpSupport {
       throw new IllegalStateException("Fake player is no longer available");
     }
     if (!done.await(5, TimeUnit.SECONDS)) {
+      // 超时返回后响应已写出, 若任务还在队列里等待, 必须取消, 否则稍后仍会执行动作
+      scheduled.cancel();
       throw new IllegalStateException("Timed out waiting for the fake player thread");
     }
     if (failure.get() != null) {
