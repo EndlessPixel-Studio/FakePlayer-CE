@@ -14,11 +14,14 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Deque;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -63,6 +66,7 @@ public class AiChatCorpusStore {
   private final Set<String> fingerprints = new HashSet<>();
   private boolean loaded;
   private boolean writeQueued;
+  private boolean dirty;
   private boolean closed;
 
   /** 一条语料。kind 为 raw / summary; fingerprint 用于跨消息去重。 */
@@ -124,6 +128,7 @@ public class AiChatCorpusStore {
       return;
     }
     synchronized (lock) {
+      this.loadLocked();
       for (var i = entries.size() - 1; i >= 0; i--) {
         this.raw.addFirst(entries.get(i));
       }
@@ -137,6 +142,7 @@ public class AiChatCorpusStore {
       return;
     }
     synchronized (lock) {
+      this.loadLocked();
       for (var entry : summarized) {
         var text = entry.text().trim();
         if (text.isEmpty()) {
@@ -193,11 +199,28 @@ public class AiChatCorpusStore {
   public void flush() {
     synchronized (lock) {
       closed = true;
+      if (!writeQueued && dirty) {
+        enqueueSnapshotLocked();
+      }
     }
     try {
       writer.shutdown();
       if (!writer.awaitTermination(5, TimeUnit.SECONDS)) {
         log.warning("AI 语料写盘超时");
+      } else {
+        List<Entry> rawSnapshot = null;
+        List<Entry> summarySnapshot = null;
+        synchronized (lock) {
+          if (dirty && !writeQueued) {
+            writeQueued = true;
+            dirty = false;
+            rawSnapshot = List.copyOf(this.raw);
+            summarySnapshot = List.copyOf(this.summaries);
+          }
+        }
+        if (rawSnapshot != null) {
+          this.write(rawSnapshot, summarySnapshot);
+        }
       }
     } catch (InterruptedException e) {
       Thread.currentThread().interrupt();
@@ -229,11 +252,19 @@ public class AiChatCorpusStore {
         return;
       }
       var root = element.getAsJsonObject();
-      readEntries(root, FIELD_RAW, this.raw);
-      readEntries(root, FIELD_SUMMARIES, this.summaries);
+      readEntries(root, FIELD_RAW, "raw", this.raw);
+      readEntries(root, FIELD_SUMMARIES, "summary", this.summaries);
+      // Older files used a 32-bit hashCode; recompute raw fingerprints so dedupe stays
+      // consistent with newly ingested messages.
+      var migratedRaw = new ArrayDeque<Entry>(this.raw.size());
       for (var entry : this.raw) {
-        this.fingerprints.add(entry.fingerprint());
+        var migrated =
+            new Entry(entry.kind(), entry.speaker(), entry.text(), fingerprint(entry.text()));
+        migratedRaw.addLast(migrated);
+        this.fingerprints.add(migrated.fingerprint());
       }
+      this.raw.clear();
+      this.raw.addAll(migratedRaw);
       for (var entry : this.summaries) {
         this.fingerprints.add(entry.fingerprint());
       }
@@ -246,13 +277,13 @@ public class AiChatCorpusStore {
     }
   }
 
-  private void readEntries(JsonObject root, String field, Collection<Entry> out) {
+  private void readEntries(JsonObject root, String field, String kind, Collection<Entry> out) {
     var array = root.get(field);
     if (array == null || !array.isJsonArray()) {
       return;
     }
     for (var element : array.getAsJsonArray()) {
-      var entry = toEntry(element);
+      var entry = toEntry(element, kind);
       if (entry != null) {
         out.add(entry);
       }
@@ -260,21 +291,33 @@ public class AiChatCorpusStore {
   }
 
   private void scheduleWriteLocked() {
-    if (closed || writeQueued) {
+    if (closed) {
       return;
     }
+    if (writeQueued) {
+      // A snapshot is already being written; remember that a newer snapshot is needed.
+      dirty = true;
+      return;
+    }
+    enqueueSnapshotLocked();
+  }
+
+  private void enqueueSnapshotLocked() {
     writeQueued = true;
+    dirty = false;
     var snapshotRaw = List.copyOf(this.raw);
     var snapshotSummaries = List.copyOf(this.summaries);
     try {
       writer.execute(() -> this.write(snapshotRaw, snapshotSummaries));
     } catch (RuntimeException e) {
       writeQueued = false;
+      dirty = true;
       log.warning("排队保存 AI 语料失败: " + e.getMessage());
     }
   }
 
   private void write(List<Entry> rawBatch, List<Entry> summaryBatch) {
+    boolean ok = false;
     try {
       var root = new JsonObject();
       root.add(FIELD_RAW, toArray(rawBatch));
@@ -292,11 +335,19 @@ public class AiChatCorpusStore {
       } finally {
         Files.deleteIfExists(temp);
       }
+      ok = true;
     } catch (IOException | RuntimeException e) {
       log.warning("保存 AI 语料失败: " + e.getMessage());
     } finally {
       synchronized (lock) {
         writeQueued = false;
+        if (!ok) {
+          dirty = true;
+          return;
+        }
+        if (dirty && !closed) {
+          enqueueSnapshotLocked();
+        }
       }
     }
   }
@@ -313,7 +364,7 @@ public class AiChatCorpusStore {
     return array;
   }
 
-  private static Entry toEntry(com.google.gson.JsonElement element) {
+  private static Entry toEntry(com.google.gson.JsonElement element, String kind) {
     if (!element.isJsonObject()) {
       return null;
     }
@@ -324,7 +375,6 @@ public class AiChatCorpusStore {
     }
     var speaker = stringField(object, FIELD_SPEAKER);
     var fingerprint = stringField(object, FIELD_FINGERPRINT);
-    var kind = fingerprint == null || fingerprint.isEmpty() ? "raw" : "summary";
     return new Entry(
         kind, speaker == null ? "?" : speaker, text, fingerprint == null ? "" : fingerprint);
   }
@@ -335,18 +385,76 @@ public class AiChatCorpusStore {
   }
 
   private static String fingerprint(@NotNull String text) {
-    return Integer.toHexString(text.toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").hashCode());
+    var normalized = text.toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+    try {
+      var digest = MessageDigest.getInstance("SHA-256");
+      return HexFormat.of().formatHex(digest.digest(normalized.getBytes(StandardCharsets.UTF_8)));
+    } catch (NoSuchAlgorithmException e) {
+      // SHA-256 is required by every Java runtime; keep a fallback for exotic environments.
+      return Integer.toHexString(normalized.hashCode());
+    }
   }
 
   private static Set<String> keywords(@NotNull String query) {
     var result = new LinkedHashSet<String>();
     for (var part : query.toLowerCase(Locale.ROOT).split("[^\\p{L}\\p{N}]+")) {
       var term = part.trim();
-      if (term.length() >= 2) {
-        result.add(term);
+      if (term.length() < 2) {
+        continue;
+      }
+      var run = new StringBuilder();
+      var runCjk = false;
+      var i = 0;
+      while (i < term.length()) {
+        var cp = term.codePointAt(i);
+        var cjk = isNoSpaceScript(cp);
+        if (run.length() > 0 && cjk != runCjk) {
+          addTerms(result, run.toString(), runCjk);
+          run.setLength(0);
+        }
+        run.appendCodePoint(cp);
+        runCjk = cjk;
+        i += Character.charCount(cp);
+      }
+      if (run.length() > 0) {
+        addTerms(result, run.toString(), runCjk);
       }
     }
     return result;
+  }
+
+  private static void addTerms(Set<String> result, String token, boolean cjk) {
+    if (!cjk) {
+      if (token.length() >= 2) {
+        result.add(token);
+      }
+      return;
+    }
+    var codePoints = token.codePoints().toArray();
+    if (codePoints.length == 1) {
+      return;
+    }
+    if (codePoints.length == 2) {
+      result.add(token);
+      return;
+    }
+    // Chinese/Japanese/Korean text has no spaces; bigrams let queries match summaries that
+    // contain the phrase inside a longer sentence.
+    for (var i = 0; i + 1 < codePoints.length; i++) {
+      result.add(
+          new StringBuilder()
+              .appendCodePoint(codePoints[i])
+              .appendCodePoint(codePoints[i + 1])
+              .toString());
+    }
+  }
+
+  private static boolean isNoSpaceScript(int codePoint) {
+    var script = Character.UnicodeScript.of(codePoint);
+    return script == Character.UnicodeScript.HAN
+        || script == Character.UnicodeScript.HIRAGANA
+        || script == Character.UnicodeScript.KATAKANA
+        || script == Character.UnicodeScript.HANGUL;
   }
 
   private static int score(@NotNull String text, @NotNull Set<String> terms) {
