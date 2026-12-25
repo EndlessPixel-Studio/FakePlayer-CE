@@ -22,6 +22,11 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **Added an MCDReforged companion plugin ([#245](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/245)).** `fakeplayer-mcdr/` provides `!!fp` commands with MCDR permissions and TAB completion for a single server; released separately as `fp-mcdr.buildN`.
 - **Added HTTP `GET /sysinfo`.** Returns the same CPU / memory / disk / TPS / fake-player diagnostics as `/fp sysinfo` directly as JSON without writing a file; `config.yml` reaches version 53.
 - **Added time and load-based auto-schedule ([#233](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/233)).** Scenes match time, weekdays, online players and TPS to size `AutoSchedule` fake players; `/fp schedule status|scene|run` inspects or overrides. `config.yml` reaches version 54.
+- **Fixed HTTP admin API query, threading and reload issues.** Query parameters are no longer double-decoded or broken by bare percent signs, token values are redacted from logs, and `/reload` now reloads all configuration on the server thread.
+- **Hardened script execution.** Scripts now reject recursive `/fp script run` calls and files over 1 MiB or 10,000 actions, and delayed tasks are cancelled on reload or shutdown instead of leaking across threads.
+- **Fixed fake-player naming and skin bugs.** Skins are no longer sent to the wrong player or cached on failure, name-sequence leaks are fixed, and OP/console rename permissions are enforced.
+- **Fixed lifecycle, action and scheduling edge cases.** Fake-player lifespan checks are no longer throttled, stopped actions clean up properly, cancelled scheduler tasks stay cancelled, and auto-schedule / TPS caps are enforced consistently.
+- **Fixed `-a` target expansion and command TAB completion.** All-target expansion no longer mis-wraps arguments or ignores filters, and `/fp ... run` argument completion avoids truncation and out-of-bounds errors.
 
 ### 中文
 - **修复 packet-only 快照竞态与皮肤冷却缓存残留。** packet-only 假人的生成/移除/清空与快照构建共用同一把锁，避免并发读取列表时丢失新条目；已过期的 `/fp skin` 冷却记录会在每次命令时清理，不再永久保留旧发送者。
@@ -33,6 +38,11 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **新增 MCDReforged 单服配套插件（[#245](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/245)）。** `fakeplayer-mcdr/` 提供带 MCDR 权限与 TAB 补全的 `!!fp` 命令，仅管理本服；以 `fp-mcdr.buildN` 独立发布。
 - **新增 HTTP `GET /sysinfo` 接口。** 直接返回与 `/fp sysinfo` 同源的 CPU / 内存 / 磁盘 / TPS / 假人诊断数据，不生成文件；`config.yml` 版本升至 53。
 - **新增时段 / 负载自动调度（[#233](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/233)）。** 默认关闭，`auto-schedule` 按时间、星期、在线真人数与 TPS 匹配场景并增减 `AutoSchedule` 假人；`/fp schedule status|scene|run` 可查看或临时切换，`config.yml` 升至 54。
+- **修复 HTTP 管理接口查询、线程与重载问题。** 查询参数不再二次解码或因裸百分号断连，日志脱敏不再泄露 token；`/reload` 现在在服务端线程重载全部配置。
+- **加固脚本执行。** 阻止脚本递归调用 `/fp script run`，拒绝超过 1 MiB 或 10000 个动作的脚本；重载或关闭时清理延迟任务，避免跨线程残留。
+- **修复假人命名与皮肤问题。** 皮肤结果不再误发给其他假人、失败也不再写库；修复名字序号泄漏，并正确校验 OP/控制台重命名权限。
+- **修复生命周期、动作与调度边界问题。** 假人寿命检查不再被节流，动作停止后清理残留，调度取消令牌可靠生效；自动调度与 TPS 自适应上限计算更一致。
+- **修复 `-a` 目标展开与命令补全。** 全目标展开不再错误包装参数或忽略筛选条件，`/fp ... run` 参数补全避免截断、越界与空指针。
 
 ## fp.build26 - 2026-12-19
 
