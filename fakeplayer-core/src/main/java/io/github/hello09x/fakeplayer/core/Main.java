@@ -45,6 +45,7 @@ import io.github.hello09x.fakeplayer.core.packet.PacketOnlyListener;
 import io.github.hello09x.fakeplayer.core.placeholder.FakeplayerPlaceholderExpansion;
 import io.github.hello09x.fakeplayer.core.platform.PlatformListeners;
 import io.github.hello09x.fakeplayer.core.repository.UsedIdRepository;
+import io.github.hello09x.fakeplayer.core.script.ScriptManager;
 import io.github.hello09x.fakeplayer.core.util.LeafFlags;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import io.github.hello09x.fakeplayer.core.util.update.UpdateChecker;
@@ -275,6 +276,10 @@ public final class Main extends JavaPlugin {
       Exceptions.suppress(this, () -> CommandAPI.unregister("fakeplayer", true));
       Exceptions.suppress(this, () -> CommandAPI.unregister("fakeplayerce", true));
       Exceptions.suppress(this, () -> CommandAPI.unregister("fpce", true));
+    }
+    if (injector != null) {
+      // 先停脚本延迟任务, 防止在关闭资源与清理假人期间脚本继续召唤/操作
+      Exceptions.suppress(this, () -> injector.getInstance(ScriptManager.class).shutdown());
     }
     Exceptions.suppress(this, () -> injector.getInstance(HttpAdminService.class).stop());
     Exceptions.suppress(
