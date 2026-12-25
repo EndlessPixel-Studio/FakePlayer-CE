@@ -9,7 +9,6 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
-import java.util.concurrent.ForkJoinPool;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BiFunction;
@@ -149,7 +148,13 @@ public final class Schedulers {
     var result = new CompletableFuture<T>();
     return submit(
         (callback, fail) -> {
-          cancellation.thenRun(() -> fail.accept(new CancellationException("Spawn cancelled")));
+          // thenRun 只在 cancellation 正常完成时触发; cancel()/completeExceptionally 也必须取消任务
+          cancellation.whenComplete(
+              (ignored, error) -> {
+                if (!result.isDone()) {
+                  fail.accept(new CancellationException("Spawn cancelled"));
+                }
+              });
           if (result.isDone()) {
             return null;
           }
@@ -293,7 +298,7 @@ public final class Schedulers {
 
   public static <T> @NotNull CompletableFuture<T> callGlobal(
       @NotNull Plugin plugin, @NotNull Callable<T> task) {
-    return callGlobal(plugin, task, ForkJoinPool.commonPool());
+    return submit(callback -> global(plugin, callback), task);
   }
 
   public static <T> @NotNull CompletableFuture<T> callGlobal(
@@ -323,12 +328,7 @@ public final class Schedulers {
                       plugin,
                       entity,
                       callback,
-                      () ->
-                          ForkJoinPool.commonPool()
-                              .execute(
-                                  () ->
-                                      fail.accept(
-                                          new IllegalStateException("Entity scheduler retired"))))
+                      () -> fail.accept(new IllegalStateException("Entity scheduler retired")))
                   : entity(plugin, entity, callback);
           if (scheduled == null) {
             fail.accept(new IllegalStateException("Entity scheduler retired"));
@@ -351,7 +351,7 @@ public final class Schedulers {
 
   public static <T> @NotNull CompletableFuture<T> callAsync(
       @NotNull Plugin plugin, @NotNull Supplier<T> task) {
-    return callAsync(plugin, task, ForkJoinPool.commonPool());
+    return submit(callback -> async(plugin, callback), task::get);
   }
 
   public static <T> @NotNull CompletableFuture<T> callAsync(
@@ -422,9 +422,9 @@ public final class Schedulers {
                 deadline.complete(null);
                 try {
                   var value = task.call();
-                  ForkJoinPool.commonPool().execute(() -> result.complete(value));
+                  result.complete(value);
                 } catch (Throwable error) {
-                  ForkJoinPool.commonPool().execute(() -> result.completeExceptionally(error));
+                  result.completeExceptionally(error);
                 }
               },
               fail);
