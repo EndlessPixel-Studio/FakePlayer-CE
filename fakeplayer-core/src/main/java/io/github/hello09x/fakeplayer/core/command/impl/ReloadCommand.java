@@ -7,6 +7,7 @@ import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import dev.jorel.commandapi.executors.CommandArguments;
 import io.github.endlesspixel.fakeplayer.core.aichat.AiChatConfig;
+import io.github.endlesspixel.fakeplayer.core.manager.AutoScheduleManager;
 import io.github.endlesspixel.fakeplayer.core.manager.TpsAdaptiveLimitManager;
 import io.github.hello09x.devtools.core.translation.PluginTranslator;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
@@ -32,6 +33,8 @@ public class ReloadCommand extends AbstractCommand {
 
   private final TpsAdaptiveLimitManager tpsLimiter;
 
+  private final AutoScheduleManager autoScheduleManager;
+
   private final EconomyService economyService;
 
   private final PacketFakeplayerManager packetFakeplayerManager;
@@ -47,6 +50,7 @@ public class ReloadCommand extends AbstractCommand {
       FakeplayerPingSetter pingSetter,
       AiChatConfig aiChatConfig,
       TpsAdaptiveLimitManager tpsLimiter,
+      AutoScheduleManager autoScheduleManager,
       EconomyService economyService,
       PacketFakeplayerManager packetFakeplayerManager,
       FakeplayerTabTeamManager tabTeamManager,
@@ -56,6 +60,7 @@ public class ReloadCommand extends AbstractCommand {
     this.pingSetter = pingSetter;
     this.aiChatConfig = aiChatConfig;
     this.tpsLimiter = tpsLimiter;
+    this.autoScheduleManager = autoScheduleManager;
     this.economyService = economyService;
     this.packetFakeplayerManager = packetFakeplayerManager;
     this.tabTeamManager = tabTeamManager;
@@ -71,6 +76,7 @@ public class ReloadCommand extends AbstractCommand {
     pingSetter.restart();
     tabTeamManager.rebuild();
     tpsLimiter.reload();
+    autoScheduleManager.reload();
     LangUtils.send(sender, translatable("fakeplayer.command.generic.success", GRAY));
     if (config.isConfigFileOutOfDate()) {
       LangUtils.send(sender, translatable("fakeplayer.configuration.out-of-date", GRAY));

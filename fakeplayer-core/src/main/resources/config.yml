@@ -10,7 +10,7 @@
 
 # DO NOT EDIT
 # 不要修改
-version: 53
+version: 54
 
 
 # ============================================================
@@ -299,6 +299,64 @@ tps-adaptive:
   # 动态上限最低值, 不会降到比这更少
   # Minimum allowed fake player limit
   min-count: 1
+
+# ============================================================
+# 时段 / 负载自动调度 / Scheduled & load-based auto schedule
+# ============================================================
+# 按场景规则自动增减由本功能创建的假人 (创建者 AutoSchedule), 不影响手动召唤的假人
+# 目标数量 = clamp(count + floor(在线真人数 * per-player), 0, max)
+# 实际目标还会受 server-limit 剩余名额与 tps-adaptive 降额限制
+# Automatically add/remove fake players created by this feature (creator AutoSchedule); manual fake players are untouched
+# Target = clamp(count + floor(online real players * per-player), 0, max)
+# The final target is also capped by remaining server-limit slots and tps-adaptive reductions
+auto-schedule:
+  # 是否启用 / Whether to enable this feature
+  enabled: false
+  # 调度周期 (秒) / Reconciliation interval in seconds
+  interval: 30
+  # 每周期最多增减数量, 0 表示不限制 / Max changes per cycle, 0 = unlimited
+  batch-size: 2
+  # 未匹配到场景时的兜底档位 / Fallback profile when no scene matches
+  default-profile: balanced
+  # auto 或场景名; 也可用 /fp schedule scene <auto|场景名> 临时切换 (不写回配置)
+  # auto or a scene name; /fp schedule scene <auto|name> temporarily overrides it without saving
+  scene: auto
+  # 档位: count 基础数量, per-player 每名在线真人额外增加的数量, max 上限 (0 = 不限)
+  # Profiles: count = base amount, per-player = extra per online real player, max = cap (0 = no cap)
+  profiles:
+    lowcost:
+      count: 2
+      per-player: 0.0
+      max: 10
+    balanced:
+      count: 5
+      per-player: 1.0
+      max: 30
+    pro:
+      count: 10
+      per-player: 2.0
+      max: 60
+  # 场景按顺序匹配, 取第一个满足全部条件的场景; 未写的条件不参与匹配
+  # Scenes are checked in order and the first one matching every condition wins; omitted conditions are ignored
+  scenes:
+    peak:
+      profile: pro
+      # 时间段 HH:mm-HH:mm, 可跨午夜 (如 22:00-06:00); 结束时间不包含
+      # Time range HH:mm-HH:mm, overnight ranges allowed; end is exclusive
+      time: "18:00-23:00"
+      min-online: 1
+      min-tps: 18.0
+    quiet:
+      profile: lowcost
+      time: "00:00-08:00"
+    promo:
+      profile: balanced
+      min-online: 20
+      # weekdays: [MONDAY, FRIDAY]  # 可选, 不写表示每天; 可用 MONDAY..SUNDAY 或 MON..SUN
+      # weekdays: [MONDAY, FRIDAY]  # optional, omit for every day; accepts MONDAY..SUNDAY or MON..SUN
+      # max-online: 50              # 可选; 0 表示仅在没有真人在线时匹配, 不写表示不限
+      # max-online: 50              # optional; 0 matches only when no real player is online, omit for no limit
+      # max-tps: 19.5               # 可选; 不写表示不限 / optional, omit for no limit
 
 # 每 tick 假人动作执行次数上限 (攻击/挖掘/跳跃/目视/掉落/移动等)
 # 大量 interval=1 的动作会占满主线程, 超出预算的动作顺延到之后的 tick 执行; stop 动作不受限制

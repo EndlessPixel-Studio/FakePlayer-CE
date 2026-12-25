@@ -15,6 +15,7 @@ import static org.mockito.Mockito.when;
 
 import com.google.inject.Injector;
 import io.github.endlesspixel.fakeplayer.core.aichat.AiChatManager;
+import io.github.endlesspixel.fakeplayer.core.manager.AutoScheduleManager;
 import io.github.endlesspixel.fakeplayer.core.manager.TpsAdaptiveLimitManager;
 import io.github.hello09x.fakeplayer.api.spi.NMSBridge;
 import io.github.hello09x.fakeplayer.core.Main;
@@ -84,7 +85,8 @@ class FakeplayerManagerTest {
               mock(AiChatManager.class),
               mock(FakeplayerSkinRepository.class),
               mock(TpsAdaptiveLimitManager.class),
-              mock(EconomyService.class));
+              mock(EconomyService.class),
+              mock(AutoScheduleManager.class));
 
       action.accept(new TestContext(plugin, server, nameManager, playerList, manager));
     } finally {

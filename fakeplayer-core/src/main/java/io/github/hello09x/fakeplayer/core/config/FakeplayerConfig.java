@@ -5,6 +5,9 @@ import static net.kyori.adventure.text.Component.translatable;
 import com.google.common.annotations.Beta;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import io.github.endlesspixel.fakeplayer.core.autoschedule.AutoSchedulePlanner;
+import io.github.endlesspixel.fakeplayer.core.autoschedule.AutoScheduleProfile;
+import io.github.endlesspixel.fakeplayer.core.autoschedule.AutoScheduleScene;
 import io.github.endlesspixel.fakeplayer.core.database.DatabaseType;
 import io.github.hello09x.devtools.core.config.ConfigUtils;
 import io.github.hello09x.devtools.core.config.PluginConfig;
@@ -13,7 +16,11 @@ import io.github.hello09x.fakeplayer.core.command.Permission;
 import io.github.hello09x.fakeplayer.core.repository.model.Feature;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import java.io.File;
+import java.time.DayOfWeek;
 import java.time.Duration;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.util.*;
 import java.util.function.Function;
 import java.util.logging.Logger;
@@ -38,6 +45,9 @@ public class FakeplayerConfig extends PluginConfig {
   private static final Logger log = Main.getInstance().getLogger();
 
   private static final String defaultNameChars = "^[a-zA-Z0-9_]+$";
+
+  private static final DateTimeFormatter SCHEDULE_TIME_FORMATTER =
+      DateTimeFormatter.ofPattern("H:mm");
 
   /** 每位玩家最多多少个假人 */
   private int playerLimit;
@@ -111,6 +121,30 @@ public class FakeplayerConfig extends PluginConfig {
 
   /** 动态上限的最低值 */
   private int tpsAdaptiveMinCount;
+
+  /** 是否启用时段 / 负载自动调度 */
+  private boolean autoScheduleEnabled;
+
+  /** 自动调度周期 (秒) */
+  private int autoScheduleInterval;
+
+  /** 每周期最多增减的假人数量, 0 表示不限制 */
+  private int autoScheduleBatchSize;
+
+  /** 未匹配到场景时使用的档位 */
+  private String autoScheduleDefaultProfile;
+
+  /** 默认场景设置: auto 或配置中的场景名 */
+  private String autoScheduleScene;
+
+  /** 自动调度档位定义 */
+  private Map<String, AutoScheduleProfile> autoScheduleProfiles;
+
+  /** 自动调度场景定义, 保持配置顺序 */
+  private Map<String, AutoScheduleScene> autoScheduleScenes;
+
+  /** 由当前配置构建的解析器 */
+  private AutoSchedulePlanner autoSchedulePlanner;
 
   /** 每 tick 假人动作执行次数上限, 0 或负数表示不限制 */
   private int actionPerTickLimit;
@@ -534,6 +568,36 @@ public class FakeplayerConfig extends PluginConfig {
     this.tpsAdaptiveThreshold =
         file.getDouble("tps-adaptive.threshold", legacyTps > 0 ? legacyTps : 17.0D);
     this.tpsAdaptiveMinCount = Math.max(0, file.getInt("tps-adaptive.min-count", 1));
+    this.autoScheduleEnabled = file.getBoolean("auto-schedule.enabled", false);
+    this.autoScheduleInterval = Math.max(1, file.getInt("auto-schedule.interval", 30));
+    this.autoScheduleBatchSize = Math.max(0, file.getInt("auto-schedule.batch-size", 2));
+    this.autoScheduleDefaultProfile =
+        AutoSchedulePlanner.normalize(file.getString("auto-schedule.default-profile", "balanced"));
+    if (this.autoScheduleDefaultProfile.isEmpty()) {
+      this.autoScheduleDefaultProfile = "balanced";
+    }
+    this.autoScheduleScene =
+        AutoSchedulePlanner.normalize(file.getString("auto-schedule.scene", "auto"));
+    if (this.autoScheduleScene.isEmpty()) {
+      this.autoScheduleScene = AutoSchedulePlanner.AUTO;
+    }
+    this.autoScheduleProfiles = parseAutoScheduleProfiles(file);
+    this.autoScheduleScenes =
+        parseAutoScheduleScenes(file, this.autoScheduleProfiles, this.autoScheduleDefaultProfile);
+    this.autoSchedulePlanner =
+        new AutoSchedulePlanner(
+            this.autoScheduleProfiles, this.autoScheduleScenes, this.autoScheduleDefaultProfile);
+    if (this.autoScheduleEnabled && this.autoScheduleProfiles.isEmpty()) {
+      log.warning("auto-schedule is enabled but no profiles are configured");
+    }
+    if (this.autoScheduleEnabled
+        && !this.autoScheduleScene.equals(AutoSchedulePlanner.AUTO)
+        && !this.autoScheduleScenes.containsKey(this.autoScheduleScene)) {
+      log.warning(
+          "auto-schedule.scene refers to unknown scene '"
+              + this.autoScheduleScene
+              + "', falling back to the default profile");
+    }
     this.actionPerTickLimit = maxIfZero(file.getInt("action-per-tick-limit", 200));
     this.entityTickPerTickLimit = Math.max(0, file.getInt("entity-tick-per-tick-limit", 0));
     this.gotoUnstuckTeleport = file.getBoolean("goto.unstuck.teleport", true);
@@ -744,6 +808,153 @@ public class FakeplayerConfig extends PluginConfig {
     }
 
     return List.of(Math.min(values.get(0), values.get(1)), Math.max(values.get(0), values.get(1)));
+  }
+
+  private static @NotNull Map<String, AutoScheduleProfile> parseAutoScheduleProfiles(
+      @NotNull FileConfiguration file) {
+    var section = file.getConfigurationSection("auto-schedule.profiles");
+    if (section == null) {
+      return defaultAutoScheduleProfiles();
+    }
+    var result = new LinkedHashMap<String, AutoScheduleProfile>();
+    for (var rawKey : section.getKeys(false)) {
+      var key = AutoSchedulePlanner.normalize(rawKey);
+      if (!key.matches("[a-z0-9_-]+")) {
+        log.warning("Ignoring auto-schedule profile with invalid name: " + rawKey);
+        continue;
+      }
+      var sub = section.getConfigurationSection(rawKey);
+      if (sub == null) {
+        log.warning("Ignoring auto-schedule profile '" + rawKey + "': expected a section");
+        continue;
+      }
+      result.put(
+          key,
+          new AutoScheduleProfile(
+              key,
+              Math.max(0, sub.getInt("count", 0)),
+              Math.max(0D, sub.getDouble("per-player", 0D)),
+              Math.max(0, sub.getInt("max", 0))));
+    }
+    return Map.copyOf(result);
+  }
+
+  private static @NotNull Map<String, AutoScheduleProfile> defaultAutoScheduleProfiles() {
+    var profiles = new LinkedHashMap<String, AutoScheduleProfile>();
+    profiles.put("lowcost", new AutoScheduleProfile("lowcost", 2, 0D, 10));
+    profiles.put("balanced", new AutoScheduleProfile("balanced", 5, 1D, 30));
+    profiles.put("pro", new AutoScheduleProfile("pro", 10, 2D, 60));
+    return Collections.unmodifiableMap(profiles);
+  }
+
+  private static @NotNull Map<String, AutoScheduleScene> parseAutoScheduleScenes(
+      @NotNull FileConfiguration file,
+      @NotNull Map<String, AutoScheduleProfile> profiles,
+      @NotNull String defaultProfile) {
+    var section = file.getConfigurationSection("auto-schedule.scenes");
+    if (section == null) {
+      return Map.of();
+    }
+    var result = new LinkedHashMap<String, AutoScheduleScene>();
+    for (var rawKey : section.getKeys(false)) {
+      var key = AutoSchedulePlanner.normalize(rawKey);
+      if (!key.matches("[a-z0-9_-]+")) {
+        log.warning("Ignoring auto-schedule scene with invalid name: " + rawKey);
+        continue;
+      }
+      var sub = section.getConfigurationSection(rawKey);
+      if (sub == null) {
+        log.warning("Ignoring auto-schedule scene '" + rawKey + "': expected a section");
+        continue;
+      }
+      var profile = AutoSchedulePlanner.normalize(sub.getString("profile", defaultProfile));
+      if (!profiles.containsKey(profile)) {
+        log.warning(
+            "Ignoring auto-schedule scene '" + rawKey + "': unknown profile '" + profile + "'");
+        continue;
+      }
+
+      LocalTime start = null;
+      LocalTime end = null;
+      var rawTime = sub.getString("time", null);
+      if (rawTime != null && !rawTime.isBlank()) {
+        var parts = rawTime.trim().split("\\s*-\\s*", -1);
+        if (parts.length != 2) {
+          log.warning(
+              "Ignoring auto-schedule scene '" + rawKey + "': invalid time range " + rawTime);
+          continue;
+        }
+        try {
+          start = LocalTime.parse(parts[0], SCHEDULE_TIME_FORMATTER);
+          end = LocalTime.parse(parts[1], SCHEDULE_TIME_FORMATTER);
+        } catch (DateTimeParseException error) {
+          log.warning(
+              "Ignoring auto-schedule scene '" + rawKey + "': invalid time range " + rawTime);
+          continue;
+        }
+      }
+
+      var weekdays = EnumSet.noneOf(DayOfWeek.class);
+      var invalidWeekday = false;
+      for (var rawDay : sub.getStringList("weekdays")) {
+        var day = parseWeekday(rawDay);
+        if (day == null) {
+          log.warning("Ignoring auto-schedule scene '" + rawKey + "': invalid weekday " + rawDay);
+          invalidWeekday = true;
+          break;
+        }
+        weekdays.add(day);
+      }
+      if (invalidWeekday) {
+        continue;
+      }
+
+      var minOnline = Math.max(0, sub.getInt("min-online", 0));
+      var maxOnline = sub.contains("max-online") ? sub.getInt("max-online", -1) : -1;
+      if (maxOnline < 0) {
+        maxOnline = -1;
+      }
+      if (maxOnline >= 0 && maxOnline < minOnline) {
+        log.warning(
+            "Ignoring auto-schedule scene '" + rawKey + "': max-online is lower than min-online");
+        continue;
+      }
+      var minTps = sub.contains("min-tps") ? sub.getDouble("min-tps", -1D) : -1D;
+      var maxTps = sub.contains("max-tps") ? sub.getDouble("max-tps", -1D) : -1D;
+      if (minTps < 0) {
+        minTps = -1D;
+      }
+      if (maxTps < 0) {
+        maxTps = -1D;
+      }
+      if (minTps >= 0 && maxTps >= 0 && minTps > maxTps) {
+        log.warning(
+            "Ignoring auto-schedule scene '" + rawKey + "': min-tps is higher than max-tps");
+        continue;
+      }
+
+      result.put(
+          key,
+          new AutoScheduleScene(
+              key, profile, start, end, weekdays, minOnline, maxOnline, minTps, maxTps));
+    }
+    return Collections.unmodifiableMap(result);
+  }
+
+  private static @Nullable DayOfWeek parseWeekday(@Nullable String raw) {
+    if (raw == null) {
+      return null;
+    }
+    return switch (raw.trim().toUpperCase(Locale.ROOT)) {
+      case "MON", "MONDAY" -> DayOfWeek.MONDAY;
+      case "TUE", "TUESDAY" -> DayOfWeek.TUESDAY;
+      case "WED", "WEDNESDAY" -> DayOfWeek.WEDNESDAY;
+      case "THU", "THURSDAY" -> DayOfWeek.THURSDAY;
+      case "FRI", "FRIDAY" -> DayOfWeek.FRIDAY;
+      case "SAT", "SATURDAY" -> DayOfWeek.SATURDAY;
+      case "SUN", "SUNDAY" -> DayOfWeek.SUNDAY;
+      default -> null;
+    };
   }
 
   private @Nullable Duration getLifespan(@NotNull FileConfiguration file) {

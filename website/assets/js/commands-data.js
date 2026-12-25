@@ -1422,6 +1422,42 @@
   },
   {
     "group": "管理与维护",
+    "slug": "schedule",
+    "name": "自动调度控制与查看",
+    "desc": "查看时段 / 负载自动调度状态，或临时切换场景",
+    "perm": "fakeplayer.command.schedule",
+    "usage": "/fp schedule <status|scene|run> [场景]",
+    "args": [
+      [
+        "场景",
+        "否",
+        "scene 子命令使用：auto 或配置中的场景名"
+      ]
+    ],
+    "subs": [
+      [
+        "status",
+        "查看当前场景设置、匹配到的场景 / 档位、目标数量、当前自动假人数、在线真人数、TPS 和限额"
+      ],
+      [
+        "scene <auto|场景名>",
+        "临时切换场景（不写入 config.yml，/fp reload 后恢复配置值），并立即触发一次调度"
+      ],
+      [
+        "run",
+        "立即执行一次调度计算与增减，不需要等待下一个周期"
+      ]
+    ],
+    "tips": [
+      "先在 config.yml 的 auto-schedule 中启用并配置 profiles 与 scenes；调度创建的假人使用 AutoSchedule 创建者，不占用真实玩家名额，也不会动玩家手动召唤的假人。",
+      "目标数量 = clamp(count + floor(在线真人数 * per-player), 0, max)，还会受 server-limit 剩余名额与 tps-adaptive 降额限制；每个周期最多增减 batch-size 个。",
+      "scenes 按配置顺序匹配，取第一个满足全部条件（time、weekdays、min-online、max-online、min-tps、max-tps）的场景；没有匹配时使用 default-profile。",
+      "自动假人默认在世界出生点生成；修改配置后执行 /fp reload 生效，并会清除临时的 scene 切换。"
+    ],
+    "example": "/fp schedule scene peak"
+  },
+  {
+    "group": "管理与维护",
     "slug": "debug",
     "name": "debug 命令",
     "desc": "debug 命令",

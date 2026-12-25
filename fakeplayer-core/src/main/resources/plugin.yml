@@ -169,6 +169,9 @@ permissions:
   fakeplayer.command.script:
     description: 'Allow player to run /fp script'
     default: op
+  fakeplayer.command.schedule:
+    description: 'Allow player to view or temporarily switch the automatic fake-player schedule'
+    default: op
   fakeplayer.config.replenish:
     description: 'Allow player to configure fake players can replenish'
   fakeplayer.config.replenish.chest:
@@ -251,3 +254,4 @@ permissions:
       - fakeplayer.command.password
       - fakeplayer.command.changepassword
       - fakeplayer.command.script
+      - fakeplayer.command.schedule

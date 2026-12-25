@@ -12,6 +12,7 @@ import static net.kyori.adventure.text.format.NamedTextColor.*;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import io.github.endlesspixel.fakeplayer.core.aichat.AiChatManager;
+import io.github.endlesspixel.fakeplayer.core.manager.AutoScheduleManager;
 import io.github.endlesspixel.fakeplayer.core.manager.TpsAdaptiveLimitManager;
 import io.github.endlesspixel.fakeplayer.core.util.PlayerDataMigration;
 import io.github.hello09x.devtools.command.exception.CommandException;
@@ -80,6 +81,7 @@ public class FakeplayerManager {
   private final FakeplayerConfig config;
   private final FakeplayerSkinRepository skinRepository;
   private final TpsAdaptiveLimitManager tpsLimiter;
+  private final AutoScheduleManager autoScheduleManager;
   private final EconomyService economy;
 
   /** 名称解析 (JDBC / usercache 查询) 专用单线程, 顺延主线程并串行化名称分配 (#198) */
@@ -107,7 +109,8 @@ public class FakeplayerManager {
       AiChatManager aiChatManager,
       FakeplayerSkinRepository skinRepository,
       TpsAdaptiveLimitManager tpsLimiter,
-      EconomyService economy) {
+      EconomyService economy,
+      AutoScheduleManager autoScheduleManager) {
     this.nameManager = nameManager;
     this.playerList = playerList;
     this.featureManager = featureManager;
@@ -117,8 +120,10 @@ public class FakeplayerManager {
     this.skinRepository = skinRepository;
     this.tpsLimiter = tpsLimiter;
     this.economy = economy;
+    this.autoScheduleManager = autoScheduleManager;
 
     this.tpsLimiter.start();
+    this.autoScheduleManager.start();
   }
 
   /**
@@ -1142,6 +1147,7 @@ public class FakeplayerManager {
     synchronized (playerList) {
       this.stopping = true;
     }
+    this.autoScheduleManager.shutdown();
     this.tpsLimiter.shutdown();
     Exceptions.suppress(Main.getInstance(), () -> this.removeAll("Plugin disabled"));
   }
