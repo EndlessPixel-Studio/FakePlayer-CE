@@ -92,6 +92,11 @@ final class HttpPlayerHandler extends HttpSupport {
       sendJson(ex, 400, "failure", "The dummy is already online.");
       return;
     }
+    var packetManager = Main.getInstance().getPacketFakeplayerManager();
+    if (packetManager != null && packetManager.isFake(name)) {
+      sendJson(ex, 400, "failure", "The dummy is already online.");
+      return;
+    }
 
     var location = Bukkit.getWorlds().get(0).getSpawnLocation().clone();
     var lifespan =
@@ -125,7 +130,9 @@ final class HttpPlayerHandler extends HttpSupport {
       return;
     }
     var removed = manager.remove(name, "Removed via HTTP admin");
-    if (removed) {
+    var packetManager = Main.getInstance().getPacketFakeplayerManager();
+    var packetRemoved = packetManager != null && packetManager.remove(name) != null;
+    if (removed || packetRemoved) {
       sendJson(ex, 200, "success", null);
     } else {
       sendJson(ex, 400, "failure", "Dummies do not exist.");
@@ -306,7 +313,17 @@ final class HttpPlayerHandler extends HttpSupport {
       return;
     }
     try {
-      var count = callSync(() -> manager.removeAll("Removed via HTTP admin"));
+      var count =
+          callSync(
+              () -> {
+                var removed = manager.removeAll("Removed via HTTP admin");
+                var packetManager = Main.getInstance().getPacketFakeplayerManager();
+                if (packetManager != null) {
+                  removed += packetManager.getAll().size();
+                  packetManager.clear();
+                }
+                return removed;
+              });
       sendJson(ex, 200, successWithCount(count));
     } catch (Exception e) {
       sendJson(ex, 500, "failure", rootMsg(e));

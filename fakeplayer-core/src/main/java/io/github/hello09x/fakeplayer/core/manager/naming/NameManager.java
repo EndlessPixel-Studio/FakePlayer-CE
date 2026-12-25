@@ -337,7 +337,22 @@ public class NameManager {
               : translatable("fakeplayer.spawn.error.name.online", text(name, GOLD)).color(RED));
     }
 
+    if (this.isPacketNameTaken(name)) {
+      throw new IllegalCustomNameException(
+          translatable("fakeplayer.spawn.error.name.online", text(name, GOLD)).color(RED));
+    }
+
     return name;
+  }
+
+  /** 名称是否已被在线玩家占用, 包括仅数据包假人 (它们不在 Bukkit 在线玩家列表里) */
+  private boolean isNameTaken(@NotNull String name) {
+    return Bukkit.getPlayerExact(name) != null || this.isPacketNameTaken(name);
+  }
+
+  private boolean isPacketNameTaken(@NotNull String name) {
+    var packetManager = Main.getInstance().getPacketFakeplayerManager();
+    return packetManager != null && packetManager.isFake(name);
   }
 
   /**
@@ -380,7 +395,7 @@ public class NameManager {
       var nameBase = base.length() > budget ? base.substring(0, budget) : base;
       var name = nameBase + seqSuffix + suffix;
 
-      if (Bukkit.getPlayerExact(name) != null) {
+      if (this.isNameTaken(name)) {
         continue;
       }
 
@@ -390,7 +405,7 @@ public class NameManager {
     String name;
     for (int i = 0; i < 10; i++) {
       name = RandomStringUtils.randomAlphanumeric(MAX_LENGTH);
-      if (Bukkit.getPlayerExact(name) != null) {
+      if (this.isNameTaken(name)) {
         continue;
       }
       log.warning(
@@ -428,7 +443,7 @@ public class NameManager {
       if (!config.getNamePattern().asPredicate().test(name)) {
         continue;
       }
-      if (Bukkit.getPlayerExact(name) != null) {
+      if (this.isNameTaken(name)) {
         continue;
       }
       return name;
