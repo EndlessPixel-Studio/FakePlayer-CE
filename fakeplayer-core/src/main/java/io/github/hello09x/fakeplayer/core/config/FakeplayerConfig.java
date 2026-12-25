@@ -350,6 +350,9 @@ public class FakeplayerConfig extends PluginConfig {
   /** 是否启用 list 接口 */
   private boolean httpAdminList;
 
+  /** 是否启用 sysinfo 接口 */
+  private boolean httpAdminSysinfo;
+
   /** 是否启用 spawn 接口 */
   private boolean httpAdminSpawn;
 
@@ -641,6 +644,7 @@ public class FakeplayerConfig extends PluginConfig {
     this.httpAdminKeys = parseHttpAdminKeys(file.getMapList("http-admin.keys"));
     // 各接口的开关: 统一走 interfaceEnabled, 避免 22 次重复的长键名前缀
     this.httpAdminList = interfaceEnabled(file, "list");
+    this.httpAdminSysinfo = interfaceEnabled(file, "sysinfo");
     this.httpAdminSpawn = interfaceEnabled(file, "spawn");
     this.httpAdminKick = interfaceEnabled(file, "kick");
     this.httpAdminKill = interfaceEnabled(file, "kill");

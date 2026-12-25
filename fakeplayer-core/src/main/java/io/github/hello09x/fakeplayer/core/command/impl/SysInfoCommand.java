@@ -82,7 +82,8 @@ public class SysInfoCommand extends AbstractCommand {
     }
   }
 
-  private @NotNull Map<String, Object> collect() {
+  /** 采集系统诊断数据; HTTP /sysinfo 复用同一份数据, 不写文件。 */
+  public @NotNull Map<String, Object> collect() {
     var root = new LinkedHashMap<String, Object>();
     root.put("generated_at", Instant.now().toString());
     root.put("plugin", map("version", Main.getInstance().getPluginMeta().getVersion()));

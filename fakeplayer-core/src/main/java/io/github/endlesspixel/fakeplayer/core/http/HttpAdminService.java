@@ -6,6 +6,7 @@ import io.github.endlesspixel.fakeplayer.core.aichat.AiChatConfig;
 import io.github.endlesspixel.fakeplayer.core.aichat.AiChatManager;
 import io.github.hello09x.devtools.core.translation.PluginTranslator;
 import io.github.hello09x.fakeplayer.api.spi.NMSBridge;
+import io.github.hello09x.fakeplayer.core.command.impl.SysInfoCommand;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.config.HttpApiKey;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerList;
@@ -38,6 +39,7 @@ public class HttpAdminService extends HttpSupport {
   private static final String R_LIST = "/list";
   private static final String R_STATUS = "/status";
   private static final String R_INFO = "/info";
+  private static final String R_SYSINFO = "/sysinfo";
   private static final String R_SPAWN = "/spawn";
   private static final String R_KICK = "/kick";
   private static final String R_KILL = "/kill";
@@ -79,6 +81,7 @@ public class HttpAdminService extends HttpSupport {
 
   private final HttpPlayerHandler playerHandlers;
   private final HttpActionHandler actionHandlers;
+  private final SysInfoCommand sysInfoCommand;
 
   @Inject
   public HttpAdminService(
@@ -91,7 +94,8 @@ public class HttpAdminService extends HttpSupport {
       PluginTranslator translator,
       AiChatManager aiChatManager,
       AiChatConfig aiChatConfig,
-      ScriptManager scriptManager) {
+      ScriptManager scriptManager,
+      SysInfoCommand sysInfoCommand) {
     super(
         manager,
         config,
@@ -125,6 +129,7 @@ public class HttpAdminService extends HttpSupport {
             aiChatManager,
             aiChatConfig,
             scriptManager);
+    this.sysInfoCommand = sysInfoCommand;
   }
 
   public void start() {
@@ -187,6 +192,7 @@ public class HttpAdminService extends HttpSupport {
     routes.put(R_LIST, new Route(playerHandlers::handleList, "list"));
     routes.put(R_STATUS, new Route(playerHandlers::handleStatus, "status"));
     routes.put(R_INFO, new Route(playerHandlers::handleInfo, "info"));
+    routes.put(R_SYSINFO, new Route(this::handleSysinfo, "sysinfo"));
     routes.put(R_SPAWN, new Route(playerHandlers::handleSpawn, "spawn"));
     routes.put(R_KICK, new Route(playerHandlers::handleKick, "kick"));
     routes.put(R_KILL, new Route(playerHandlers::handleKill, "kill"));
@@ -211,6 +217,20 @@ public class HttpAdminService extends HttpSupport {
     routes.put(R_KICKALL, new Route(playerHandlers::handleKickAll, "batch"));
     routes.put(R_KILLALL, new Route(playerHandlers::handleKillAll, "batch"));
     routes.put(R_SAYALL, new Route(playerHandlers::handleSayAll, "batch"));
+  }
+
+  /** GET /sysinfo: 与 /fp sysinfo 同源数据, 直接返回 JSON, 不在磁盘生成诊断文件。 */
+  private void handleSysinfo(Exchange ex) throws IOException {
+    if (!preflight(ex, config.isHttpAdminSysinfo())) {
+      return;
+    }
+    try {
+      var data = callSync(sysInfoCommand::collect);
+      logCall(ex, 200, "success", null);
+      send(ex, 200, "application/json", toJson(data));
+    } catch (Exception e) {
+      sendJson(ex, 500, "failure", rootMsg(e));
+    }
   }
 
   public void stop() {

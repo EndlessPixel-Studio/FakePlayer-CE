@@ -13,7 +13,7 @@
         scriptItems.push({ group, path, v, t, d, n: n || '' });
       }
 
-      add('基础', 'version', 51, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
+      add('基础', 'version', 53, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
       add('语言 / Language', 'i18n.locale', 'zh', 'string', '插件消息与命令帮助使用的语言。', '可选：en、zh、zh_cn、zh_tw、zh_hk、ja、pt_br。大小写不敏感，连字符也会被接受。');
       add('数量限制 / Limits', 'server-limit', 1000, 'int', '整台服务器同时存在的假人总数上限。');
       add('数量限制 / Limits', 'player-limit', 1, 'int', '每个玩家默认可召唤的假人数量上限。');
@@ -268,6 +268,7 @@
         'http-admin.cors': '跨域请求设置。默认关闭，浏览器面板需要跨域访问时才开启。',
         'http-admin.rate-limit': '限流与失败锁定。可以缓解暴力猜测令牌和误调用。',
         'http-admin.interface': '各 HTTP 端点的独立开关。关闭后对应路径无法访问。',
+        'http-admin.interface.sysinfo': 'GET /sysinfo 系统诊断接口开关，直接返回 /fp sysinfo 同源数据而不写文件。',
         'models': '多模型配置。每个子项可以单独指定 model、api、api-key、api-key-env，未填写的继承顶层默认值。',
         'models.default': '名为 default 的模型项。active-model 找不到指定名称时会回退到这里。',
         'models.<name>': '自定义模型项的占位示例。实际使用时把 <name> 换成你自己的模型名称。',
