@@ -127,6 +127,7 @@ public class ActionManager {
       @NotNull Player player, @NotNull ActionType action, @NotNull ActionSetting setting) {
     var managers =
         this.managers.computeIfAbsent(player.getUniqueId(), key -> new ConcurrentHashMap<>());
+    this.stopTicker(managers.get(action));
     managers.put(action, bridge.createAction(player, action, setting));
   }
 
@@ -140,7 +141,9 @@ public class ActionManager {
     }
     var tickers =
         this.customManagers.computeIfAbsent(player.getUniqueId(), key -> new ConcurrentHashMap<>());
-    tickers.put(key(actionName), this.createCustom(player, actionName, setting));
+    var actionKey = key(actionName);
+    this.stopTicker(tickers.get(actionKey));
+    tickers.put(actionKey, this.createCustom(player, actionName, setting));
   }
 
   /**
@@ -241,7 +244,9 @@ public class ActionManager {
     if (managers != null) {
       for (var entry : managers.entrySet()) {
         // 原先把 ticker 直接和 ActionSetting 比 equals，类型不同恒 false，守卫一直没生效
-        if (!entry.getValue().getSetting().equals(ActionSetting.stop())) {
+        var previous = entry.getValue();
+        if (!previous.getSetting().equals(ActionSetting.stop())) {
+          this.stopTicker(previous);
           entry.setValue(bridge.createAction(player, entry.getKey(), ActionSetting.stop()));
         }
       }
@@ -250,10 +255,24 @@ public class ActionManager {
     var custom = this.customManagers.get(player.getUniqueId());
     if (custom != null) {
       for (var entry : custom.entrySet()) {
-        if (!entry.getValue().getSetting().equals(ActionSetting.stop())) {
+        var previous = entry.getValue();
+        if (!previous.getSetting().equals(ActionSetting.stop())) {
+          this.stopTicker(previous);
           entry.setValue(this.createCustom(player, entry.getKey(), ActionSetting.stop()));
         }
       }
+    }
+  }
+
+  /** 替换/停止动作前先让旧动作收尾, 避免 GotoAction 等设置的临时状态残留 */
+  private void stopTicker(@Nullable ActionTicker ticker) {
+    if (ticker == null || ticker.getSetting().equals(ActionSetting.stop())) {
+      return;
+    }
+    try {
+      ticker.stop();
+    } catch (Throwable e) {
+      log.warning(Throwables.getStackTraceAsString(e));
     }
   }
 

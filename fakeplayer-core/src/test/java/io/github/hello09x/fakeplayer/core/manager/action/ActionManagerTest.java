@@ -125,6 +125,38 @@ class ActionManagerTest {
   }
 
   @Test
+  void replacingActionStopsPreviousTicker() {
+    var manager = newManager();
+    var previous = mock(ActionTicker.class);
+    var next = mock(ActionTicker.class);
+    when(previous.getSetting()).thenReturn(ActionSetting.interval(1));
+    when(next.getSetting()).thenReturn(ActionSetting.interval(1));
+    when(bridge.createAction(eq(player), eq(ActionType.GOTO), any(ActionSetting.class)))
+        .thenReturn(previous, next);
+
+    manager.setAction(player, ActionType.GOTO, ActionSetting.interval(1));
+    manager.setAction(player, ActionType.GOTO, ActionSetting.interval(1));
+
+    verify(previous, times(1)).stop();
+  }
+
+  @Test
+  void stoppingActionCleansPreviousTicker() {
+    var manager = newManager();
+    var previous = mock(ActionTicker.class);
+    var stopping = mock(ActionTicker.class);
+    when(previous.getSetting()).thenReturn(ActionSetting.interval(1));
+    when(stopping.getSetting()).thenReturn(ActionSetting.stop());
+    when(bridge.createAction(eq(player), eq(ActionType.JUMP), any(ActionSetting.class)))
+        .thenReturn(previous, stopping);
+
+    manager.setAction(player, ActionType.JUMP, ActionSetting.interval(1));
+    manager.stop(player);
+
+    verify(previous, times(1)).stop();
+  }
+
+  @Test
   void invalidPlayerTickersAreStoppedAndRemoved() {
     var manager = newManager();
     var ticker = register(manager, ActionType.JUMP, ActionSetting.interval(1), false);

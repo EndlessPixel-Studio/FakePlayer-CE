@@ -14,9 +14,13 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 
 ### English
 - **Fixed packet-only snapshot races and skin cooldown retention.** Packet-only spawn/remove/clear now share a lock with snapshot builds so concurrent list reads cannot drop new entries, and expired `/fp skin` cooldown entries are pruned on each command instead of keeping old senders forever.
+- **Fixed GOTO pathfinding across distant coordinates and negative targets.** A* now keys nodes by exact position instead of an overflowing packed long, so destinations 4096 blocks away no longer collide with the start; the stuck-teleport fallback now floors negative target coordinates.
+- **GOTO cleans up step height and stale actions.** The action restores the step height it found on finish/stop, action replacement/stop calls the old action's cleanup first, and config and block-query results are cached.
 
 ### 中文
 - **修复 packet-only 快照竞态与皮肤冷却缓存残留。** packet-only 假人的生成/移除/清空与快照构建共用同一把锁，避免并发读取列表时丢失新条目；已过期的 `/fp skin` 冷却记录会在每次命令时清理，不再永久保留旧发送者。
+- **修复 GOTO 远距离寻路坐标碰撞与负数目标截断。** A* 节点改用精确坐标作为键，不再因打包 long 溢出导致相距 4096 格的目标与起点碰撞；卡住传送兜底现在会对负数目标坐标向下取整。
+- **GOTO 不再覆盖原有跨步高度或每 tick 重复读取配置。** 动作结束/停止时恢复进入前的跨步高度，替换或停止动作时会先让旧动作收尾，缓存配置查询，并在单次 A* 搜索内复用方块查询结果。
 
 ## fp.build26 - 2026-12-19
 
