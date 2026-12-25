@@ -45,3 +45,6 @@
 "website":
   - changed-files:
       - any-glob-to-any-file: ['website/**']
+"mcdr":
+  - changed-files:
+      - any-glob-to-any-file: ['fakeplayer-mcdr/**']
