@@ -50,35 +50,49 @@ public class FakeplayerSkinManager {
   }
 
   public void useDefaultSkin(@NotNull CommandSender creator, @NotNull Player to) {
-    if (!(creator instanceof Player p)) {
-      // 非玩家创建的假人只能采用在线皮肤。
-      // 只查缓存, 避免 usercache 被占位记录污染 (#169); 平台实现内部对 Spigot 做降级。
-      if (config.isDefaultOnlineSkin()) {
-        var from = this.skinCompat.findCached(to.getName());
-        if (from != null) {
-          this.useOnlineSkinAsync(to, from);
-        }
-      }
-      return;
-    }
+    var plugin = Main.getInstance();
+    // 生成假人时本方法在实体线程被调用, JDBC 与 usercache 查找先放异步线程, 再回实体线程应用外观
+    Schedulers.async(
+        plugin,
+        () -> {
+          if (!(creator instanceof Player p)) {
+            OfflinePlayer from =
+                config.isDefaultOnlineSkin() ? this.skinCompat.findCached(to.getName()) : null;
+            Schedulers.entity(
+                plugin,
+                to,
+                () -> {
+                  if (from != null) {
+                    this.useOnlineSkinAsync(to, from);
+                  }
+                });
+            return;
+          }
 
-    // 使用以前配置过的
-    var skin = repository.selectByCreatorIdAndPlayerId(p.getUniqueId(), to.getUniqueId());
-    if (skin != null) {
-      this.useOnlineSkinAsync(to, Bukkit.getOfflinePlayer(skin.targetId()));
-      return;
-    }
-
-    if (config.isDefaultOnlineSkin()) {
-      // 使用真实皮肤 (只查缓存, 避免 usercache 被占位记录污染, #169)
-      var from = this.skinCompat.findCached(to.getName());
-      if (from != null) {
-        this.useOnlineSkinAsync(to, from);
-      }
-    } else {
-      // 使用召唤者皮肤
-      this.useSkin(to, p);
-    }
+          var skin = repository.selectByCreatorIdAndPlayerId(p.getUniqueId(), to.getUniqueId());
+          OfflinePlayer target;
+          boolean useSummoner;
+          if (skin != null) {
+            target = Bukkit.getOfflinePlayer(skin.targetId());
+            useSummoner = false;
+          } else if (config.isDefaultOnlineSkin()) {
+            target = this.skinCompat.findCached(to.getName());
+            useSummoner = false;
+          } else {
+            target = null;
+            useSummoner = true;
+          }
+          Schedulers.entity(
+              plugin,
+              to,
+              () -> {
+                if (useSummoner) {
+                  this.useSkin(to, p);
+                } else if (target != null) {
+                  this.useOnlineSkinAsync(to, target);
+                }
+              });
+        });
   }
 
   @CanIgnoreReturnValue
@@ -96,7 +110,8 @@ public class FakeplayerSkinManager {
     // 缓存未命中, 异步补全档案后再在实体线程应用皮肤
     return this.skinCompat
         .completeAsync(from)
-        .thenComposeAsync(
+        // 回调内仅提交实体调度任务, 用非 Async 版省去一次 commonPool 线程跳转
+        .thenCompose(
             success -> {
               if (!success) {
                 log.warning(
