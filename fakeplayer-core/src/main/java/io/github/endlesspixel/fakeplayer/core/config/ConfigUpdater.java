@@ -32,7 +32,7 @@ public final class ConfigUpdater {
 
   /** {@code version: 35} / {@code version: "35"} / {@code version: 35 # 手改过} 都要能认出来 */
   private static final Pattern VERSION_LINE =
-      Pattern.compile("(?m)^[ \\t]*version[ \\t]*:[ \\t]*[\"']?-?\\d+[\"']?[^\\r\\n]*$");
+      Pattern.compile("(?m)^(?:\uFEFF)?version[ \\t]*:[ \\t]*[\"']?-?\\d+[\"']?[^\\r\\n]*$");
 
   private ConfigUpdater() {}
 
@@ -92,8 +92,12 @@ public final class ConfigUpdater {
       }
     }
 
+    // A conflicted section is kept untouched, so its missing children must not be inserted
+    // underneath a scalar/list value; otherwise the generated YAML is invalid and every run
+    // aborts after writing a backup.
+    var addable = excludeDescendants(missing, conflicted);
     // 只补最浅的缺失节点, 否则一个节会连同它下面的子孙被重复追加
-    var added = shallowest(missing);
+    var added = shallowest(addable);
     var conflicts = shallowest(excludeDescendants(conflicted, added));
 
     var templateVersion = template.getInt(VERSION_KEY, 0);
@@ -172,8 +176,9 @@ public final class ConfigUpdater {
   /**
    * 把 version 改写为模板版本, 保留行尾注释。
    *
-   * <p>这里只替换第一个 {@code version:} 行。之前用的正则是「整行只有数字」, 用户写成 {@code version: 30 # 手改过} 时会匹配失败,
-   * 于是往文件头再插一行 —— 文件里出现两个 {@code version}, SnakeYAML 取最后一个, 结果版本永远升不上去, 每次执行都多插一行。
+   * <p>这里只替换第一个顶层 {@code version:} 行。缩进的同名键 (例如用户自定义节里的 {@code version}) 不能误改。 之前用的正则是「整行只有数字」,
+   * 用户写成 {@code version: 30 # 手改过} 时会匹配失败, 于是往文件头再插一行 —— 文件里出现两个 {@code version}, SnakeYAML 取最后一个,
+   * 结果版本永远升不上去, 每次执行都多插一行。
    */
   private static @NotNull String replaceVersion(@NotNull String raw, int version) {
     var matcher = VERSION_LINE.matcher(raw);
@@ -181,7 +186,7 @@ public final class ConfigUpdater {
       return VERSION_KEY + ": " + version + lineSeparatorOf(raw) + raw;
     }
     var suffix =
-        matcher.group().replaceFirst("^[ \\t]*version[ \\t]*:[ \\t]*[\"']?-?\\d+[\"']?", "");
+        matcher.group().replaceFirst("^(?:\uFEFF)?version[ \\t]*:[ \\t]*[\"']?-?\\d+[\"']?", "");
     return matcher.replaceFirst(Matcher.quoteReplacement(VERSION_KEY + ": " + version + suffix));
   }
 
