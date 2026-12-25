@@ -20,7 +20,6 @@ import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -58,7 +57,12 @@ public class AiChatManager {
 
   private final Map<UUID, TaskHandle> tasks = new ConcurrentHashMap<>();
 
-  private final Set<UUID> inFlight = ConcurrentHashMap.newKeySet();
+  private final Map<UUID, Long> inFlight = new ConcurrentHashMap<>();
+
+  /** Incremented by forget() so an already scheduled completion cannot resurrect history. */
+  private final Map<UUID, Long> versions = new ConcurrentHashMap<>();
+
+  private final AtomicLong requestSequence = new AtomicLong();
 
   private final AtomicBoolean summarizing = new AtomicBoolean(false);
 
@@ -245,7 +249,7 @@ public class AiChatManager {
     var candidates =
         this.fakeplayerList.getAll().stream()
             .map(Fakeplayer::getPlayer)
-            .filter(player -> player.isOnline() && player.isValid())
+            .filter(player -> player.isOnline() && player.isValid() && !player.isDead())
             .toList();
     if (candidates.isEmpty()) {
       return null;
@@ -284,6 +288,8 @@ public class AiChatManager {
   public void forget(@NotNull Player fake) {
     var id = fake.getUniqueId();
     this.stop(fake);
+    this.versions.merge(id, 1L, Long::sum);
+    this.inFlight.remove(id);
     this.histories.remove(id);
     this.historyStore.delete(id);
   }
@@ -305,9 +311,22 @@ public class AiChatManager {
       return;
     }
 
+    if (fake.isDead()) {
+      return;
+    }
+
     var id = fake.getUniqueId();
-    if (!this.inFlight.add(id)) {
+    var token = this.requestSequence.incrementAndGet();
+    if (this.inFlight.putIfAbsent(id, token) != null) {
       // 上一次请求还没回来, 直接跳过这一轮, 避免请求堆积
+      return;
+    }
+    if (!fake.isOnline() || fake.isDead()) {
+      this.inFlight.remove(id, token);
+      return;
+    }
+    var version = this.versions.getOrDefault(id, 0L);
+    if (!Long.valueOf(token).equals(this.inFlight.get(id))) {
       return;
     }
 
@@ -352,40 +371,63 @@ public class AiChatManager {
               .thenCompose(all -> this.client.complete(config, model, all));
     } catch (RuntimeException e) {
       // 同步抛出的异常 (例如构造请求体时出错) 也要归还 inFlight, 否则这个假人再也不会开口
-      this.inFlight.remove(id);
+      this.inFlight.remove(id, token);
       log.warning("假人 %s 的 AI 对话请求无法发出: %s".formatted(fake.getName(), rootMessage(e)));
       return;
     }
 
+    final long requestVersion = version;
     pending.whenComplete(
         (completion, error) -> {
-          this.inFlight.remove(id);
           if (error != null) {
+            this.inFlight.remove(id, token);
             log.warning("假人 %s 的 AI 对话请求失败: %s".formatted(fake.getName(), rootMessage(error)));
+            return;
+          }
+          if (!this.isCurrent(id, requestVersion, token)) {
+            this.inFlight.remove(id, token);
             return;
           }
           var reply = completion.content();
           if (reply.isBlank()) {
+            this.inFlight.remove(id, token);
             return;
           }
 
           var cost = this.actualCost(completion);
-          Schedulers.runFor(
-              Main.getInstance(),
-              fake,
-              () -> {
-                if (!economy.charge(payer, cost)) {
-                  return;
-                }
-                synchronized (history) {
-                  history.addLast(ChatMessage.user(turn));
-                  history.addLast(ChatMessage.assistant(reply));
-                  this.trim(history);
-                  this.historyStore.save(id, history);
-                }
-                this.deliver(fake, target, reply);
-              });
+          try {
+            Schedulers.runFor(
+                Main.getInstance(),
+                fake,
+                () -> {
+                  try {
+                    if (!this.isCurrent(id, requestVersion, token)) {
+                      return;
+                    }
+                    if (!economy.charge(payer, cost)) {
+                      return;
+                    }
+                    synchronized (history) {
+                      history.addLast(ChatMessage.user(turn));
+                      history.addLast(ChatMessage.assistant(reply));
+                      this.trim(history);
+                      this.historyStore.save(id, history);
+                    }
+                    this.deliver(fake, target, reply);
+                  } finally {
+                    this.inFlight.remove(id, token);
+                  }
+                });
+          } catch (RuntimeException e) {
+            this.inFlight.remove(id, token);
+            log.warning("假人 %s 的 AI 对话回复无法投递: %s".formatted(fake.getName(), rootMessage(e)));
+          }
         });
+  }
+
+  private boolean isCurrent(@NotNull UUID id, long version, long token) {
+    return this.versions.getOrDefault(id, 0L) == version
+        && Long.valueOf(token).equals(this.inFlight.get(id));
   }
 
   private @NotNull CompletableFuture<Void> appendInventoryContext(
