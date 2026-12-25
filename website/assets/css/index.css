@@ -1,9 +1,3 @@
-body::before {
-      background: radial-gradient(circle at 12% 8%, rgba(80, 130, 255, 0.16) 0%, transparent 42%),
-        radial-gradient(circle at 88% 22%, rgba(170, 110, 255, 0.12) 0%, transparent 45%),
-        radial-gradient(circle at 50% 100%, rgba(60, 170, 140, 0.08) 0%, transparent 55%);
-    }
-
     .hero {
       display: grid;
       grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.75fr);
@@ -82,7 +76,7 @@ body::before {
       align-items: center;
       gap: 8px;
       padding: 10px 20px;
-      border-radius: 30px;
+      border-radius: var(--radius-pill);
       text-decoration: none;
       font-size: 0.9rem;
       font-weight: 600;
@@ -192,7 +186,7 @@ body::before {
     .card {
       background: var(--panel);
       border: 1px solid var(--line);
-      border-radius: 18px;
+      border-radius: var(--radius);
       padding: 1.4rem;
       transition: border-color 0.2s, transform 0.2s;
     }

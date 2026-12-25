@@ -42,7 +42,7 @@ body[data-page='script']::before {
   padding: 1.2rem 1.3rem;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radius);
   backdrop-filter: blur(10px);
 }
 

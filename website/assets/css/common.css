@@ -1,11 +1,21 @@
 :root {
   --bg: #0b0e14;
   --panel: rgba(18, 24, 38, 0.72);
+  --panel-solid: #121826;
   --line: rgba(110, 150, 255, 0.16);
+  --line-strong: rgba(120, 150, 220, 0.24);
   --text: #e6e9f0;
   --muted: #93a5c4;
+  --dim: #6f84aa;
   --blue: #7d9eff;
   --green: #7ee787;
+  --orange: #f78166;
+  --radius: 16px;
+  --radius-sm: 8px;
+  --radius-pill: 999px;
+  --shadow: 0 20px 40px -18px rgba(0, 0, 0, 0.75);
+  --font-mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+  --content-width: 1180px;
 }
 
 * {
@@ -29,6 +39,8 @@ body::before {
   inset: 0;
   pointer-events: none;
   z-index: 0;
+  background: radial-gradient(circle at 18% 25%, rgba(64, 128, 255, 0.08) 0%, transparent 50%),
+    radial-gradient(circle at 82% 72%, rgba(180, 120, 255, 0.06) 0%, transparent 55%);
 }
 
 a {
@@ -360,6 +372,111 @@ footer {
   .nav-group.is-open > .nav-dropdown {
     display: flex;
     flex-direction: column;
+  }
+}
+
+/* ---------- 全站共享组件 ---------- */
+
+code,
+pre {
+  font-family: var(--font-mono);
+}
+
+code {
+  padding: 0.1em 0.35em;
+  border-radius: 5px;
+  background: rgba(125, 158, 255, 0.12);
+  color: #cfe0ff;
+  font-size: 0.9em;
+}
+
+pre {
+  overflow-x: auto;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: rgba(9, 12, 20, 0.9);
+  color: var(--text);
+  font-size: 0.8rem;
+  line-height: 1.65;
+}
+
+pre code {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+}
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.65rem 1.2rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 550;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.btn-primary {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #0b0e14;
+}
+
+.btn-primary:hover {
+  background: #9ab5ff;
+  border-color: #9ab5ff;
+}
+
+.btn-ghost {
+  background: rgba(125, 158, 255, 0.08);
+  color: var(--text);
+}
+
+.btn-ghost:hover {
+  background: rgba(125, 158, 255, 0.18);
+}
+
+.badge,
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.18rem 0.6rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: rgba(125, 158, 255, 0.08);
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+/* 统一移动端基础间距与标题, 避免各页面各自裁切 */
+@media (max-width: 820px) {
+  .wrap,
+  .page {
+    padding: 0 1rem;
+  }
+
+  pre {
+    font-size: 0.75rem;
+    padding: 0.75rem 0.85rem;
+  }
+
+  .btn {
+    padding: 0.6rem 1rem;
   }
 }
 

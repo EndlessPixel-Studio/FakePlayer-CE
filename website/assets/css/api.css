@@ -172,7 +172,7 @@ body[data-page='java-api'] {
 .overview-card {
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius);
   padding: 0.85rem 1rem;
   margin-bottom: 0.9rem;
   backdrop-filter: blur(8px);

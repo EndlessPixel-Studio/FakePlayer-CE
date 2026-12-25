@@ -1,9 +1,4 @@
     .wrap { max-width: 980px; }
-body::before {
-      background: radial-gradient(circle at 15% 10%, rgba(80, 130, 255, 0.15), transparent 45%),
-        radial-gradient(circle at 85% 25%, rgba(180, 110, 255, 0.1), transparent 50%);
-    }
-
     .hero {
       padding: 4.5rem 0 2.5rem;
     }
@@ -54,7 +49,7 @@ body::before {
       background: rgba(100, 150, 255, 0.08);
       border: 1px solid rgba(120, 160, 255, 0.28);
       color: #b8c9ea;
-      border-radius: 30px;
+      border-radius: var(--radius-pill);
       padding: 6px 14px;
       font-size: 0.76rem;
       cursor: pointer;
@@ -83,7 +78,7 @@ body::before {
     details {
       background: var(--panel);
       border: 1px solid var(--line);
-      border-radius: 16px;
+      border-radius: var(--radius);
       margin-bottom: 12px;
       overflow: hidden;
       transition: border-color 0.18s;
@@ -143,7 +138,7 @@ body::before {
       color: #b8c9ea;
       font-size: 0.84rem;
       border: 1px solid rgba(120, 160, 255, 0.3);
-      border-radius: 30px;
+      border-radius: var(--radius-pill);
       padding: 8px 16px;
       background: rgba(100, 150, 255, 0.08);
     }
