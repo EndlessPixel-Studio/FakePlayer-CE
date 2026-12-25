@@ -2,8 +2,10 @@ package io.github.hello09x.fakeplayer.v1_21_4.network;
 
 import io.github.endlesspixel.fakeplayer.core.util.PacketSendGuard;
 import io.github.hello09x.fakeplayer.api.spi.NMSServerGamePacketListener;
+import io.github.hello09x.fakeplayer.api.util.Reflections;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
+import io.netty.buffer.ByteBuf;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.logging.Logger;
@@ -100,7 +102,20 @@ public class FakeServerGamePacketListenerImpl extends ServerGamePacketListenerIm
       return;
     }
 
-    var message = p.data();
+    // 1.21.2/1.21.3 的 DiscardedPayload#data() 返回 FriendlyByteBuf, 1.21.4 改为 byte[]
+    var data = Reflections.invokePublicMethod(p, "data");
+    final byte[] message;
+    if (data instanceof byte[] bytes) {
+      message = bytes;
+    } else if (data instanceof ByteBuf buffer) {
+      message = new byte[buffer.readableBytes()];
+      buffer.getBytes(buffer.readerIndex(), message);
+    } else {
+      log.warning(
+          "Unsupported custom payload data type: "
+              + (data == null ? "null" : data.getClass().getName()));
+      return;
+    }
     recipient.sendPluginMessage(Main.getInstance(), BUNGEE_CORD_CHANNEL, message);
   }
 

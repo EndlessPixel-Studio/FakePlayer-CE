@@ -43,7 +43,7 @@ dependencies {
     compileOnly("com.mysql:mysql-connector-j:26.10.0")
 
     // CommandAPI for command handling
-    // 12.1.0 adds Minecraft 26.3 support (required for the v26_3 module)
+    // 12.1.0 adds Minecraft 26.3 support (required for the v26_4 module, supporting 26.3+)
     compileOnly("dev.jorel:commandapi-paper-core:12.1.0")
     
     // Adventure API for text components.

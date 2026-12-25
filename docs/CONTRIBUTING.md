@@ -21,7 +21,7 @@ fakeplayer-api     SPI contracts (NMSBridge, NMSEntity, NMSServerPlayer, Actionâ
                    + NMS-free shared logic (api.util.Reflections, ConstantPool, AbstractActionTicker)
                    + public lifecycle events (api.event) and action registry (api.action)
 fakeplayer-core    platform layer: commands, managers, config, HTTP admin API, listeners
-versions/*         one Gradle module per supported Minecraft version
+versions/*         one Gradle module per NMS compatibility group (may cover several Minecraft versions)
 fakeplayer-dist    packages everything into a single fakeplayer-fp.buildN.jar
 ```
 
@@ -32,8 +32,9 @@ depending on another version module. Add new cross-platform helpers here, not to
 
 `fakeplayer-core` never touches NMS classes directly. Anything version-specific belongs in
 `versions/fakeplayer-vX`; the runtime picks the module whose `isSupported()` matches the server.
-Some modules are *bridges* that re-export another module's implementation, so a fix in the
-"real" module usually covers its bridges too.
+Compatible Minecraft versions share one module, and each module lists all versions it covers in
+`NMSBridgeImpl.SUPPORTS` (for example `1.20.2`-`1.20.4` or `1.21.6`-`1.21.8`); only create a new
+module when the NMS API differs enough that compatibility handling inside an existing one is not viable.
 
 ### The one thing you must not change
 

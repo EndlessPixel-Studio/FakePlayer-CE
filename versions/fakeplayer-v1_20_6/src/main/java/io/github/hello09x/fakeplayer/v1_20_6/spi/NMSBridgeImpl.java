@@ -13,7 +13,7 @@ import org.jetbrains.annotations.NotNull;
 
 public class NMSBridgeImpl implements NMSBridge {
 
-  private static final Set<String> SUPPORTS = Set.of("1.20.6");
+  private static final Set<String> SUPPORTS = Set.of("1.20.5", "1.20.6");
 
   @Override
   public @NotNull NMSEntity fromEntity(@NotNull Entity entity) {

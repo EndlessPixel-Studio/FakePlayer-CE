@@ -19,7 +19,6 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.ChatVisiblity;
 import net.minecraft.world.phys.Vec3;
 import org.bukkit.Bukkit;
-import org.bukkit.craftbukkit.v1_20_R3.entity.CraftPlayer;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
@@ -223,7 +222,15 @@ public class NMSServerPlayerImpl implements NMSServerPlayer {
 
   @Override
   public void setPlayBefore() {
-    ((CraftPlayer) player).readExtraData(new CompoundTag());
+    // CraftPlayer 的包名随版本变化 (v1_20_R2 / v1_20_R3), 1.20.2-1.20.4 共用一个模块只能反射调用
+    try {
+      player
+          .getClass()
+          .getMethod("readExtraData", CompoundTag.class)
+          .invoke(player, new CompoundTag());
+    } catch (ReflectiveOperationException e) {
+      throw new RuntimeException("Failed to read extra data", e);
+    }
   }
 
   @Override
