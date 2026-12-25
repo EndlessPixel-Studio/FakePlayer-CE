@@ -1,0 +1,86 @@
+name: MCDR
+
+# MCDReforged 单服插件独立检查与打包, 与主插件 fp.buildN 发布错开。
+# 版本由 mcdr/mcdreforged.plugin.json 单独维护 (fp-mcdr.buildN)。
+on:
+  push:
+    branches:
+      - '**'
+    tags-ignore:
+      - '**'
+    paths:
+      - 'mcdr/**'
+      - '.github/workflows/mcdr.yml'
+  pull_request:
+    paths:
+      - 'mcdr/**'
+      - '.github/workflows/mcdr.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcdr-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Check Python syntax
+        run: python3 -m compileall -q mcdr
+      - name: Run unit tests
+        run: python3 -m unittest discover -s mcdr/tests -v
+      - name: Validate plugin metadata
+        run: |
+          python3 - <<'PY'
+          import json, re
+          with open('mcdr/mcdreforged.plugin.json', encoding='utf-8') as f:
+              meta = json.load(f)
+          assert meta['id'] == 'fakeplayer_ce', meta['id']
+          assert re.fullmatch(r'fp-mcdr\.build\d+', meta['version']), meta['version']
+          assert meta['entrypoint'] == 'fakeplayer_ce', meta['entrypoint']
+          print('MCDR metadata OK:', meta['version'])
+          PY
+
+  package:
+    name: Package
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Build .mcdr archive
+        run: |
+          python3 - <<'PY'
+          import json, os, zipfile
+          root = 'mcdr'
+          with open(os.path.join(root, 'mcdreforged.plugin.json'), encoding='utf-8') as f:
+              version = json.load(f)['version']
+          out = f'fakeplayer_ce-{version}.mcdr'
+          with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
+              for dirpath, dirnames, filenames in os.walk(root):
+                  dirnames[:] = [d for d in dirnames if d not in ('__pycache__', 'tests')]
+                  for name in sorted(filenames):
+                      if name.endswith('.pyc'):
+                          continue
+                      full = os.path.join(dirpath, name)
+                      z.write(full, os.path.relpath(full, root))
+          print('Built', out)
+          PY
+      - uses: actions/upload-artifact@v7
+        with:
+          name: mcdr-plugin
+          path: '*.mcdr'
+          if-no-files-found: error
+          retention-days: 30

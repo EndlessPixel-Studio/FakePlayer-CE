@@ -1,0 +1,12 @@
+{
+  "id": "fakeplayer_ce",
+  "version": "fp-mcdr.build1",
+  "name": "FakePlayer CE",
+  "description": "MCDReforged companion for FakePlayer CE (single server only)",
+  "author": "EndlessPixel Studio",
+  "link": "https://github.com/EndlessPixel-Studio/FakePlayer-CE",
+  "dependencies": {
+    "mcdreforged": ">=2.6.0"
+  },
+  "entrypoint": "fakeplayer_ce"
+}
