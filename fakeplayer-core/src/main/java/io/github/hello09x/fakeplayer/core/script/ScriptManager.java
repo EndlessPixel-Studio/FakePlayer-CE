@@ -6,8 +6,10 @@ import static net.kyori.adventure.text.format.NamedTextColor.RED;
 
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import io.github.hello09x.fakeplayer.api.platform.TaskHandle;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.i18n.LangUtils;
+import io.github.hello09x.fakeplayer.core.platform.Platforms;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import java.io.File;
 import java.io.IOException;
@@ -15,11 +17,15 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -31,6 +37,11 @@ public class ScriptManager {
   private final Path scriptsFolder;
   private final Logger log;
   private final ScriptConfig scriptConfig;
+  private final Object taskLock = new Object();
+  private final Map<Object, TaskHandle> pendingTasks = new IdentityHashMap<>();
+
+  private volatile long generation = 1L;
+  private volatile boolean shutdown;
 
   @Inject
   public ScriptManager(ScriptConfig scriptConfig) {
@@ -60,6 +71,27 @@ public class ScriptManager {
       @NotNull String name,
       @Nullable ScriptParser.ScriptParseException parseError,
       @Nullable String message) {}
+
+  /** 插件停用时取消所有未执行的 sleep 延迟任务并阻止在途脚本继续执行。 */
+  public void shutdown() {
+    List<TaskHandle> toCancel;
+    synchronized (this.taskLock) {
+      if (this.shutdown) {
+        return;
+      }
+      this.shutdown = true;
+      this.generation++;
+      toCancel = new ArrayList<>(this.pendingTasks.values());
+      this.pendingTasks.clear();
+    }
+    for (var handle : toCancel) {
+      try {
+        handle.cancel();
+      } catch (RuntimeException ignored) {
+        // 单个句柄取消失败不影响其余任务清理
+      }
+    }
+  }
 
   public @NotNull RunResult run(@NotNull CommandSender sender, @NotNull String name) {
     return run(sender, name, true);
@@ -107,14 +139,16 @@ public class ScriptManager {
       return new RunResult(RunStatus.PARSE_ERROR, name, e, null);
     }
 
-    executeFrom(sender, actions, 0);
+    executeFrom(sender, actions, 0, notifySender, this.generation, true);
     return new RunResult(RunStatus.STARTED, scriptName(file), null, null);
   }
 
   private static @NotNull String scriptName(@NotNull Path file) {
     var fileName = file.getFileName().toString();
     var extension = ScriptFiles.EXTENSION;
-    if (fileName.toLowerCase(java.util.Locale.ROOT).endsWith(extension)) {
+    if (fileName.length() >= extension.length()
+        && fileName.regionMatches(
+            true, fileName.length() - extension.length(), extension, 0, extension.length())) {
       return fileName.substring(0, fileName.length() - extension.length());
     }
     return fileName;
@@ -149,9 +183,39 @@ public class ScriptManager {
   }
 
   private void executeFrom(
-      @NotNull CommandSender sender, @NotNull List<ScriptParser.Action> actions, int startIndex) {
+      @NotNull CommandSender sender,
+      @NotNull List<ScriptParser.Action> actions,
+      int startIndex,
+      boolean notifySender,
+      long expectedGeneration,
+      boolean allowThreadHop) {
+    var plugin = Main.getInstance();
+    if (!isActive(plugin, expectedGeneration)) {
+      return;
+    }
+    if (sender instanceof Player player) {
+      if (!player.isOnline()) {
+        return;
+      }
+      if (!isOnOwnerThread(player)) {
+        // Player sender 的命令必须回到其所属实体/区域线程执行, 避免在全局线程跨线程读写玩家状态
+        if (allowThreadHop) {
+          runOnOwner(
+              plugin,
+              player,
+              () ->
+                  executeFrom(
+                      sender, actions, startIndex, notifySender, expectedGeneration, false));
+        }
+        return;
+      }
+    }
+
     var index = startIndex;
     while (index < actions.size()) {
+      if (!isActive(plugin, expectedGeneration)) {
+        return;
+      }
       if (sender instanceof Player player && !player.isOnline()) {
         return;
       }
@@ -159,8 +223,10 @@ public class ScriptManager {
       if (action instanceof ScriptParser.Sleep sleep) {
         if (sleep.ticks() > 0) {
           var next = index;
-          Schedulers.globalLater(
-              Main.getInstance(), sleep.ticks(), () -> executeFrom(sender, actions, next));
+          scheduleDelayed(
+              sender,
+              sleep.ticks(),
+              () -> executeFrom(sender, actions, next, notifySender, expectedGeneration, true));
           return;
         }
         continue;
@@ -169,19 +235,86 @@ public class ScriptManager {
       var command = (ScriptParser.RunCommand) action;
       var policy = scriptConfig.getPolicy();
       if (!policy.isScriptLineAllowed(command.command())) {
-        sendCommandDisabled(
-            sender, command.lineNumber(), ScriptParser.describeCommand(command.command()));
+        if (notifySender) {
+          sendCommandDisabled(
+              sender, command.lineNumber(), ScriptParser.describeCommand(command.command()));
+        }
         return;
       }
       try {
         if (!Bukkit.getServer().dispatchCommand(sender, command.command())) {
-          sendDispatchError(sender, command, command.command());
+          if (notifySender) {
+            sendDispatchError(sender, command, command.command());
+          }
         }
       } catch (Exception e) {
         log.log(Level.WARNING, "Failed to execute script command: " + command.command(), e);
-        sendDispatchError(sender, command, String.valueOf(e.getMessage()));
+        if (notifySender) {
+          sendDispatchError(sender, command, String.valueOf(e.getMessage()));
+        }
       }
     }
+  }
+
+  private static boolean isOnOwnerThread(@NotNull Player player) {
+    return Platforms.current().isSpigot()
+        ? Bukkit.isPrimaryThread()
+        : Bukkit.isOwnedByCurrentRegion(player);
+  }
+
+  private boolean isActive(@NotNull Main plugin, long expectedGeneration) {
+    return !this.shutdown && this.generation == expectedGeneration && plugin.isEnabled();
+  }
+
+  private void scheduleDelayed(
+      @NotNull CommandSender sender, long delayTicks, @NotNull Runnable continuation) {
+    var plugin = Main.getInstance();
+    Object token = new Object();
+    synchronized (this.taskLock) {
+      if (this.shutdown) {
+        return;
+      }
+      TaskHandle handle =
+          sender instanceof Entity entity
+              ? Schedulers.entityLater(plugin, entity, delayTicks, wrap(token, continuation))
+              : Schedulers.globalLater(plugin, delayTicks, wrap(token, continuation));
+      if (handle == null) {
+        // 实体已被移除或调度失败, 直接终止该脚本后续步骤
+        return;
+      }
+      if (this.shutdown) {
+        handle.cancel();
+        return;
+      }
+      this.pendingTasks.put(token, handle);
+    }
+  }
+
+  private void runOnOwner(
+      @NotNull Main plugin, @NotNull Player player, @NotNull Runnable continuation) {
+    Object token = new Object();
+    synchronized (this.taskLock) {
+      if (this.shutdown) {
+        return;
+      }
+      var handle = Schedulers.runFor(plugin, player, wrap(token, continuation));
+      if (this.shutdown) {
+        handle.cancel();
+      } else {
+        this.pendingTasks.put(token, handle);
+      }
+    }
+  }
+
+  private @NotNull Runnable wrap(@NotNull Object token, @NotNull Runnable continuation) {
+    return () -> {
+      synchronized (this.taskLock) {
+        if (this.shutdown || this.pendingTasks.remove(token) == null) {
+          return;
+        }
+      }
+      continuation.run();
+    };
   }
 
   private void sendDispatchError(
