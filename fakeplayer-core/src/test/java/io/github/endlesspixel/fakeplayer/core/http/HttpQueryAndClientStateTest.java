@@ -140,7 +140,7 @@ class HttpQueryAndClientStateTest {
 
   @Test
   void logRedactionDoesNotLeakEncodedAmpersandTokenParts() {
-    Logger logger = Logger.getLogger("HttpQueryAndClientStateTest");
+    Logger logger = HttpSupport.log;
     var captured = new StringBuilder();
     Handler handler =
         new Handler() {

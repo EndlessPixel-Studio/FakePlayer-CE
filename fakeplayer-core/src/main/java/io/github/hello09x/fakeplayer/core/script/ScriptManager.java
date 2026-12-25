@@ -183,7 +183,10 @@ public class ScriptManager {
 
   private static @NotNull String senderKey(@NotNull CommandSender sender) {
     if (sender instanceof org.bukkit.entity.Entity entity) {
-      return entity.getUniqueId().toString();
+      var uuid = entity.getUniqueId();
+      if (uuid != null) {
+        return uuid.toString();
+      }
     }
     return sender.getClass().getName() + ":" + sender.getName();
   }
