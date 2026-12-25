@@ -1,8 +1,6 @@
 package io.github.hello09x.fakeplayer.core.util;
 
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -13,10 +11,8 @@ import org.jetbrains.annotations.Nullable;
 public final class WalkUtils {
 
   /** "目标周围无落脚点" 的短期缓存, 避免多个假人重复扫描同一片区域。 只缓存 null 结果 (与玩家位置偏好无关); 找到落点不入缓存, 因为最优落点依赖玩家高度。 */
-  private static final ConcurrentMap<BlockKey, Long> NO_STAND_CACHE = new ConcurrentHashMap<>();
-
-  private static final long NO_STAND_TTL_MS = 10_000L;
-  private static final int CACHE_MAX_ENTRIES = 2048;
+  private static final StandCache<BlockKey> NO_STAND_CACHE =
+      new StandCache<>(10_000L, 2048, System::currentTimeMillis);
 
   /** 目标周围 2 格内的候选偏移, 按近到远排序 */
   private static final int[][] OFFSETS = {
@@ -43,12 +39,8 @@ public final class WalkUtils {
     }
     var world = target.getWorld();
     var key = new BlockKey(world.getUID(), target.getX(), target.getY(), target.getZ());
-    var cachedAt = NO_STAND_CACHE.get(key);
-    if (cachedAt != null) {
-      if (System.currentTimeMillis() - cachedAt < NO_STAND_TTL_MS) {
-        return null;
-      }
-      NO_STAND_CACHE.remove(key, cachedAt);
+    if (NO_STAND_CACHE.contains(key)) {
+      return null;
     }
 
     // 先按严格约束找; 找不到再放宽约束取次优落点 (借鉴 Baritone 的退化路径思想)
@@ -57,10 +49,7 @@ public final class WalkUtils {
       best = searchStand(world, target, player, 26D, 4D);
     }
     if (best == null) {
-      if (NO_STAND_CACHE.size() >= CACHE_MAX_ENTRIES) {
-        NO_STAND_CACHE.clear();
-      }
-      NO_STAND_CACHE.put(key, System.currentTimeMillis());
+      NO_STAND_CACHE.put(key);
     }
     return best;
   }
