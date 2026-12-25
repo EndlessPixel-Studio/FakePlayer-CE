@@ -198,8 +198,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
   `/fp kick` 再也删不掉的半移除幽灵假人。现在只有在 kick 之后玩家仍在线时才做兜底移除；幽灵假人 kick 失败会被兜住，
   创建者记录缺失时派发退出命令也不再抛异常。
 
-## fp.build22
- - 2026-11-28
+## fp.build22 - 2026-11-28
 
 ### English
 
