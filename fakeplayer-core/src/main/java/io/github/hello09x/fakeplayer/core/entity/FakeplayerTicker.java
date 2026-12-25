@@ -37,7 +37,10 @@ public class FakeplayerTicker {
   private final long removeAt;
 
   /** 是否是第一次 tick */
-  private boolean firstTick;
+  private volatile boolean firstTick;
+
+  /** 调度器自身的触发计数: 不受实体运算预算节流影响 */
+  private long scheduledTicks;
 
   /** 实体调度任务句柄 (Folia) */
   private volatile TaskHandle task;
@@ -93,9 +96,9 @@ public class FakeplayerTicker {
       return;
     }
 
-    if (this.removeAt != NON_REMOVE_AT
-        && this.player.getTickCount() % 20 == 0
-        && System.currentTimeMillis() > removeAt) {
+    // NMS tickCount 受实体运算分片预算影响, 不能用它的 %20 判断寿命与周期维护
+    long tickNo = this.scheduledTicks++;
+    if (this.removeAt != NON_REMOVE_AT && System.currentTimeMillis() > removeAt) {
       this.manager.remove(player.getName(), "lifespan ends");
       this.cancel();
       return;
@@ -108,7 +111,7 @@ public class FakeplayerTicker {
     var bukkitPlayer = this.player.getPlayer();
 
     // 周期性处理磨损工具，作为耐久事件之外的兜底检查。
-    if (this.player.getTickCount() % 20 == 0) {
+    if (tickNo % 20 == 0) {
       if (replenishManager.isReplaceTools(bukkitPlayer)) {
         replenishManager.replaceWornTool(bukkitPlayer);
       }
@@ -165,21 +168,27 @@ public class FakeplayerTicker {
     handle.doTick();
 
     // clearFog 插件会在第一次传送的时候改变了玩家的位置, 因此必须进行一次传送
-    // Folia 下使用异步传送, 完成后再同步 NMS 坐标
+    // Folia 下使用异步传送, 完成后回到实体所属区域线程同步 NMS 坐标
+    var location = player.getLocation();
+    float yaw = location.getYaw();
+    float pitch = location.getPitch();
     player
-        .teleportAsync(
-            new Location(
-                player.getWorld(),
-                x,
-                y,
-                z,
-                player.getLocation().getYaw(),
-                player.getLocation().getPitch()))
-        .thenRun(
-            () -> {
-              handle.absMoveTo(
-                  x, y, z, player.getLocation().getYaw(), player.getLocation().getPitch());
-              this.firstTick = false;
+        .teleportAsync(new Location(location.getWorld(), x, y, z, yaw, pitch))
+        .whenComplete(
+            (success, error) -> {
+              // 传送被拒绝或异常时保留 firstTick, 下个 tick 重试修正坐标
+              if (error != null || !Boolean.TRUE.equals(success)) {
+                return;
+              }
+              Schedulers.entity(
+                  Main.getInstance(),
+                  player,
+                  () -> {
+                    if (this.firstTick) {
+                      handle.absMoveTo(x, y, z, yaw, pitch);
+                      this.firstTick = false;
+                    }
+                  });
             });
   }
 
