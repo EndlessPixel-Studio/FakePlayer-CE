@@ -21,6 +21,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **Fake players follow vanilla rules and range ([#246](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/246)).** Fall damage uses the vanilla check on 26.3+, `immediate_respawn` respawns dead fake players, range reads `entity_interaction_range`, and `/fp respawn` restarts the tick task.
 - **Added an MCDReforged companion plugin ([#245](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/245)).** `fakeplayer-mcdr/` provides `!!fp` commands with MCDR permissions and TAB completion for a single server; released separately as `fp-mcdr.buildN`.
 - **Added HTTP `GET /sysinfo`.** Returns the same CPU / memory / disk / TPS / fake-player diagnostics as `/fp sysinfo` directly as JSON without writing a file; `config.yml` reaches version 53.
+- **Added time and load-based auto-schedule ([#233](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/233)).** Scenes match time, weekdays, online players and TPS to size `AutoSchedule` fake players; `/fp schedule status|scene|run` inspects or overrides. `config.yml` reaches version 54.
 
 ### 中文
 - **修复 packet-only 快照竞态与皮肤冷却缓存残留。** packet-only 假人的生成/移除/清空与快照构建共用同一把锁，避免并发读取列表时丢失新条目；已过期的 `/fp skin` 冷却记录会在每次命令时清理，不再永久保留旧发送者。
@@ -31,6 +32,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **假人现在遵循原版游戏规则与交互距离（[#246](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/246)）。** 26.3+ 的假人会通过与原版玩家相同的检测累积摔落伤害；`kick-on-dead` 为 false 时 `immediate_respawn` 会自动重生死亡假人；攻击/索敌距离改为读取 `entity_interaction_range` 属性（旧版本回退为 3/5 格）；`/fp respawn` 会重新调度假人的 tick 任务，重生后重力、击退与动作恢复正常。
 - **新增 MCDReforged 单服配套插件（[#245](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/245)）。** `fakeplayer-mcdr/` 提供带 MCDR 权限与 TAB 补全的 `!!fp` 命令，仅管理本服；以 `fp-mcdr.buildN` 独立发布。
 - **新增 HTTP `GET /sysinfo` 接口。** 直接返回与 `/fp sysinfo` 同源的 CPU / 内存 / 磁盘 / TPS / 假人诊断数据，不生成文件；`config.yml` 版本升至 53。
+- **新增时段 / 负载自动调度（[#233](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/233)）。** 默认关闭，`auto-schedule` 按时间、星期、在线真人数与 TPS 匹配场景并增减 `AutoSchedule` 假人；`/fp schedule status|scene|run` 可查看或临时切换，`config.yml` 升至 54。
 
 ## fp.build26 - 2026-12-19
 

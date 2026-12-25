@@ -13,7 +13,7 @@
         scriptItems.push({ group, path, v, t, d, n: n || '' });
       }
 
-      add('基础', 'version', 53, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
+      add('基础', 'version', 54, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
       add('语言 / Language', 'i18n.locale', 'zh', 'string', '插件消息与命令帮助使用的语言。', '可选：en、zh、zh_cn、zh_tw、zh_hk、ja、pt_br。大小写不敏感，连字符也会被接受。');
       add('数量限制 / Limits', 'server-limit', 1000, 'int', '整台服务器同时存在的假人总数上限。');
       add('数量限制 / Limits', 'player-limit', 1, 'int', '每个玩家默认可召唤的假人数量上限。');
@@ -68,6 +68,13 @@
       add('性能保护 / TPS protection', 'tps-adaptive.interval', 60, 'int', 'TPS 检测间隔，单位秒。');
       add('性能保护 / TPS protection', 'tps-adaptive.threshold', 17.0, 'float', 'TPS 阈值；低于它每个周期降 1，恢复后每个周期升 1。');
       add('性能保护 / TPS protection', 'tps-adaptive.min-count', 1, 'int', '动态上限的最低值。');
+      add('自动调度 / Auto schedule', 'auto-schedule.enabled', false, 'bool', '是否启用时段 / 负载自动调度。', '只管理创建者为 AutoSchedule 的假人，不影响玩家手动召唤的假人；默认关闭。');
+      add('自动调度 / Auto schedule', 'auto-schedule.interval', 30, 'int', '调度周期，单位秒。');
+      add('自动调度 / Auto schedule', 'auto-schedule.batch-size', 2, 'int', '每周期最多增减的假人数量。', '0 表示不限制；小批量逐步增减可以避免瞬间生成或移除大量实体。');
+      add('自动调度 / Auto schedule', 'auto-schedule.default-profile', 'balanced', 'string', '自动场景未匹配到任何场景时使用的兜底档位。');
+      add('自动调度 / Auto schedule', 'auto-schedule.scene', 'auto', 'string', '默认场景设置：auto 按场景条件自动匹配，或填写一个场景名固定使用。', '可用 /fp schedule scene <auto|场景名> 临时切换，不写回配置文件；/fp reload 后恢复这里的值。');
+      add('自动调度 / Auto schedule', 'auto-schedule.profiles', {}, 'map', '档位定义表，每个档位包含 count、per-player、max。', '目标数量 = clamp(count + floor(在线真人数 * per-player), 0, max)；max 为 0 表示不封顶。');
+      add('自动调度 / Auto schedule', 'auto-schedule.scenes', {}, 'map', '场景定义表，按配置顺序取第一个满足全部条件的场景。', '支持 time、weekdays、min-online、max-online、min-tps、max-tps；未写的条件不参与匹配。');
       add('性能保护 / TPS protection', 'action-per-tick-limit', 200, 'int', '每 tick 可执行的假人动作总数上限。', '0 或负数表示不限制；大量 interval=1 动作可能占满主线程。');
       add('性能保护 / TPS protection', 'entity-tick-per-tick-limit', 0, 'int', '每 tick 最多执行完整实体运算的假人数上限。', '假人数超过上限时按创建顺序分片轮转，移动与寻路会按比例变慢；0 或负数表示不限制。');
       add('GOTO 寻路 / GOTO navigation', 'goto.unstuck.teleport', true, 'bool', '假人卡住时是否允许传送到目标附近的可站立位置。', '同时受 fakeplayer.command.goto.teleport 权限控制。');
@@ -223,6 +230,7 @@
         '移除与死亡 / Removal': '控制假人死亡或被移除后的物品、消息和重生行为。',
         '兼容性 / Compatibility': '处理被其他插件踢出、版本不匹配和假人 UUID 共享等边界情况。排障时优先检查这一组。',
         '性能保护 / TPS protection': '在低 TPS 时自动收紧假人数量，并限制每 tick 可执行的动作数量，防止 interval=1 的动作占满主线程。',
+        '自动调度 / Auto schedule': '按时间段、星期、在线真人数量和 TPS 自动匹配场景与档位，逐步增减由插件创建的假人；最终目标还受 server-limit 剩余名额和 tps-adaptive 降额限制。',
         'GOTO 寻路 / GOTO navigation': '控制 GOTO 卡住或无路可走时的兜底行为。配置项是总开关，具体还要看执行者的细分权限。',
         '命令钩子 / Command hooks': '在假人生命周期各阶段以控制台身份执行命令。支持 %p、%u、%c 变量；安装 PlaceholderAPI 后还可用 PAPI 占位符，上下文是假人自己。完整的 fakeplayer_ 占位符见占位符文档。',
         '默认特性 / Default features': '新假人的初始开关。玩家可以用 /fp config set 修改自己的假人；这里只决定默认值。',
@@ -254,6 +262,15 @@
         'database': '数据库父节点。type 决定使用 SQLite 还是 MySQL；MySQL 子项只在 type 为 mysql 时生效。',
         'database.mysql': 'MySQL 连接参数。修改后需要重启插件；从 SQLite 切换过来还要执行 /fp migrate-db。',
         'tps-adaptive': '动态假人上限的一组参数，低 TPS 时自动降低每位玩家的额度。',
+        'auto-schedule': '时段 / 负载自动调度的总开关与规则。只管理创建者为 AutoSchedule 的假人；profiles 缺失时使用内置 lowcost/balanced/pro，显式留空则不生成假人。',
+        'auto-schedule.profiles': '档位表：每个档位有 count（基础数量）、per-player（每名在线真人额外增加的数量，向下取整）和 max（上限，0 为不限）。',
+        'auto-schedule.profiles.lowcost': '低负载档位示例：固定 2 个左右，最多 10 个。',
+        'auto-schedule.profiles.balanced': '均衡档位示例：基础 5 个，每名在线真人再加 1 个，最多 30 个。',
+        'auto-schedule.profiles.pro': '高活跃档位示例：基础 10 个，每名在线真人再加 2 个，最多 60 个。',
+        'auto-schedule.scenes': '场景表按顺序匹配，取第一个满足全部条件的场景。条件包括 time（HH:mm-HH:mm，可跨午夜，结束时间不包含）、weekdays（MONDAY..SUNDAY 或 MON..SUN）、min-online、max-online（0 表示仅无人时匹配）、min-tps、max-tps；未写的条件不参与匹配。',
+        'auto-schedule.scenes.peak': '晚高峰场景示例：18:00-23:00 且至少 1 名真人、TPS 不低于 18 时使用 pro 档位。',
+        'auto-schedule.scenes.quiet': '凌晨低谷场景示例：00:00-08:00 使用 lowcost 档位。',
+        'auto-schedule.scenes.promo': '活动场景示例：在线真人不少于 20 时使用 balanced 档位。',
         'economy': '经济计费总开关与豁免规则。所有单价都在 economy.cost 下；未安装 Vault 时这些值不会生效。',
         'economy.cost': '各行为的计费单价。0 表示不收费；生成失败会退款，AI 聊天按响应后的实际用量结算。',
         'economy.cost.aichat': 'AI 聊天计价方式。flat 大于 0 时按固定单价，否则按每千 prompt / completion tokens 分别计费。',
@@ -321,6 +338,13 @@
         'tps-adaptive.interval': { tip: '检测太频繁会让上限频繁波动；60 秒是比较平稳的值。' },
         'tps-adaptive.threshold': { tip: '17.0 意味着 TPS 低于 17 开始降额，高于 17 再逐步恢复。' },
         'tps-adaptive.min-count': { tip: '即使 TPS 很低也至少保留的假人数。设为 0 可在极端情况下清空。' },
+        'auto-schedule.enabled': { d: '开启后按 auto-schedule 的时段 / 负载规则自动增减假人，默认关闭。', tip: '调度创建的假人使用 AutoSchedule 创建者，不占用真实玩家名额，也不会移除手动召唤的假人。', related: '/fp schedule status · /fp schedule run' },
+        'auto-schedule.interval': { tip: '每个周期计算一次目标并最多增减 batch-size 个假人；修改后执行 /fp reload。' },
+        'auto-schedule.batch-size': { tip: '设为 2 时，目标差 10 个需要 5 个周期逐步补齐；0 表示一次到位。' },
+        'auto-schedule.default-profile': { tip: 'auto 场景没有任何匹配项时使用此档位；档位名必须存在于 profiles 中。' },
+        'auto-schedule.scene': { tip: '填 auto 会自动匹配场景，填场景名（如 peak）则固定使用该场景；/fp schedule scene 可临时覆盖，/fp reload 后恢复配置值。' },
+        'auto-schedule.profiles': { d: '每个档位：count 基础数量、per-player 每名在线真人额外增加的数量（向下取整）、max 上限（0 为不限）。', tip: '目标 = clamp(count + floor(在线真人数 * per-player), 0, max)，并进一步受 server-limit 剩余名额与 tps-adaptive 降额限制。' },
+        'auto-schedule.scenes': { d: '按书写顺序匹配，第一个满足所有条件的场景生效；time 支持跨午夜且结束时间不包含，weekdays 支持 MONDAY..SUNDAY 或 MON..SUN，max-online: 0 表示仅无人时匹配。', tip: '都没有匹配时回退到 default-profile；手动 /fp schedule scene <名称> 会忽略条件和时间直接使用指定场景。' },
         'action-per-tick-limit': { d: '每 tick 可执行的假人动作总数。攻击、挖掘、跳跃、目视、掉落、移动都计入，stop 动作豁免。', tip: '默认 200 足够大多数服务器；大量 interval=1 动作会占满主线程。0 或负数表示不限制。' },
         'entity-tick-per-tick-limit': { d: '每 tick 最多几个假人执行完整实体运算（ServerPlayer#doTick：移动、物理、状态更新）。假人总数超限时按创建顺序分片，每个假人每隔 ceil(总数/上限) tick 执行一次，动作计时不受影响。', tip: '默认 0 不限制。高假人数服务器可设为如 100~200 以平滑单 tick 压力，代价是假人的移动与寻路速度按比例变慢；分片轮转会有 ±1 的浮动。' },
         'pre-spawn-commands': { tip: '以控制台身份执行，常用于临时白名单或权限预检查。变量：%p 假人名、%u UUID、%c 创建者。' },

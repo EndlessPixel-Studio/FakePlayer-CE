@@ -11,11 +11,13 @@ import static net.kyori.adventure.text.Component.translatable;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import dev.jorel.commandapi.CommandPermission;
+import dev.jorel.commandapi.arguments.ArgumentSuggestions;
 import dev.jorel.commandapi.arguments.EntitySelectorArgument;
 import dev.jorel.commandapi.arguments.GreedyStringArgument;
 import dev.jorel.commandapi.arguments.MultiLiteralArgument;
 import dev.jorel.commandapi.arguments.StringArgument;
 import io.github.endlesspixel.fakeplayer.core.command.impl.SpawnJsonCommand;
+import io.github.endlesspixel.fakeplayer.core.manager.AutoScheduleManager;
 import io.github.hello09x.devtools.core.translation.TranslatorUtils;
 import io.github.hello09x.fakeplayer.api.spi.ActionSetting;
 import io.github.hello09x.fakeplayer.api.spi.ActionType;
@@ -88,6 +90,8 @@ public class CommandRegistry {
   @Inject private ChangepasswordCommand changepasswordCommand;
 
   @Inject private ScriptCommand scriptCommand;
+
+  @Inject private ScheduleCommand scheduleCommand;
 
   @Inject private FakeplayerConfig config;
   @Inject private AllTargetExpansion allTargetExpansion;
@@ -729,6 +733,28 @@ public class CommandRegistry {
                         command("list")
                             .withShortDescription("fakeplayer.command.script.list.description")
                             .executes(scriptCommand::list)),
+                command("schedule")
+                    .withShortDescription("fakeplayer.command.schedule.description")
+                    .withPermission(Permission.schedule)
+                    .withSubcommands(
+                        command("status")
+                            .withShortDescription("fakeplayer.command.schedule.status.description")
+                            .executes(scheduleCommand::status),
+                        command("scene")
+                            .withShortDescription("fakeplayer.command.schedule.scene.description")
+                            .withArguments(
+                                new StringArgument("scene")
+                                    .replaceSuggestions(
+                                        ArgumentSuggestions.strings(
+                                            info ->
+                                                Main.getInjector()
+                                                    .getInstance(AutoScheduleManager.class)
+                                                    .availableScenes()
+                                                    .toArray(String[]::new))))
+                            .executes(scheduleCommand::scene),
+                        command("run")
+                            .withShortDescription("fakeplayer.command.schedule.run.description")
+                            .executes(scheduleCommand::run)),
                 command("sysinfo")
                     .withShortDescription("fakeplayer.command.sysinfo.description")
                     .withPermission(CommandPermission.OP)
