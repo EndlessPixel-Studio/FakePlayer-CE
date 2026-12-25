@@ -200,25 +200,54 @@
   const siteLink = (href, label) => '<a href="' + SUB + href + '">' + label + '</a>';
   const docLink = (href, label) =>
     '<a href="' + DOC + href + '" target="_blank" rel="noopener noreferrer">' + label + '</a>';
+  const extLink = (href, label) =>
+    '<a href="' + href + '" target="_blank" rel="noopener noreferrer">' + label + '</a>';
+  const column = (title, links) =>
+    '<div class="footer-col"><h4>' + title + '</h4>' + links.join('') + '</div>';
+
+  const footerColumns = [
+    column('入门', [
+      siteLink('index.html', '首页'),
+      siteLink('install.html', '部署指南'),
+      siteLink('fqa.html', '常见问题'),
+    ]),
+    column('使用', [
+      siteLink('commands.html', '命令文档'),
+      siteLink('config.html', 'config.yml'),
+      siteLink('script.html', '假人脚本'),
+      siteLink('placeholder.html', 'PlaceholderAPI'),
+      siteLink('compat.html', '兼容插件'),
+    ]),
+    column('开发', [
+      siteLink('api.html', 'HTTP API'),
+      siteLink('java-api.html', 'Java API'),
+      docLink('docs/BUILD.md', '构建文档'),
+      docLink('CHANGELOG.md', '更新日志'),
+    ]),
+    column('社区', [
+      docLink('README.md', 'README'),
+      extLink('https://github.com/EndlessPixel-Studio/FakePlayer-CE', 'GitHub'),
+      extLink('https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues', 'Issues'),
+      extLink('https://hangar.papermc.io/EndlessPixel/FakePlayer-CE', 'Hangar'),
+    ]),
+  ].join('');
 
   footer.innerHTML =
-    '<span>FakePlayer CE · Community Edition</span>' +
-    siteLink('index.html', '首页') +
-    siteLink('install.html', '部署指南') +
-    siteLink('commands.html', '命令文档') +
-    siteLink('script.html', '假人脚本') +
-    siteLink('placeholder.html', 'PlaceholderAPI') +
-    siteLink('java-api.html', 'Java API') +
-    siteLink('api.html', 'HTTP API') +
-    siteLink('compat.html', '兼容插件') +
-    siteLink('fqa.html', 'FAQ') +
-    siteLink('config.html', 'config.yml') +
-    docLink('README.md', 'README') +
-    docLink('CHANGELOG.md', 'Changelog') +
-    docLink('docs/BUILD.md', '构建文档') +
-    '<a href="https://github.com/EndlessPixel-Studio/FakePlayer-CE" target="_blank" rel="noopener noreferrer">GitHub</a>' +
-    '<a href="https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues" target="_blank" rel="noopener noreferrer">Issues</a>' +
-    '<span>© EndlessPixel Studio · FakePlayer CE</span>';
+    '<div class="footer-inner">' +
+    '<div class="footer-brand">' +
+    '<a class="brand" href="' + SUB + 'index.html">' +
+    '<img src="' + SUB + 'assets/logo.png" alt="FakePlayer CE">' +
+    '<span>FakePlayer CE</span>' +
+    '</a>' +
+    '<p>社区维护的 Minecraft 服务端假人插件，单 Jar 覆盖 1.20.1 ~ 26.4.1。</p>' +
+    '<span class="footer-license">Apache-2.0 · Community Edition</span>' +
+    '</div>' +
+    '<div class="footer-cols">' + footerColumns + '</div>' +
+    '</div>' +
+    '<div class="footer-bottom">' +
+    '<span>© EndlessPixel Studio · FakePlayer CE</span>' +
+    '<a href="#" class="footer-top">返回顶部 ↑</a>' +
+    '</div>';
 
   if (!document.getElementById('fp-highlight-script')) {
     var script = document.createElement('script');
