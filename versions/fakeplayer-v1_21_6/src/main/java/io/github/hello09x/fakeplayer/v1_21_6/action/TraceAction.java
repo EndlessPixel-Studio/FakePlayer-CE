@@ -1,6 +1,7 @@
 package io.github.hello09x.fakeplayer.v1_21_6.action;
 
 import io.github.hello09x.fakeplayer.api.spi.Action;
+import io.github.hello09x.fakeplayer.core.util.Attributes;
 import io.github.hello09x.fakeplayer.v1_21_6.action.util.Tracer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.HitResult;
@@ -16,7 +17,7 @@ public abstract class TraceAction implements Action {
   }
 
   protected @Nullable HitResult getTarget() {
-    double reach = player.gameMode.isCreative() ? 5 : 4.5f;
+    double reach = Attributes.entityInteractionRange(player.getBukkitEntity());
     return Tracer.rayTrace(player, 1, reach, false);
   }
 }

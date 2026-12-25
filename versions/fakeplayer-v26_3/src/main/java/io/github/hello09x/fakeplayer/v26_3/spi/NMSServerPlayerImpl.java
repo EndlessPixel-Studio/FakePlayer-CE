@@ -91,7 +91,16 @@ public class NMSServerPlayerImpl implements NMSServerPlayer {
     if (handle.connection instanceof NMSServerGamePacketListener listener) {
       listener.applyPendingMotion();
     }
+    var x = handle.getX();
+    var y = handle.getY();
+    var z = handle.getZ();
     handle.doTick();
+    // 26.3 起玩家移动由客户端权威，原版只在 ServerGamePacketListenerImpl#handlePlayerPositionChange
+    // 中调用 doCheckFallDamage 累积摔落距离；假人没有移动包，需要在 tick 后手动补上这一步
+    if (handle.isAlive() && handle.isClientAuthoritative()) {
+      handle.doCheckFallDamage(
+          handle.getX() - x, handle.getY() - y, handle.getZ() - z, handle.onGround());
+    }
   }
 
   @Override

@@ -296,12 +296,7 @@ final class HttpPlayerHandler extends HttpSupport {
         sendJson(ex, 400, "failure", "The dummy is not dead.");
         return;
       }
-      callOnEntity(
-          fake,
-          () -> {
-            bridge.fromPlayer(fake).respawn();
-            return null;
-          });
+      callOnEntity(fake, () -> manager.respawn(fake));
       sendJson(ex, 200, "success", null);
     } catch (Exception e) {
       sendJson(ex, 500, "failure", rootMsg(e));

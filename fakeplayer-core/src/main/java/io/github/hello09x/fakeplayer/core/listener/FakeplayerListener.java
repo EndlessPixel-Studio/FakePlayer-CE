@@ -23,6 +23,7 @@ import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import java.util.Optional;
 import java.util.logging.Logger;
 import org.bukkit.Bukkit;
+import org.bukkit.GameRule;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Player;
@@ -132,6 +133,19 @@ public class FakeplayerListener implements Listener {
       return;
     }
     if (!config.isKickOnDead()) {
+      // 原版 doImmediateRespawn 由客户端自动发送重生包；假人没有客户端，需要服务端代为重生
+      if (Boolean.TRUE.equals(player.getWorld().getGameRuleValue(GameRule.DO_IMMEDIATE_RESPAWN))) {
+        Schedulers.entityLater(
+            Main.getInstance(),
+            player,
+            1,
+            () -> {
+              if (player.isDead() && player.isOnline()) {
+                manager.respawn(player);
+              }
+            });
+        return;
+      }
       var creator = manager.getCreator(player);
       if (creator != null) {
         creator.sendMessage(

@@ -66,6 +66,16 @@ public class FakeplayerTicker {
   }
 
   /**
+   * 重新调度 tick 任务。
+   *
+   * <p>26.x 的 respawn 会先把玩家实体从世界移除再原地加回，实体调度器会因此取消旧任务， 导致重生后的假人不再执行 {@code doTick()}（没有重力、不响应动作）。
+   */
+  public void restart() {
+    this.cancel();
+    this.run();
+  }
+
+  /**
    * 剩余存活时间, 用于重命名等需要重建假人的场景。
    *
    * @return 剩余毫秒数; {@link #NON_REMOVE_AT} 表示不会定时移除

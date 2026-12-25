@@ -2,6 +2,7 @@ package io.github.hello09x.fakeplayer.core.entity.action.impl;
 
 import io.github.hello09x.fakeplayer.api.spi.Action;
 import io.github.hello09x.fakeplayer.api.spi.NMSServerPlayer;
+import io.github.hello09x.fakeplayer.core.util.Attributes;
 import io.github.hello09x.fakeplayer.core.util.LookUtils;
 import java.util.Collection;
 import org.bukkit.Location;
@@ -23,8 +24,9 @@ public class LookAtEntityAction implements Action {
   @Override
   public boolean tick() {
     var bukkitPlayer = player.getPlayer();
+    var range = Attributes.entityInteractionRange(bukkitPlayer);
     var entities =
-        bukkitPlayer.getLocation().getNearbyEntitiesByType(Damageable.class, 4.5, 4.5, 4.5);
+        bukkitPlayer.getLocation().getNearbyEntitiesByType(Damageable.class, range, range, range);
     if (entities.isEmpty()) {
       return false;
     }

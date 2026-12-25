@@ -8,6 +8,7 @@ import io.github.hello09x.fakeplayer.core.platform.Platforms;
 import io.github.hello09x.fakeplayer.core.util.FakeplayerChatBroadcaster;
 import io.github.hello09x.fakeplayer.v26_4.network.FakePlayerAdvancements;
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.util.stream.Stream;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -34,6 +35,18 @@ import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 
 public class NMSServerPlayerImpl implements NMSServerPlayer {
+
+  private static final Method IS_CLIENT_AUTHORITATIVE = findMethod("isClientAuthoritative");
+  private static final Method DO_CHECK_FALL_DAMAGE =
+      findMethod("doCheckFallDamage", double.class, double.class, double.class, boolean.class);
+
+  private static Method findMethod(String name, Class<?>... parameterTypes) {
+    try {
+      return ServerPlayer.class.getMethod(name, parameterTypes);
+    } catch (ReflectiveOperationException e) {
+      return null;
+    }
+  }
 
   private static final Field ServerPlayer$advancements =
       Reflections.getFirstFieldByType(ServerPlayer.class, PlayerAdvancements.class, false);
@@ -91,7 +104,22 @@ public class NMSServerPlayerImpl implements NMSServerPlayer {
     if (handle.connection instanceof NMSServerGamePacketListener listener) {
       listener.applyPendingMotion();
     }
+    var x = handle.getX();
+    var y = handle.getY();
+    var z = handle.getZ();
     handle.doTick();
+    // 26.3 起玩家移动由客户端权威，原版只在 ServerGamePacketListenerImpl#handlePlayerPositionChange
+    // 中调用 doCheckFallDamage 累积摔落距离；假人没有移动包，需要在 tick 后手动补上这一步
+    if (IS_CLIENT_AUTHORITATIVE != null && DO_CHECK_FALL_DAMAGE != null && handle.isAlive()) {
+      try {
+        if (Boolean.TRUE.equals(IS_CLIENT_AUTHORITATIVE.invoke(handle))) {
+          DO_CHECK_FALL_DAMAGE.invoke(
+              handle, handle.getX() - x, handle.getY() - y, handle.getZ() - z, handle.onGround());
+        }
+      } catch (ReflectiveOperationException ignored) {
+        // 版本差异时保持原行为
+      }
+    }
   }
 
   @Override
