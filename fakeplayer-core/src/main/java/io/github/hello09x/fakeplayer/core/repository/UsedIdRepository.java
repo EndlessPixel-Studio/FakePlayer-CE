@@ -6,14 +6,15 @@ import com.google.inject.Singleton;
 import io.github.hello09x.devtools.core.utils.Exceptions;
 import io.github.hello09x.fakeplayer.core.Main;
 import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
 import java.io.IOException;
-import java.util.HashSet;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Logger;
-import org.apache.commons.io.IOUtils;
 import org.jetbrains.annotations.NotNull;
 
 @Deprecated
@@ -22,7 +23,8 @@ public class UsedIdRepository {
 
   private static final Logger log = Main.getInstance().getLogger();
 
-  private final Set<UUID> UUIDS = new HashSet<>();
+  /** 被 nameResolver 线程、区域线程与关闭时的主线程并发读写, 必须用并发集合 */
+  private final Set<UUID> UUIDS = ConcurrentHashMap.newKeySet();
 
   @Inject
   public UsedIdRepository() {
@@ -52,13 +54,13 @@ public class UsedIdRepository {
       return;
     }
 
-    try (var in = new FileReader(file)) {
-      for (var line : IOUtils.readLines(in)) {
+    try {
+      for (var line : Files.readAllLines(file.toPath(), StandardCharsets.UTF_8)) {
         try {
           if (line.isBlank()) {
             continue;
           }
-          this.UUIDS.add(UUID.fromString(line));
+          this.UUIDS.add(UUID.fromString(line.trim()));
         } catch (Throwable ignored) {
           log.warning("used-uuids.txt contains illegal UUID: " + line);
         }
@@ -76,8 +78,18 @@ public class UsedIdRepository {
     }
     var file = new File(folder, "used-uuids.txt");
 
-    try (var out = new FileWriter(file)) {
-      IOUtils.writeLines(UUIDS, null, out);
+    // 先取一致快照再写盘, 避免写文件期间后台线程仍在增删集合
+    var lines = new ArrayList<String>(UUIDS.size());
+    for (var uuid : UUIDS) {
+      lines.add(uuid.toString());
+    }
+    try {
+      Files.write(
+          file.toPath(),
+          lines,
+          StandardCharsets.UTF_8,
+          StandardOpenOption.CREATE,
+          StandardOpenOption.TRUNCATE_EXISTING);
     } catch (IOException e) {
       log.warning("Failed to save used-uuids.txt\n" + Throwables.getStackTraceAsString(e));
     }
