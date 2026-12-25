@@ -84,7 +84,8 @@ public final class AStarPathfinder {
       if (current.equals(goal)) {
         return new Result(reconstruct(cameFrom, currentKey, current), true, count);
       }
-      if ((count & 63) == 0 && System.nanoTime() > deadline) {
+      // 每个节点检查一次: 单次 neighbors() 会做数十次方块查询, 攒够 64 个节点再检查会严重超时
+      if (System.nanoTime() > deadline) {
         break;
       }
 

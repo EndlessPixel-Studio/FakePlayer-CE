@@ -113,6 +113,15 @@ class AStarPathfinderTest {
   }
 
   @Test
+  void expiredTimeBudgetStopsBeforeExpandingManyNodes() {
+    var source = new FlatSource();
+    // 预算已耗尽时, 旧实现每 64 个节点才检查一次 deadline, 会多跑 64 个节点 (上千次方块查询)
+    var result = AStarPathfinder.find(source, new Node(0, 0, 0), new Node(50, 0, 0), 20000, -1);
+    assertFalse(result.complete());
+    assertTrue(result.visited() <= 2, "expired budget visited " + result.visited() + " nodes");
+  }
+
+  @Test
   void waterAddsCostButStillPassable() {
     var source = new FlatSource();
     source.water(2, 0);
