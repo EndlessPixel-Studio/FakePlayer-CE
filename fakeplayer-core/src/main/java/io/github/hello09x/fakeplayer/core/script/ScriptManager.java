@@ -22,6 +22,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /** Loads and runs {@code .fpfunction} files from the plugin's script directory. */
 @Singleton
@@ -47,11 +48,36 @@ public class ScriptManager {
     return ScriptFiles.list(scriptsFolder);
   }
 
-  public void run(@NotNull CommandSender sender, @NotNull String name) {
+  public enum RunStatus {
+    STARTED,
+    NOT_FOUND,
+    IO_ERROR,
+    PARSE_ERROR
+  }
+
+  public record RunResult(
+      @NotNull RunStatus status,
+      @NotNull String name,
+      @Nullable ScriptParser.ScriptParseException parseError,
+      @Nullable String message) {}
+
+  public @NotNull RunResult run(@NotNull CommandSender sender, @NotNull String name) {
+    return run(sender, name, true);
+  }
+
+  /**
+   * 运行脚本，并返回结构化结果，供 HTTP 接口等非聊天调用方使用。
+   *
+   * @param notifySender 失败时是否向 sender 发送聊天错误提示
+   */
+  public @NotNull RunResult run(
+      @NotNull CommandSender sender, @NotNull String name, boolean notifySender) {
     var file = ScriptFiles.resolve(scriptsFolder, name);
     if (file == null) {
-      sendNotFound(sender, name);
-      return;
+      if (notifySender) {
+        sendNotFound(sender, name);
+      }
+      return new RunResult(RunStatus.NOT_FOUND, name, null, null);
     }
 
     List<ScriptParser.Action> actions;
@@ -59,23 +85,39 @@ public class ScriptManager {
       var policy = scriptConfig.getPolicy();
       actions = ScriptParser.parse(Files.readAllLines(file, StandardCharsets.UTF_8), policy);
     } catch (NoSuchFileException e) {
-      sendNotFound(sender, name);
-      return;
+      if (notifySender) {
+        sendNotFound(sender, name);
+      }
+      return new RunResult(RunStatus.NOT_FOUND, name, null, null);
     } catch (IOException e) {
-      LangUtils.send(
-          sender,
-          translatable(
-              "fakeplayer.command.script.error.io",
-              RED,
-              text(file.getFileName().toString()),
-              text(String.valueOf(e.getMessage()))));
-      return;
+      if (notifySender) {
+        LangUtils.send(
+            sender,
+            translatable(
+                "fakeplayer.command.script.error.io",
+                RED,
+                text(file.getFileName().toString()),
+                text(String.valueOf(e.getMessage()))));
+      }
+      return new RunResult(RunStatus.IO_ERROR, name, null, e.getMessage());
     } catch (ScriptParser.ScriptParseException e) {
-      sendParseError(sender, e);
-      return;
+      if (notifySender) {
+        sendParseError(sender, e);
+      }
+      return new RunResult(RunStatus.PARSE_ERROR, name, e, null);
     }
 
     executeFrom(sender, actions, 0);
+    return new RunResult(RunStatus.STARTED, scriptName(file), null, null);
+  }
+
+  private static @NotNull String scriptName(@NotNull Path file) {
+    var fileName = file.getFileName().toString();
+    var extension = ScriptFiles.EXTENSION;
+    if (fileName.toLowerCase(java.util.Locale.ROOT).endsWith(extension)) {
+      return fileName.substring(0, fileName.length() - extension.length());
+    }
+    return fileName;
   }
 
   private void sendNotFound(@NotNull CommandSender sender, @NotNull String name) {

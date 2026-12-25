@@ -12,6 +12,8 @@ import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerPingSetter;
 import io.github.hello09x.fakeplayer.core.manager.action.ActionManager;
 import io.github.hello09x.fakeplayer.core.platform.Platforms;
+import io.github.hello09x.fakeplayer.core.script.ScriptManager;
+import io.github.hello09x.fakeplayer.core.script.ScriptParser;
 import io.github.hello09x.fakeplayer.core.util.GotoEscapeUtils;
 import io.github.hello09x.fakeplayer.core.util.LookUtils;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
@@ -36,6 +38,8 @@ final class HttpActionHandler extends HttpSupport {
 
   private static final double MAX_GOTO_DISTANCE = 1024;
 
+  private final ScriptManager scriptManager;
+
   HttpActionHandler(
       FakeplayerManager manager,
       FakeplayerConfig config,
@@ -45,7 +49,8 @@ final class HttpActionHandler extends HttpSupport {
       FakeplayerPingSetter pingSetter,
       PluginTranslator translator,
       AiChatManager aiChatManager,
-      AiChatConfig aiChatConfig) {
+      AiChatConfig aiChatConfig,
+      ScriptManager scriptManager) {
     super(
         manager,
         config,
@@ -56,6 +61,7 @@ final class HttpActionHandler extends HttpSupport {
         translator,
         aiChatManager,
         aiChatConfig);
+    this.scriptManager = scriptManager;
   }
 
   public void handleSay(Exchange ex) throws IOException {
@@ -698,5 +704,67 @@ final class HttpActionHandler extends HttpSupport {
     } catch (Exception e) {
       sendJson(ex, 500, "failure", rootMsg(e));
     }
+  }
+
+  public void handleScriptList(Exchange ex) throws IOException {
+    if (!preflight(ex, config.isHttpAdminScript())) {
+      return;
+    }
+    try {
+      var scripts = scriptManager.listScripts();
+      var payload = new LinkedHashMap<String, Object>();
+      payload.put("status", "success");
+      payload.put("count", scripts.size());
+      payload.put("scripts", scripts);
+      sendJson(ex, 200, payload);
+    } catch (Exception e) {
+      sendJson(ex, 500, "failure", rootMsg(e));
+    }
+  }
+
+  public void handleScriptRun(Exchange ex) throws IOException {
+    if (!preflight(ex, config.isHttpAdminScript())) {
+      return;
+    }
+    var name = query(ex, "name");
+    if (name == null || name.isBlank()) {
+      sendJson(ex, 400, "failure", "Name is required");
+      return;
+    }
+    try {
+      var result = callSync(() -> scriptManager.run(Bukkit.getConsoleSender(), name, false));
+      switch (result.status()) {
+        case NOT_FOUND -> sendJson(ex, 404, "failure", "Script does not exist: " + name.trim());
+        case IO_ERROR ->
+            sendJson(
+                ex,
+                500,
+                "failure",
+                "Failed to read script: "
+                    + (result.message() == null ? "unknown error" : result.message()));
+        case PARSE_ERROR -> sendJson(ex, 400, "failure", parseErrorMessage(result.parseError()));
+        case STARTED -> {
+          var payload = new LinkedHashMap<String, Object>();
+          payload.put("status", "success");
+          payload.put("name", result.name());
+          payload.put("started", true);
+          sendJson(ex, 200, payload);
+        }
+      }
+    } catch (Exception e) {
+      sendJson(ex, 500, "failure", rootMsg(e));
+    }
+  }
+
+  private static String parseErrorMessage(ScriptParser.ScriptParseException e) {
+    if (e == null) {
+      return "Invalid script";
+    }
+    return switch (e.type()) {
+      case INVALID_SLEEP -> "Invalid sleep at line " + e.lineNumber() + ": " + e.argument();
+      case COMMAND_DISABLED -> "Command disabled at line " + e.lineNumber() + ": " + e.argument();
+      case NOT_MCFUNCTION ->
+          "Not an mcfunction file at line " + e.lineNumber() + ": " + e.argument();
+    };
   }
 }

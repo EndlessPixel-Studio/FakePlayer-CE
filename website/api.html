@@ -11,11 +11,11 @@
   <meta property="og:site_name" content="FakePlayer CE">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:title" content="HTTP API · FakePlayer CE">
-  <meta property="og:description" content="FakePlayer CE HTTP 管理接口文档索引：25 个端点、鉴权约定与安全建议。">
+  <meta property="og:description" content="FakePlayer CE HTTP 管理接口文档索引：27 个端点、鉴权约定与安全建议。">
   <meta property="og:url" content="https://fpce.endlesspixel.cn/website/api.html">
   <meta property="og:image" content="https://fpce.endlesspixel.cn/website/assets/logo.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="description" content="FakePlayer CE HTTP 管理接口文档索引：25 个端点、鉴权约定与安全建议。">
+  <meta name="description" content="FakePlayer CE HTTP 管理接口文档索引：27 个端点、鉴权约定与安全建议。">
   <link rel="stylesheet" href="assets/css/common.css">
   <link rel="stylesheet" href="assets/css/api.css">
 </head>
@@ -34,10 +34,10 @@
         <h1>FakePlayer CE HTTP 接口</h1>
         <p class="api-lead">
           可选的 HTTP 管理接口（默认关闭），用于 Web 面板与自动化脚本。全部端点共享同一套鉴权、限流与错误约定，
-          参数一律通过 query string 传递，GET 与 POST 行为一致。共 25 个端点，点击进入各自详情页。
+          参数一律通过 query string 传递，GET 与 POST 行为一致。共 27 个端点，点击进入各自详情页。
         </p>
         <div class="hero-stats">
-          <div><b>25</b><span>端点</span></div>
+          <div><b>27</b><span>端点</span></div>
           <div><b>6</b><span>分组</span></div>
           <div><b>Bearer</b><span>鉴权</span></div>
           <div><b>120/min</b><span>限流</span></div>
@@ -88,7 +88,9 @@
         </div>
 
         <div class="index-group">
-          <h3>管理 <span class="count">5</span></h3>
+          <h3>管理 <span class="count">7</span></h3>
+          <a class="endpoint-link" href="api/script-list.html"><span class="method-badge">GET</span><code>/script/list</code><span class="ep-label">脚本列表</span></a>
+          <a class="endpoint-link" href="api/script-run.html"><span class="method-badge">GET</span><code>/script/run</code><span class="ep-label">执行脚本</span></a>
           <a class="endpoint-link" href="api/cmd.html"><span class="method-badge">GET</span><code>/cmd</code><span class="ep-label">执行命令</span></a>
           <a class="endpoint-link" href="api/reload.html"><span class="method-badge">GET</span><code>/reload</code><span class="ep-label">重载配置</span></a>
           <a class="endpoint-link" href="api/kickall.html"><span class="method-badge">GET</span><code>/kickall</code><span class="ep-label">移除全部假人</span></a>

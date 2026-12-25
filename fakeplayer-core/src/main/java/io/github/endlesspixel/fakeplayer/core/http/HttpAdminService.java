@@ -12,6 +12,7 @@ import io.github.hello09x.fakeplayer.core.manager.FakeplayerList;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerPingSetter;
 import io.github.hello09x.fakeplayer.core.manager.action.ActionManager;
+import io.github.hello09x.fakeplayer.core.script.ScriptManager;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
@@ -55,6 +56,8 @@ public class HttpAdminService extends HttpSupport {
   private static final String R_SNEAK = "/sneak";
   private static final String R_SPRINT = "/sprint";
   private static final String R_RELOAD = "/reload";
+  private static final String R_SCRIPT_LIST = "/script/list";
+  private static final String R_SCRIPT_RUN = "/script/run";
   private static final String R_CMD = "/cmd";
   private static final String R_KICKALL = "/kickall";
   private static final String R_KILLALL = "/killall";
@@ -87,7 +90,8 @@ public class HttpAdminService extends HttpSupport {
       FakeplayerPingSetter pingSetter,
       PluginTranslator translator,
       AiChatManager aiChatManager,
-      AiChatConfig aiChatConfig) {
+      AiChatConfig aiChatConfig,
+      ScriptManager scriptManager) {
     super(
         manager,
         config,
@@ -119,7 +123,8 @@ public class HttpAdminService extends HttpSupport {
             pingSetter,
             translator,
             aiChatManager,
-            aiChatConfig);
+            aiChatConfig,
+            scriptManager);
   }
 
   public void start() {
@@ -200,6 +205,8 @@ public class HttpAdminService extends HttpSupport {
     routes.put(R_SNEAK, new Route(actionHandlers::handleSneak, "sneak"));
     routes.put(R_SPRINT, new Route(actionHandlers::handleSprint, "sprint"));
     routes.put(R_RELOAD, new Route(playerHandlers::handleReload, "reload"));
+    routes.put(R_SCRIPT_LIST, new Route(actionHandlers::handleScriptList, "script"));
+    routes.put(R_SCRIPT_RUN, new Route(actionHandlers::handleScriptRun, "script"));
     routes.put(R_CMD, new Route(actionHandlers::handleCmd, "cmd"));
     routes.put(R_KICKALL, new Route(playerHandlers::handleKickAll, "batch"));
     routes.put(R_KILLALL, new Route(playerHandlers::handleKillAll, "batch"));
