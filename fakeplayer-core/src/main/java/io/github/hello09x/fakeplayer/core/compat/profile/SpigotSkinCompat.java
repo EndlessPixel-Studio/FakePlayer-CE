@@ -1,5 +1,6 @@
 package io.github.hello09x.fakeplayer.core.compat.profile;
 
+import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -33,6 +34,62 @@ import org.jetbrains.annotations.Nullable;
 public final class SpigotSkinCompat implements SkinCompat {
 
   private static final long NAME_CACHE_TTL_MS = 30_000L;
+
+  // CraftPlayer 及其 NMS 类型在服务端运行期不变, 用 ClassValue 缓存反射句柄, 避免每次应用皮肤重扫方法表
+  private static final ClassValue<Method> GET_PLAYER_PROFILE = classValueMethod("getPlayerProfile");
+
+  private static final ClassValue<Method> GET_HANDLE = classValueMethod("getHandle");
+  private static final ClassValue<Method> GET_GAME_PROFILE = classValueMethod("getGameProfile");
+  private static final ClassValue<Method> GET_PROPERTIES = classValueMethod("getProperties");
+
+  private static final ClassValue<Method> PUT_PROPERTY =
+      new ClassValue<>() {
+        @Override
+        protected Method computeValue(Class<?> type) {
+          try {
+            for (var method : type.getMethods()) {
+              if (method.getName().equals("put")
+                  && method.getParameterCount() == 2
+                  && method.getParameterTypes()[0] == String.class) {
+                var p1 = method.getParameterTypes()[1];
+                if (p1.getName().equals("com.mojang.authlib.properties.Property")
+                    || p1.getSimpleName().equals("Property")) {
+                  return method;
+                }
+              }
+            }
+            throw new IllegalStateException("put(String, Property) not found on " + type.getName());
+          } catch (Throwable e) {
+            throw new IllegalStateException(e);
+          }
+        }
+      };
+
+  private static volatile Constructor<?> propertyConstructor;
+
+  private static ClassValue<Method> classValueMethod(String name) {
+    return new ClassValue<>() {
+      @Override
+      protected Method computeValue(Class<?> type) {
+        try {
+          return type.getMethod(name);
+        } catch (NoSuchMethodException e) {
+          throw new IllegalStateException(e);
+        }
+      }
+    };
+  }
+
+  private static Constructor<?> propertyConstructor() throws Exception {
+    var cached = propertyConstructor;
+    if (cached != null) {
+      return cached;
+    }
+    var cls = Class.forName("com.mojang.authlib.properties.Property");
+    var ctor = cls.getConstructor(String.class, String.class);
+    propertyConstructor = ctor;
+    return ctor;
+  }
 
   private volatile Map<String, OfflinePlayer> nameCache = Map.of();
   private volatile long lastScan;
@@ -121,8 +178,7 @@ public final class SpigotSkinCompat implements SkinCompat {
   /** 反射调用 getPlayerProfile(), 编译期不绑定 Paper/Spigot 任一返回类型描述符。 */
   private static @Nullable PlayerProfile getProfile(@NotNull OfflinePlayer player) {
     try {
-      var method = player.getClass().getMethod("getPlayerProfile");
-      var result = method.invoke(player);
+      var result = GET_PLAYER_PROFILE.get(player.getClass()).invoke(player);
       return result instanceof PlayerProfile profile ? profile : null;
     } catch (Throwable e) {
       return null;
@@ -145,29 +201,15 @@ public final class SpigotSkinCompat implements SkinCompat {
       var value = toTextureValue(textures);
 
       // CraftPlayer#getHandle() -> ServerPlayer#getGameProfile()
-      var serverPlayer = to.getClass().getMethod("getHandle").invoke(to);
-      var gameProfile = serverPlayer.getClass().getMethod("getGameProfile").invoke(serverPlayer);
+      var serverPlayer = GET_HANDLE.get(to.getClass()).invoke(to);
+      var gameProfile = GET_GAME_PROFILE.get(serverPlayer.getClass()).invoke(serverPlayer);
 
       // com.mojang.authlib.properties.Property(String, String)
-      var propertyClass = Class.forName("com.mojang.authlib.properties.Property");
-      var property =
-          propertyClass.getConstructor(String.class, String.class).newInstance("textures", value);
+      var property = propertyConstructor().newInstance("textures", value);
 
       // GameProfile#getProperties() -> PropertyMap#put(String, Property)
-      var propertyMap = gameProfile.getClass().getMethod("getProperties").invoke(gameProfile);
-      Method put = null;
-      for (var method : propertyMap.getClass().getMethods()) {
-        if (method.getName().equals("put")
-            && method.getParameterCount() == 2
-            && method.getParameterTypes()[0] == String.class
-            && method.getParameterTypes()[1].isAssignableFrom(propertyClass)) {
-          put = method;
-          break;
-        }
-      }
-      if (put == null) {
-        return false;
-      }
+      var propertyMap = GET_PROPERTIES.get(gameProfile.getClass()).invoke(gameProfile);
+      var put = PUT_PROPERTY.get(propertyMap.getClass());
       put.invoke(propertyMap, "textures", property);
       return true;
     } catch (Throwable e) {
