@@ -10,7 +10,13 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - 每条条目以加粗短语概括要点，中英文段落条目数量与顺序保持一致。
 - issue / PR 引用一律写绝对 URL（仓库 issue / PR 或上游 issue），不要裸写 `#123`。
 
-## fp.build27 - (Not published | 未发布)
+## fp.build28 - (Not published | 未发布)
+
+### English
+
+### 中文
+
+## fp.build27 - 2026-12-26
 
 ### English
 - **Fixed packet-only snapshot races and skin cooldown retention.** Packet-only spawn/remove/clear now share a lock with snapshot builds so concurrent list reads cannot drop new entries, and expired `/fp skin` cooldown entries are pruned on each command instead of keeping old senders forever.
