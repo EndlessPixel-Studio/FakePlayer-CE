@@ -45,7 +45,7 @@
 - **穩定版**：[GitHub Releases](https://github.com/EndlessPixel-Studio/FakePlayer-CE/releases)（推薦）
 - **Hangar**：[hangar.papermc.io/EndlessPixel/FakePlayer-CE](https://hangar.papermc.io/EndlessPixel/FakePlayer-CE)
 - **最新組建**：[GitHub Actions](https://github.com/EndlessPixel-Studio/FakePlayer-CE/actions) → 任一次成功的執行 → Artifacts → `fakeplayer-dist`
-- **MCDReforged（僅單服）**：`fakeplayer-mcdr/` → [MCDR 工作流程](https://github.com/EndlessPixel-Studio/FakePlayer-CE/actions/workflows/mcdr.yml) → Artifacts → `mcdr-plugin`（`fp-mcdr.buildN`，與主外掛分開釋出）
+- **MCDReforged（僅單服）**：`fakeplayer-mcdr/` 僅提供原始碼，`fp-mcdr.buildN` 只是版本識別、不提供預編譯下載；請自行執行 `cd fakeplayer-mcdr && zip -r ../fakeplayer_ce.mcdr mcdreforged.plugin.json fakeplayer_ce` 打包，或將整個 `fakeplayer-mcdr/` 目錄放進 MCDR 的 `plugins/`。
 
 ## Star 趨勢
 

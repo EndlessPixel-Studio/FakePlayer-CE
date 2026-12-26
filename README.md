@@ -45,7 +45,7 @@ All guides, references and FAQs are maintained on the project website:
 - **Stable**: [GitHub Releases](https://github.com/EndlessPixel-Studio/FakePlayer-CE/releases) (recommended)
 - **Hangar**: [hangar.papermc.io/EndlessPixel/FakePlayer-CE](https://hangar.papermc.io/EndlessPixel/FakePlayer-CE)
 - **Latest build**: [GitHub Actions](https://github.com/EndlessPixel-Studio/FakePlayer-CE/actions) → any successful run → Artifacts → `fakeplayer-dist`
-- **MCDReforged (single server)**: `fakeplayer-mcdr/` → [MCDR workflow](https://github.com/EndlessPixel-Studio/FakePlayer-CE/actions/workflows/mcdr.yml) → Artifacts → `mcdr-plugin` (`fp-mcdr.buildN`, released separately from the main plugin)
+- **MCDReforged (single server)**: `fakeplayer-mcdr/` is source-only; `fp-mcdr.buildN` is a version identifier, not a prebuilt download. Package it yourself with `cd fakeplayer-mcdr && zip -r ../fakeplayer_ce.mcdr mcdreforged.plugin.json fakeplayer_ce`, or copy the whole `fakeplayer-mcdr/` folder into MCDR's `plugins/` directory.
 
 ## Star History
 

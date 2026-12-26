@@ -1,7 +1,8 @@
 name: MCDR
 
-# MCDReforged 单服插件独立检查与打包, 与主插件 fp.buildN 发布错开。
-# 版本由 fakeplayer-mcdr/mcdreforged.plugin.json 单独维护 (fp-mcdr.buildN)。
+# MCDReforged 单服插件独立检查, 与主插件 fp.buildN 发布错开。
+# 版本由 fakeplayer-mcdr/mcdreforged.plugin.json 单独维护 (fp-mcdr.buildN),
+# 仅作版本标识, 不提供预编译下载或 artifact, 用户自行打包。
 on:
   push:
     # 非 master 分支的检查由 pull_request 覆盖, 避免重复运行
@@ -48,38 +49,3 @@ jobs:
           assert meta['entrypoint'] == 'fakeplayer_ce', meta['entrypoint']
           print('MCDR metadata OK:', meta['version'])
           PY
-
-  package:
-    name: Package
-    needs: check
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-      - name: Build .mcdr archive
-        run: |
-          python3 - <<'PY'
-          import json, os, zipfile
-          root = 'fakeplayer-mcdr'
-          with open(os.path.join(root, 'mcdreforged.plugin.json'), encoding='utf-8') as f:
-              version = json.load(f)['version']
-          out = f'fakeplayer_ce-{version}.mcdr'
-          with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z:
-              for dirpath, dirnames, filenames in os.walk(root):
-                  dirnames[:] = [d for d in dirnames if d not in ('__pycache__', 'tests')]
-                  for name in sorted(filenames):
-                      if name.endswith('.pyc'):
-                          continue
-                      full = os.path.join(dirpath, name)
-                      z.write(full, os.path.relpath(full, root))
-          print('Built', out)
-          PY
-      - uses: actions/upload-artifact@v7
-        with:
-          name: mcdr-plugin
-          path: '*.mcdr'
-          if-no-files-found: error
-          retention-days: 30
