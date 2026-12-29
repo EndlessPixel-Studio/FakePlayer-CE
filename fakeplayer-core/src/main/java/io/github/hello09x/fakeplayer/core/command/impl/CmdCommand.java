@@ -60,7 +60,7 @@ public class CmdCommand extends AbstractCommand {
       return;
     }
 
-    if (policy.isFpCmdFakePlayerBlacklisted(fake.getName())) {
+    if (policy.isFpCmdFakePlayerBlacklisted(sender, fake.getName())) {
       LangUtils.send(
           sender,
           translatable(
@@ -68,7 +68,7 @@ public class CmdCommand extends AbstractCommand {
       return;
     }
 
-    if (policy.isFpCmdBlacklisted(fake.getName(), commandLine)) {
+    if (policy.isFpCmdBlacklisted(sender, fake.getName(), commandLine)) {
       LangUtils.send(
           sender,
           translatable(

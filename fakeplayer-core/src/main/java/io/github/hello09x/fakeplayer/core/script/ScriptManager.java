@@ -328,7 +328,7 @@ public class ScriptManager {
 
         var command = (ScriptParser.RunCommand) action;
         var policy = scriptConfig.getPolicy();
-        if (!policy.isScriptLineAllowed(command.command())) {
+        if (!policy.isScriptLineAllowed(sender, command.command())) {
           if (notifySender) {
             sendCommandDisabled(
                 sender, command.lineNumber(), ScriptParser.describeCommand(command.command()));

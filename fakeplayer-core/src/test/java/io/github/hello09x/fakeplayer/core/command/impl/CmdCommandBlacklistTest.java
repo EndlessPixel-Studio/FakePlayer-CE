@@ -47,9 +47,7 @@ class CmdCommandBlacklistTest {
     previousMain = field.get(null);
     field.set(null, main);
 
-    sender = mock(CommandSender.class);
-    when(sender.hasPermission(Permission.cmd)).thenReturn(true);
-    when(sender.isOp()).thenReturn(true);
+    sender = callerWithNodes("group.vip");
     fake = mock(Player.class);
     when(fake.getName()).thenReturn("Bot_1");
   }
@@ -59,6 +57,16 @@ class CmdCommandBlacklistTest {
     Field field = Main.class.getDeclaredField("instance");
     field.setAccessible(true);
     field.set(null, previousMain);
+  }
+
+  private static CommandSender callerWithNodes(String... nodes) {
+    var caller = mock(CommandSender.class);
+    when(caller.hasPermission(Permission.cmd)).thenReturn(true);
+    when(caller.isOp()).thenReturn(true);
+    for (var node : nodes) {
+      when(caller.hasPermission(node)).thenReturn(true);
+    }
+    return caller;
   }
 
   private static boolean hasKey(net.kyori.adventure.text.Component c, String key) {
@@ -125,9 +133,25 @@ class CmdCommandBlacklistTest {
     invoke(name, cmdArgs);
   }
 
+  private static FpCmdBlacklist.PlayerBan playerBan(
+      String pattern, List<String> only, List<String> except) {
+    return new FpCmdBlacklist.PlayerBan(pattern, only, except);
+  }
+
+  private static FpCmdBlacklist.CommandBan commandBan(
+      String pattern, List<String> commands, List<String> only, List<String> except) {
+    return new FpCmdBlacklist.CommandBan(pattern, commands, only, except);
+  }
+
   @Test
   void blacklistedFakePlayerIsBlockedEvenForOpAndCaseInsensitive() throws Exception {
-    var blacklist = new FpCmdBlacklist(List.of("Bot_*"), Map.of());
+    var blacklist =
+        new FpCmdBlacklist(
+            "group.",
+            List.of(),
+            List.of(),
+            List.of(playerBan("Bot_*", List.of(), List.of())),
+            List.of());
     var policy = new ScriptCommandPolicy(true, false, Map.of(), Map.of(), blacklist);
 
     runCase(policy, "blocked_fake", "gamemode", "creative");
@@ -135,7 +159,13 @@ class CmdCommandBlacklistTest {
 
   @Test
   void commandBlacklistAppliesPerPlayerPatternOnly() throws Exception {
-    var blacklist = new FpCmdBlacklist(List.of(), Map.of("Bot_*", List.of("gamemode creative")));
+    var blacklist =
+        new FpCmdBlacklist(
+            "group.",
+            List.of(),
+            List.of(),
+            List.of(),
+            List.of(commandBan("Bot_*", List.of("gamemode creative"), List.of(), List.of())));
     var policy = new ScriptCommandPolicy(true, false, Map.of(), Map.of(), blacklist);
 
     runCase(policy, "blocked_cmd", "gamemode", "creative");
@@ -150,7 +180,13 @@ class CmdCommandBlacklistTest {
   @Test
   void globalAllowlistRulesStillTakeEffectAlongsideBlacklist() throws Exception {
     var allowRules = Map.of("gamemode", false);
-    var blacklist = new FpCmdBlacklist(List.of("Other"), Map.of());
+    var blacklist =
+        new FpCmdBlacklist(
+            "group.",
+            List.of(),
+            List.of(),
+            List.of(playerBan("Other", List.of(), List.of())),
+            List.of());
     var policy = new ScriptCommandPolicy(true, false, Map.of(), allowRules, blacklist);
 
     currentPolicy = policy;
@@ -177,5 +213,55 @@ class CmdCommandBlacklistTest {
                   argThat(c -> hasKey(c, "fakeplayer.command.cmd.error.command-disabled"))),
           times(1));
     }
+  }
+
+  @Test
+  void groupScopedCommandRuleBlocksOnlyMatchingCallersAtCommandEntry() throws Exception {
+    // 只对 default 组调用者禁止 gamemode creative，但 vip 组豁免
+    var blacklist =
+        new FpCmdBlacklist(
+            "group.",
+            List.of(),
+            List.of(),
+            List.of(),
+            List.of(
+                commandBan(
+                    "Bot_*", List.of("gamemode creative"), List.of("default"), List.of("vip"))));
+    var policy = new ScriptCommandPolicy(true, false, Map.of(), Map.of(), blacklist);
+
+    sender = callerWithNodes("group.default");
+    runCase(policy, "blocked_cmd", "gamemode", "creative");
+
+    // 同一 sender 执行未被该条规则禁止的子命令仍放行
+    runCase(policy, "executed", "gamemode", "survival");
+
+    // 不在 only-groups 中的调用者放行
+    sender = callerWithNodes("group.guest");
+    runCase(policy, "executed", "gamemode", "creative");
+
+    // 同时命中 only-groups 与 except-groups 时豁免优先
+    sender = callerWithNodes("group.default", "group.vip");
+    runCase(policy, "executed", "gamemode", "creative");
+  }
+
+  @Test
+  void groupScopedFakePlayerBanAndGlobalExceptApplyAtCommandEntry() throws Exception {
+    var blacklist =
+        new FpCmdBlacklist(
+            "rank.",
+            List.of(),
+            List.of("admin"),
+            List.of(playerBan("Bot_1", List.of("guest"), List.of())),
+            List.of());
+    var policy = new ScriptCommandPolicy(true, false, Map.of(), Map.of(), blacklist);
+
+    sender = callerWithNodes("rank.guest");
+    runCase(policy, "blocked_fake", "say", "hi");
+
+    sender = callerWithNodes();
+    runCase(policy, "executed", "say", "hi");
+
+    sender = callerWithNodes("rank.guest", "rank.admin");
+    runCase(policy, "executed", "say", "hi");
   }
 }

@@ -13,10 +13,10 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 ## fp.build28 - (Not published | 未发布)
 
 ### English
-- **Added `/fp cmd` blacklists in `script.yml`.** `fp-cmd-blacklist.fakeplayers` blocks chosen fake players (with `*`/`?` patterns) from being targeted, and `fp-cmd-blacklist.rules` blocks command prefixes per fake-player pattern for all callers; `script.yml` reaches version 2.
+- **Added `/fp cmd` blacklists in `script.yml`.** Block fake players or command prefixes (`*`/`?` supported) via `fp-cmd-blacklist.fakeplayers` and `rules`, with optional caller group `only-groups`/`except-groups` scoping; `script.yml` reaches version 3.
 
 ### 中文
-- **在 `script.yml` 新增 `/fp cmd` 黑名单。** `fp-cmd-blacklist.fakeplayers` 可禁止指定假人（支持 `*`/`?` 通配符）被该命令调用，`fp-cmd-blacklist.rules` 可按假人通配符禁止特定命令前缀，对所有调用方生效；`script.yml` 升至版本 2。
+- **在 `script.yml` 新增 `/fp cmd` 黑名单。** `fp-cmd-blacklist.fakeplayers` 与 `rules` 支持按假人/通配符及命令前缀拦截，并可用 `only-groups`/`except-groups` 按调用者权限组限定生效或豁免；`script.yml` 升至版本 3。
 
 ## fp.build27 - 2026-12-26
 

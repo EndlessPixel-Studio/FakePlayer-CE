@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -68,6 +69,11 @@ public final class ScriptCommandPolicy {
    * {@code fp-cmd-commands} rule and {@code fp-cmd-blacklist}.
    */
   public boolean isScriptLineAllowed(@Nullable String commandLine) {
+    return isScriptLineAllowed(null, commandLine);
+  }
+
+  /** sender 为 null 的解析期预检只应用无权限组条件的黑名单规则, 带组条件的规则由运行时与 /fp cmd 按真实 sender 校验。 */
+  public boolean isScriptLineAllowed(@Nullable CommandSender sender, @Nullable String commandLine) {
     var tokens = tokenize(commandLine);
     if (tokens.isEmpty()) {
       return false;
@@ -77,7 +83,7 @@ public final class ScriptCommandPolicy {
         if (!fpCmdEnabled || !scriptAllowFpCmd) {
           return false;
         }
-        if (tokens.size() > 2 && fpCmdBlacklist.isFakePlayerBannedLower(tokens.get(2))) {
+        if (tokens.size() > 2 && fpCmdBlacklist.isFakePlayerBannedLower(sender, tokens.get(2))) {
           return false;
         }
         if (tokens.size() <= 3) {
@@ -85,7 +91,7 @@ public final class ScriptCommandPolicy {
           return true;
         }
         var targetTokens = tokens.subList(3, tokens.size());
-        if (fpCmdBlacklist.isCommandBannedFor(tokens.get(2), targetTokens)) {
+        if (fpCmdBlacklist.isCommandBannedFor(sender, tokens.get(2), targetTokens)) {
           return false;
         }
         return isAllowed(targetTokens, fpCmdRules, true);
@@ -102,13 +108,15 @@ public final class ScriptCommandPolicy {
   }
 
   /** 假人本身是否被 fp-cmd-blacklist.fakeplayers 禁止作为 /fp cmd 目标。 */
-  public boolean isFpCmdFakePlayerBlacklisted(@Nullable String fakeName) {
-    return fpCmdBlacklist.isFakePlayerBanned(fakeName);
+  public boolean isFpCmdFakePlayerBlacklisted(
+      @Nullable CommandSender sender, @Nullable String fakeName) {
+    return fpCmdBlacklist.isFakePlayerBanned(sender, fakeName);
   }
 
   /** 是否命中 fp-cmd-blacklist.rules 中针对该假人的命令前缀。 */
-  public boolean isFpCmdBlacklisted(@Nullable String fakeName, @Nullable String commandLine) {
-    return fpCmdBlacklist.isCommandBanned(fakeName, commandLine);
+  public boolean isFpCmdBlacklisted(
+      @Nullable CommandSender sender, @Nullable String fakeName, @Nullable String commandLine) {
+    return fpCmdBlacklist.isCommandBanned(sender, fakeName, commandLine);
   }
 
   private static boolean isAllowed(

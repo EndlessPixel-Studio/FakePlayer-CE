@@ -6,15 +6,18 @@ import io.github.endlesspixel.fakeplayer.core.config.ConfigUpdater;
 import io.github.hello09x.fakeplayer.core.Main;
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
 import lombok.Getter;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /** 脚本命令策略, 独立存放于 {@code script.yml} */
 @Getter
@@ -94,7 +97,7 @@ public class ScriptConfig {
   }
 
   private void applyDefaults() {
-    this.version = 2;
+    this.version = 3;
     this.fpCmdEnabled = true;
     this.scriptAllowFpCmd = false;
     this.scriptCommands = defaultScriptCommands();
@@ -110,23 +113,88 @@ public class ScriptConfig {
   }
 
   private static @NotNull FpCmdBlacklist readFpCmdBlacklist(@NotNull YamlConfiguration yaml) {
-    var fakePlayers = yaml.getStringList("fp-cmd-blacklist.fakeplayers");
-    var rulesSection = yaml.getConfigurationSection("fp-cmd-blacklist.rules");
-    if (rulesSection == null) {
-      return new FpCmdBlacklist(fakePlayers, Map.of());
-    }
-    var rules = new LinkedHashMap<String, List<String>>();
-    for (var key : rulesSection.getKeys(false)) {
-      var raw = rulesSection.get(key);
-      if (raw instanceof String single) {
-        rules.put(key, List.of(single));
-      } else if (rulesSection.isConfigurationSection(key)) {
-        log.warning(FILE_NAME + ": fp-cmd-blacklist.rules." + key + " 必须是命令列表，已忽略");
+    var permissionPrefix =
+        yaml.getString(
+            "fp-cmd-blacklist.group-permission-prefix",
+            FpCmdBlacklist.DEFAULT_GROUP_PERMISSION_PREFIX);
+    var onlyGroups = stringList(yaml.get("fp-cmd-blacklist.only-groups"));
+    var exceptGroups = stringList(yaml.get("fp-cmd-blacklist.except-groups"));
+
+    var fakePlayerBans = new ArrayList<FpCmdBlacklist.PlayerBan>();
+    for (var item : yaml.getList("fp-cmd-blacklist.fakeplayers", List.of())) {
+      if (item instanceof String name) {
+        fakePlayerBans.add(new FpCmdBlacklist.PlayerBan(name, List.of(), List.of()));
+      } else if (item instanceof ConfigurationSection || item instanceof Map<?, ?>) {
+        var rawPattern = childValue(item, "pattern");
+        fakePlayerBans.add(
+            new FpCmdBlacklist.PlayerBan(
+                rawPattern == null ? "" : rawPattern.toString(),
+                stringList(childValue(item, "only-groups")),
+                stringList(childValue(item, "except-groups"))));
       } else {
-        rules.put(key, rulesSection.getStringList(key));
+        log.warning(
+            FILE_NAME + ": fp-cmd-blacklist.fakeplayers 中的条目必须是字符串或含 pattern 的节，已忽略: " + item);
       }
     }
-    return new FpCmdBlacklist(fakePlayers, rules);
+
+    var commandBans = new ArrayList<FpCmdBlacklist.CommandBan>();
+    var rulesSection = yaml.getConfigurationSection("fp-cmd-blacklist.rules");
+    if (rulesSection != null) {
+      for (var key : rulesSection.getKeys(false)) {
+        var raw = rulesSection.get(key);
+        if (raw instanceof ConfigurationSection || raw instanceof Map<?, ?>) {
+          var commands = stringList(childValue(raw, "commands"));
+          if (commands.isEmpty()) {
+            log.warning(FILE_NAME + ": fp-cmd-blacklist.rules." + key + " 缺少有效的 commands 列表，已忽略");
+            continue;
+          }
+          commandBans.add(
+              new FpCmdBlacklist.CommandBan(
+                  key,
+                  commands,
+                  stringList(childValue(raw, "only-groups")),
+                  stringList(childValue(raw, "except-groups"))));
+        } else {
+          var commands = stringList(raw);
+          if (!commands.isEmpty()) {
+            commandBans.add(new FpCmdBlacklist.CommandBan(key, commands, List.of(), List.of()));
+          } else {
+            log.warning(
+                FILE_NAME + ": fp-cmd-blacklist.rules." + key + " 必须是命令列表、单个字符串或含 commands 的节，已忽略");
+          }
+        }
+      }
+    }
+
+    return new FpCmdBlacklist(
+        permissionPrefix, onlyGroups, exceptGroups, fakePlayerBans, commandBans);
+  }
+
+  // Bukkit 的 getList 不会把列表元素里的 Map 包装成 ConfigurationSection，两种类型都要兼容
+  private static @Nullable Object childValue(@NotNull Object container, @NotNull String key) {
+    if (container instanceof ConfigurationSection section) {
+      return section.get(key);
+    }
+    if (container instanceof Map<?, ?> map) {
+      return map.get(key);
+    }
+    return null;
+  }
+
+  private static @NotNull List<String> stringList(@Nullable Object raw) {
+    if (raw instanceof String single) {
+      return single.isBlank() ? List.of() : List.of(single);
+    }
+    if (!(raw instanceof List<?> list)) {
+      return List.of();
+    }
+    var result = new ArrayList<String>(list.size());
+    for (var item : list) {
+      if (item instanceof String s && !s.isBlank()) {
+        result.add(s);
+      }
+    }
+    return List.copyOf(result);
   }
 
   private @NotNull Map<String, Boolean> readRules(
