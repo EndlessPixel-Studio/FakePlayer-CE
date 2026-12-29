@@ -110,19 +110,22 @@
   token: "your-long-random-token"</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
         <p>需要区分调用方时，可以在 <code>http-admin.keys</code> 配置多个具名 API Key：每个 Key 只能调用 <code>endpoints</code>
           里列出的接口（接口名与 <code>interface.*</code> 相同，写 <code>*</code> 表示全部），调用未列出的接口返回 <code>403</code>；
-          上面的 <code>token</code> 仍保留全部权限。<code>keys</code> 修改后需重启生效。</p>
+          上面的 <code>token</code> 仍保留全部权限。<code>keys</code> 修改后需重启生效。每个 Key 还可选填自己的
+          <code>blocked-players</code>，只对该 Key 禁止指定假人，并与全局 <code>http-admin.blocked-players</code> 取并集。</p>
         <div class="code-wrap"><pre>http-admin:
+  blocked-players: ["Bot_Global"]   # 全局黑名单，对所有 Key 与旧 token 生效
   keys:
     - name: "panel"
       token: "long-random-token-for-panel"
       endpoints: [list, status, info]
+      blocked-players: ["Bot_Guard"]  # 仅禁止此 Key 调用
     - name: "bot"
       token: "long-random-token-for-bot"
       endpoints: [say, aichat]</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
-        <p>如果某些假人只允许在游戏内管理，可以在 <code>http-admin.blocked-players</code> 中填写它们的名称
-          （不区分大小写，使用游戏内实际名称）。指定这些假人的接口会返回 <code>403</code>，全量 <code>/status</code>
-          会省略它们，<code>/kickall</code>、<code>/killall</code>、<code>/sayall</code> 也会自动跳过；修改后执行
-          <code>/fp reload</code> 或 HTTP <code>/reload</code> 即可生效。</p>
+        <p>如果某些假人只允许在游戏内管理，可以在 <code>http-admin.blocked-players</code>（全局）或单个 Key 的
+          <code>blocked-players</code> 中填写它们的名称（不区分大小写，使用游戏内实际名称）。达到限制的接口会返回
+          <code>403</code>，全量 <code>/status</code> 会省略对应假人，<code>/kickall</code>、<code>/killall</code>、
+          <code>/sayall</code> 也会自动跳过；修改后执行 <code>/fp reload</code> 或 HTTP <code>/reload</code> 即可生效。</p>
         <p>POST 始终可用；GET 受 <code>allow-get</code> 控制。鉴权连续失败 10 次会临时锁定来源 IP 60 秒，
           每个 IP 每分钟默认最多 120 次请求。未知端点或被 <code>interface.*</code> 关闭的接口返回 <code>404</code>。</p>
       </section>

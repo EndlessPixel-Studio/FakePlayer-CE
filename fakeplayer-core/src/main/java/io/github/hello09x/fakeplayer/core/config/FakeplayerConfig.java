@@ -1065,11 +1065,19 @@ public class FakeplayerConfig extends PluginConfig {
         log.warning("http-admin.keys: ignoring key '" + name + "' without endpoints");
         continue;
       }
+      var blockedPlayers = new HashSet<String>();
+      if (raw.get("blocked-players") instanceof List<?> list) {
+        for (var item : list) {
+          if (item instanceof String blocked && !blocked.isBlank()) {
+            blockedPlayers.add(blocked.trim().toLowerCase(Locale.ROOT));
+          }
+        }
+      }
       if (!names.add(name.toLowerCase(Locale.ROOT)) || !tokens.add(token)) {
         log.warning("http-admin.keys: ignoring duplicate key '" + name + "'");
         continue;
       }
-      keys.add(new HttpApiKey(name, token, Set.copyOf(endpoints)));
+      keys.add(new HttpApiKey(name, token, Set.copyOf(endpoints), Set.copyOf(blockedPlayers)));
     }
     return List.copyOf(keys);
   }

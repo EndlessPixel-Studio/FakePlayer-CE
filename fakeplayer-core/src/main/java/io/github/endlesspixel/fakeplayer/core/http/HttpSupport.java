@@ -21,10 +21,12 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
@@ -130,18 +132,35 @@ abstract class HttpSupport {
     return true;
   }
 
-  protected boolean isBlockedName(@Nullable String name) {
+  protected @NotNull Set<String> effectiveBlockedPlayers(@NotNull Exchange ex) {
+    var global = config.getHttpAdminBlockedPlayers();
+    if (global == null) {
+      global = Set.of();
+    }
+    var apiKey = ex.getApiKey();
+    if (apiKey == null || apiKey.blockedPlayers().isEmpty()) {
+      return global;
+    }
+    if (global.isEmpty()) {
+      return apiKey.blockedPlayers();
+    }
+    var merged = new HashSet<String>(global);
+    merged.addAll(apiKey.blockedPlayers());
+    return Set.copyOf(merged);
+  }
+
+  protected boolean isBlockedName(@NotNull Exchange ex, @Nullable String name) {
     if (name == null || name.isBlank()) {
       return false;
     }
-    var blocked = config.getHttpAdminBlockedPlayers();
-    return blocked != null && blocked.contains(name.trim().toLowerCase(Locale.ROOT));
+    var normalized = name.trim().toLowerCase(Locale.ROOT);
+    return this.effectiveBlockedPlayers(ex).contains(normalized);
   }
 
-  /** 拒绝被 http-admin.blocked-players 封禁的假人; 返回 true 表示已写出 403 响应。 */
+  /** 拒绝被全局或当前 API Key 黑名单封禁的假人; 返回 true 表示已写出 403 响应。 */
   protected boolean rejectBlocked(Exchange ex, @Nullable String... names) throws IOException {
     for (var name : names) {
-      if (this.isBlockedName(name)) {
+      if (this.isBlockedName(ex, name)) {
         sendJson(ex, 403, "failure", "The fake player is blocked from HTTP API.");
         return true;
       }

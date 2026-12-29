@@ -33,7 +33,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **Fixed fake-player naming and skin bugs.** Skins are no longer sent to the wrong player or cached on failure, name-sequence leaks are fixed, and OP/console rename permissions are enforced.
 - **Fixed lifecycle, action and scheduling edge cases.** Fake-player lifespan checks are no longer throttled, stopped actions clean up properly, cancelled scheduler tasks stay cancelled, and auto-schedule / TPS caps are enforced consistently.
 - **Fixed `-a` target expansion and command TAB completion.** All-target expansion no longer mis-wraps arguments or ignores filters, and `/fp ... run` argument completion avoids truncation and out-of-bounds errors.
-- **Added per-fake-player HTTP API blocklist.** `http-admin.blocked-players` lists fake player names (case-insensitive, in-game names) that HTTP endpoints cannot target: targeted endpoints return 403, full `/status` omits them, and `/kickall`, `/killall`, `/sayall` skip them; reload applies changes. `config.yml` reaches version 55.
+- **Added global and per-API-key fake-player blocklists.** `http-admin.blocked-players` is a global list (also applies to the legacy token), and each `http-admin.keys` entry can set its own `blocked-players`; effective restrictions are the union. Targeted endpoints return 403, full `/status` omits blocked fake players, and `/kickall`, `/killall`, `/sayall` skip them; reload applies changes. `config.yml` reaches version 55.
 
 ### 中文
 - **修复 packet-only 快照竞态与皮肤冷却缓存残留。** packet-only 假人的生成/移除/清空与快照构建共用同一把锁，避免并发读取列表时丢失新条目；已过期的 `/fp skin` 冷却记录会在每次命令时清理，不再永久保留旧发送者。
@@ -50,7 +50,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **修复假人命名与皮肤问题。** 皮肤结果不再误发给其他假人、失败也不再写库；修复名字序号泄漏，并正确校验 OP/控制台重命名权限。
 - **修复生命周期、动作与调度边界问题。** 假人寿命检查不再被节流，动作停止后清理残留，调度取消令牌可靠生效；自动调度与 TPS 自适应上限计算更一致。
 - **修复 `-a` 目标展开与命令补全。** 全目标展开不再错误包装参数或忽略筛选条件，`/fp ... run` 参数补全避免截断、越界与空指针。
-- **新增按假人禁止 HTTP API 调用的黑名单。** `http-admin.blocked-players` 填写禁止通过 HTTP API 查询或操作的假人名称（大小写不敏感，使用游戏内实际名称）：指定目标返回 403，全量 `/status` 会过滤它们，`/kickall`、`/killall`、`/sayall` 自动跳过；重载即可生效，`config.yml` 升至 55。
+- **新增全局与按 API Key 的假人访问黑名单。** `http-admin.blocked-players` 是全局黑名单（旧 token 同样生效），`http-admin.keys` 中每个 Key 也可单独配置 `blocked-players`，实际限制取并集：指定目标返回 403，全量 `/status` 会过滤它们，`/kickall`、`/killall`、`/sayall` 自动跳过；重载即可生效，`config.yml` 升至 55。
 
 
 ## fp.build26 - 2026-12-19

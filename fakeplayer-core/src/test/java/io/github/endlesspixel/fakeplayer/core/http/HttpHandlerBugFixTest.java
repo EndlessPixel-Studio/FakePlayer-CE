@@ -24,6 +24,7 @@ import io.github.hello09x.fakeplayer.api.spi.ActionType;
 import io.github.hello09x.fakeplayer.api.spi.NMSBridge;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
+import io.github.hello09x.fakeplayer.core.config.HttpApiKey;
 import io.github.hello09x.fakeplayer.core.economy.EconomyService;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerList;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
@@ -87,10 +88,21 @@ class HttpHandlerBugFixTest {
   private static final class CapturingExchange implements Exchange {
     private final URI uri;
     private int status = -1;
+    private HttpApiKey apiKey;
     private final ByteArrayOutputStream body = new ByteArrayOutputStream();
 
     CapturingExchange(String uri) {
       this.uri = URI.create(uri);
+    }
+
+    @Override
+    public void setApiKey(HttpApiKey apiKey) {
+      this.apiKey = apiKey;
+    }
+
+    @Override
+    public HttpApiKey getApiKey() {
+      return this.apiKey;
     }
 
     @Override
@@ -515,5 +527,43 @@ class HttpHandlerBugFixTest {
     verify(normal).setHealth(0D);
     verify(actionManager, never()).setAction(eq(blocked), eq(ActionType.SAY), any());
     verify(actionManager).setAction(eq(normal), eq(ActionType.SAY), any());
+  }
+
+  @Test
+  void perApiKeyBlocklistMergesWithGlobalAndIsolatesOtherKeys() throws Exception {
+    when(config.getHttpAdminBlockedPlayers()).thenReturn(Set.of("bot_global"));
+    when(config.isHttpAdminKick()).thenReturn(true);
+    when(config.isHttpAdminSneak()).thenReturn(true);
+    var panel = new HttpApiKey("panel", "panel-token", Set.of("*"), Set.of("Bot_Guard"));
+    var bot = new HttpApiKey("bot", "bot-token", Set.of("*"));
+    var players = playerHandler();
+    var actions = actionHandler();
+
+    for (var blocked : List.of("Bot_Guard", "Bot_Global")) {
+      var ex = new CapturingExchange("http://localhost/kick?name=" + blocked);
+      ex.setApiKey(panel);
+      players.handleKick(ex);
+      assertEquals(403, ex.status, blocked + " " + ex.bodyText());
+    }
+
+    var sneak = new CapturingExchange("http://localhost/sneak?name=Bot_Guard");
+    sneak.setApiKey(panel);
+    actions.handleSneak(sneak);
+    assertEquals(403, sneak.status, sneak.bodyText());
+
+    // 仅面板 Key 禁止 Bot_Guard; 其他 Key 仍可操作它, 但全局黑名单始终生效
+    when(manager.remove("Bot_Guard", "Removed via HTTP admin")).thenReturn(true);
+    when(manager.remove("Bot_Global", "Removed via HTTP admin")).thenReturn(true);
+    var other = new CapturingExchange("http://localhost/kick?name=Bot_Guard");
+    other.setApiKey(bot);
+    players.handleKick(other);
+    assertEquals(200, other.status, other.bodyText());
+    verify(manager).remove("Bot_Guard", "Removed via HTTP admin");
+
+    var globalForOther = new CapturingExchange("http://localhost/kick?name=bot_global");
+    globalForOther.setApiKey(bot);
+    players.handleKick(globalForOther);
+    assertEquals(403, globalForOther.status, globalForOther.bodyText());
+    verify(manager, never()).remove(eq("Bot_Global"), anyString());
   }
 }
