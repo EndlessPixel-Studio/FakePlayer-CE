@@ -6,7 +6,7 @@
 
 # DO NOT EDIT
 # 不要修改
-version: 1
+version: 2
 
 # 是否允许使用 /fp cmd（包括手动执行与脚本内调用，默认开启）
 # Whether /fp cmd can be used at all, both manually and inside scripts (enabled by default)
@@ -55,3 +55,25 @@ fp-cmd-commands:
   stop: false
   ban: false
   kick: false
+
+# /fp cmd 黑名单：可禁止指定假人作为执行者、或禁止某假人执行特定命令（对包括 OP / 控制台在内的所有调用方生效）。
+# 手动执行与脚本内 fp cmd（需 script-allow-fp-cmd: true）都会检查；修改后执行 /fp reload。
+# /fp cmd blacklist: block fake players from being targeted at all, or block specific commands for them.
+# Applies to every caller (including OP and console) and to fp cmd inside scripts; run /fp reload after editing.
+fp-cmd-blacklist:
+  # 禁止被 /fp cmd 调用的假人名称或通配符（不区分大小写，* 匹配任意长度，? 匹配单个字符）。
+  # Fake player names or glob patterns (* = any length, ? = single char, case-insensitive) blocked from /fp cmd.
+  # 例 / Example: ["Bot_*", "ProtectedDummy"]
+  fakeplayers: []
+  # 按假人禁止执行的命令前缀列表：键为假人名或通配符（"*" 表示所有假人，YAML 键须加引号），值为命令前缀列表。
+  # 前缀按空格分词匹配（不区分大小写，忽略开头斜杠与 minecraft: 前缀）：gamemode 禁止整条命令，"gamemode creative" 只禁止创造模式。
+  # Per-fake-player banned command prefixes: key = fake player name/glob ("*" = all fake players, quote the key),
+  # value = list of command prefixes (case-insensitive; gamemode bans the whole command, "gamemode creative" only that subcommand).
+  rules: {}
+  # 示例 / Examples（取消注释并删除上面的 rules: {} 后生效 / uncomment and remove "rules: {}" above to enable）：
+  # rules:
+  #   "Bot_*":
+  #     - "gamemode creative"
+  #     - "tp"
+  #   "ProtectedDummy":
+  #     - "op"

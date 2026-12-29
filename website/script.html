@@ -115,7 +115,7 @@ fp say once Bot_1 大家好</pre>
       <div class="script-grid">
         <article class="script-card">
           <h3>示例配置</h3>
-          <pre class="script-code">version: 1
+          <pre class="script-code">version: 2
 fp-cmd-enabled: true
 script-allow-fp-cmd: false
 
@@ -131,7 +131,14 @@ fp-cmd-commands:
   function: false
   execute: false
   op: false
-  stop: false</pre>
+  stop: false
+
+fp-cmd-blacklist:
+  fakeplayers: ["Bot_*"]
+  rules:
+    "ProtectedDummy":
+      - "gamemode"
+      - "tp"</pre>
           <p>规则键可以写完整命令或子命令前缀（空格分隔），<strong>最长匹配优先</strong>。</p>
         </article>
         <article class="script-card">
@@ -141,13 +148,15 @@ fp-cmd-commands:
             <li><code>script-allow-fp-cmd</code>：是否允许脚本内调用 <code>/fp cmd</code>，默认 <code>false</code>，避免脚本通过它绕过命令限制。</li>
             <li><code>fp-cmd-enabled</code>：是否允许使用 <code>/fp cmd</code>（手动与脚本内都受控），默认 <code>true</code>。</li>
             <li><code>fp-cmd-commands</code>：<code>/fp cmd</code>（含脚本内）允许假人执行的命令；未列出的命令默认允许，列出并设为 <code>false</code> 可禁用，默认禁用 <code>scoreboard</code>、<code>function</code>、<code>execute</code>、<code>op</code>、<code>deop</code>、<code>stop</code>、<code>ban</code>、<code>kick</code>。</li>
+            <li><code>fp-cmd-blacklist.fakeplayers</code>：黑名单中的假人不能被 <code>/fp cmd</code> 调用；支持 <code>*</code>（任意长度）与 <code>?</code>（单字符）通配符，不区分大小写，例如 <code>Bot_*</code>。</li>
+            <li><code>fp-cmd-blacklist.rules</code>：按假人名或通配符禁止执行的命令前缀列表（键 <code>"*"</code> 表示所有假人，YAML 中需加引号）；例如 <code>"Bot_*": ["gamemode creative"]</code> 只禁止这批假人切换创造模式，其他子命令不受影响。</li>
             <li><code>version</code>：模板版本，由插件自动维护，不要手动修改。</li>
           </ul>
         </article>
       </div>
       <div class="script-note">
         <p>
-          <strong>注意：</strong>放行 <code>execute</code> 或 <code>function</code> 等于允许它们内部再执行其他命令，会绕过其他单独命令开关；<code>function</code> 的数据包内容无法被插件审计。请只放行可信脚本与数据包。
+          <strong>注意：</strong>放行 <code>execute</code> 或 <code>function</code> 等于允许它们内部再执行其他命令，会绕过其他单独命令开关；<code>function</code> 的数据包内容无法被插件审计。请只放行可信脚本与数据包。<code>fp-cmd-blacklist</code> 对包括 OP 与控制台在内的所有调用方生效，修改后执行 <code>/fp reload</code> 应用。
         </p>
       </div>
     </section>

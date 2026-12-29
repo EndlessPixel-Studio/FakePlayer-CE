@@ -8,6 +8,7 @@ import java.io.File;
 import java.io.IOException;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.logging.Logger;
 import lombok.Getter;
@@ -34,7 +35,9 @@ public class ScriptConfig {
 
   private Map<String, Boolean> fpCmdCommands;
 
-  private ScriptCommandPolicy policy;
+  private FpCmdBlacklist fpCmdBlacklist;
+
+  private volatile ScriptCommandPolicy policy;
 
   @Inject
   public ScriptConfig() {
@@ -80,20 +83,50 @@ public class ScriptConfig {
     this.scriptAllowFpCmd = yaml.getBoolean("script-allow-fp-cmd", false);
     this.scriptCommands = readRules(yaml, "script-commands", defaultScriptCommands());
     this.fpCmdCommands = readRules(yaml, "fp-cmd-commands", defaultFpCmdCommands());
+    this.fpCmdBlacklist = readFpCmdBlacklist(yaml);
     this.policy =
         new ScriptCommandPolicy(
-            this.fpCmdEnabled, this.scriptAllowFpCmd, this.scriptCommands, this.fpCmdCommands);
+            this.fpCmdEnabled,
+            this.scriptAllowFpCmd,
+            this.scriptCommands,
+            this.fpCmdCommands,
+            this.fpCmdBlacklist);
   }
 
   private void applyDefaults() {
-    this.version = 1;
+    this.version = 2;
     this.fpCmdEnabled = true;
     this.scriptAllowFpCmd = false;
     this.scriptCommands = defaultScriptCommands();
     this.fpCmdCommands = defaultFpCmdCommands();
+    this.fpCmdBlacklist = FpCmdBlacklist.EMPTY;
     this.policy =
         new ScriptCommandPolicy(
-            this.fpCmdEnabled, this.scriptAllowFpCmd, this.scriptCommands, this.fpCmdCommands);
+            this.fpCmdEnabled,
+            this.scriptAllowFpCmd,
+            this.scriptCommands,
+            this.fpCmdCommands,
+            this.fpCmdBlacklist);
+  }
+
+  private static @NotNull FpCmdBlacklist readFpCmdBlacklist(@NotNull YamlConfiguration yaml) {
+    var fakePlayers = yaml.getStringList("fp-cmd-blacklist.fakeplayers");
+    var rulesSection = yaml.getConfigurationSection("fp-cmd-blacklist.rules");
+    if (rulesSection == null) {
+      return new FpCmdBlacklist(fakePlayers, Map.of());
+    }
+    var rules = new LinkedHashMap<String, List<String>>();
+    for (var key : rulesSection.getKeys(false)) {
+      var raw = rulesSection.get(key);
+      if (raw instanceof String single) {
+        rules.put(key, List.of(single));
+      } else if (rulesSection.isConfigurationSection(key)) {
+        log.warning(FILE_NAME + ": fp-cmd-blacklist.rules." + key + " 必须是命令列表，已忽略");
+      } else {
+        rules.put(key, rulesSection.getStringList(key));
+      }
+    }
+    return new FpCmdBlacklist(fakePlayers, rules);
   }
 
   private @NotNull Map<String, Boolean> readRules(
