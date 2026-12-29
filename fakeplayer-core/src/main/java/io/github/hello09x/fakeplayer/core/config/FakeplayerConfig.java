@@ -462,6 +462,9 @@ public class FakeplayerConfig extends PluginConfig {
   /** Host / Origin 白名单, 为空时不校验。用于缓解 DNS rebinding */
   private List<String> httpAdminAllowedHosts;
 
+  /** 禁止通过 HTTP API 查询或操作的假人名称 (小写, 大小写不敏感) */
+  private Set<String> httpAdminBlockedPlayers = Set.of();
+
   /** 是否启用跨域请求 (CORS) */
   private boolean httpAdminCorsEnabled;
 
@@ -736,6 +739,10 @@ public class FakeplayerConfig extends PluginConfig {
     this.httpAdminScript = interfaceEnabled(file, "script");
     this.httpAdminAllowGet = file.getBoolean("http-admin.allow-get", true);
     this.httpAdminAllowedHosts = nonBlankList(file, "http-admin.allowed-hosts");
+    this.httpAdminBlockedPlayers =
+        nonBlankList(file, "http-admin.blocked-players").stream()
+            .map(value -> value.trim().toLowerCase(Locale.ROOT))
+            .collect(Collectors.toUnmodifiableSet());
     this.httpAdminCorsEnabled = file.getBoolean("http-admin.cors.enabled", false);
     this.httpAdminCorsOrigins = nonBlankList(file, "http-admin.cors.allowed-origins");
     this.httpAdminCorsMaxAge = Math.max(0, file.getInt("http-admin.cors.max-age", 600));

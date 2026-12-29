@@ -119,6 +119,10 @@
     - name: "bot"
       token: "long-random-token-for-bot"
       endpoints: [say, aichat]</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
+        <p>如果某些假人只允许在游戏内管理，可以在 <code>http-admin.blocked-players</code> 中填写它们的名称
+          （不区分大小写，使用游戏内实际名称）。指定这些假人的接口会返回 <code>403</code>，全量 <code>/status</code>
+          会省略它们，<code>/kickall</code>、<code>/killall</code>、<code>/sayall</code> 也会自动跳过；修改后执行
+          <code>/fp reload</code> 或 HTTP <code>/reload</code> 即可生效。</p>
         <p>POST 始终可用；GET 受 <code>allow-get</code> 控制。鉴权连续失败 10 次会临时锁定来源 IP 60 秒，
           每个 IP 每分钟默认最多 120 次请求。未知端点或被 <code>interface.*</code> 关闭的接口返回 <code>404</code>。</p>
       </section>
@@ -131,7 +135,7 @@
           <div><b>200</b> 成功</div>
           <div><b>400</b> 参数错误</div>
           <div><b>401</b> 未授权</div>
-          <div><b>403</b> 主机/来源不允许</div>
+          <div><b>403</b> 主机/来源不允许 / 假人已被禁止访问</div>
           <div><b>404</b> 未知端点</div>
           <div><b>405</b> 方法不允许</div>
           <div><b>414</b> URI 过长</div>

@@ -91,6 +91,10 @@ final class HttpPlayerHandler extends HttpSupport {
       return;
     }
 
+    if (rejectBlocked(ex, name, decorateName(name))) {
+      return;
+    }
+
     var online = Bukkit.getPlayerExact(name);
     if (online != null && manager.get(name) == null) {
       sendJson(ex, 400, "failure", "The dummy's name conflicts with that of an actual player.");
@@ -137,6 +141,9 @@ final class HttpPlayerHandler extends HttpSupport {
       sendJson(ex, 400, "failure", "Name is required");
       return;
     }
+    if (rejectBlocked(ex, name)) {
+      return;
+    }
     var removed = manager.remove(name, "Removed via HTTP admin");
     var packetManager = Main.getInstance().getPacketFakeplayerManager();
     var packetRemoved = packetManager != null && packetManager.remove(name) != null;
@@ -156,9 +163,15 @@ final class HttpPlayerHandler extends HttpSupport {
       sendJson(ex, 400, "failure", "Name is required");
       return;
     }
+    if (rejectBlocked(ex, name)) {
+      return;
+    }
     var fake = manager.get(name);
     if (fake == null) {
       sendJson(ex, 400, "failure", "The dummy does not exist.");
+      return;
+    }
+    if (rejectBlocked(ex, fake.getName())) {
       return;
     }
     try {
@@ -194,9 +207,15 @@ final class HttpPlayerHandler extends HttpSupport {
         send(ex, 200, "application/json", snapshot.body());
         return;
       }
+      if (rejectBlocked(ex, name)) {
+        return;
+      }
       var fake = manager.get(name);
       if (fake == null) {
         sendJson(ex, 400, "failure", "The dummy does not exist.");
+        return;
+      }
+      if (rejectBlocked(ex, fake.getName())) {
         return;
       }
       // statusOf 读取位置/血量/背包等实体状态, 必须在假人所属实体线程采集
@@ -229,7 +248,9 @@ final class HttpPlayerHandler extends HttpSupport {
                 var players = manager.getAll();
                 var statuses = new ArrayList<Map<String, Object>>(players.size());
                 for (var fake : players) {
-                  statuses.add(statusOf(fake));
+                  if (!isBlockedName(fake.getName())) {
+                    statuses.add(statusOf(fake));
+                  }
                 }
                 return statuses;
               });
@@ -281,6 +302,7 @@ final class HttpPlayerHandler extends HttpSupport {
           callSync(
               () -> {
                 config.reload();
+                statusSnapshot = null;
                 aiChatConfig.reload();
                 Main.getInjector().getInstance(ScriptConfig.class).reload();
                 Main.getInstance().getEconomyService().reload();
@@ -327,11 +349,19 @@ final class HttpPlayerHandler extends HttpSupport {
       var count =
           callSync(
               () -> {
-                var removed = manager.removeAll("Removed via HTTP admin");
+                var removed =
+                    manager.removeAll(
+                        "Removed via HTTP admin", player -> !isBlockedName(player.getName()));
                 var packetManager = Main.getInstance().getPacketFakeplayerManager();
                 if (packetManager != null) {
-                  removed += packetManager.getAll().size();
-                  packetManager.clear();
+                  for (var packetName : packetManager.getNames()) {
+                    if (isBlockedName(packetName)) {
+                      continue;
+                    }
+                    if (packetManager.remove(packetName) != null) {
+                      removed++;
+                    }
+                  }
                 }
                 return removed;
               });
@@ -351,7 +381,7 @@ final class HttpPlayerHandler extends HttpSupport {
           runPerEntityOnOwnThread(
               fakes,
               fake -> {
-                if (fake.isDead()) {
+                if (fake.isDead() || isBlockedName(fake.getName())) {
                   return false;
                 }
                 fake.setHealth(0D);
@@ -378,6 +408,9 @@ final class HttpPlayerHandler extends HttpSupport {
           runPerEntityOnOwnThread(
               fakes,
               fake -> {
+                if (isBlockedName(fake.getName())) {
+                  return false;
+                }
                 var setting = ActionSetting.once().clone();
                 setting.message = message;
                 actionManager.setAction(fake, ActionType.SAY, setting);

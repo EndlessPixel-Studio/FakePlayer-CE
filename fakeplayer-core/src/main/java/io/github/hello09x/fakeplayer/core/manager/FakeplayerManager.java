@@ -686,6 +686,11 @@ public class FakeplayerManager {
    * @return 移除的假人数量
    */
   public int removeAll(@Nullable String reason) {
+    return this.removeAll(reason, player -> true);
+  }
+
+  /** 移除满足条件的假人; 保留幽灵清理逻辑, 供 HTTP 批量接口跳过受限假人。 */
+  public int removeAll(@Nullable String reason, @NotNull Predicate<Player> filter) {
     // 内部列表中的假人
     var targets = new java.util.ArrayList<>(getAll());
     var known = new HashSet<UUID>();
@@ -698,6 +703,7 @@ public class FakeplayerManager {
         targets.add(player);
       }
     }
+    targets.removeIf(target -> !filter.test(target));
 
     for (var target : targets) {
       try {

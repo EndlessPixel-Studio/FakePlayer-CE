@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
@@ -42,8 +43,10 @@ import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.function.Predicate;
 import java.util.logging.Logger;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -373,5 +376,144 @@ class HttpHandlerBugFixTest {
           () -> Schedulers.entity(any(), any(org.bukkit.entity.Entity.class), any(Runnable.class)),
           times(1));
     }
+  }
+
+  @Test
+  void blockedFakePlayerReturns403AcrossTargetedEndpoints() throws Exception {
+    when(config.getHttpAdminBlockedPlayers()).thenReturn(Set.of("bot_guard"));
+    when(config.isHttpAdminKick()).thenReturn(true);
+    when(config.isHttpAdminKill()).thenReturn(true);
+    when(config.isHttpAdminStatus()).thenReturn(true);
+    when(config.isHttpAdminSpawn()).thenReturn(true);
+    when(config.isHttpAdminSay()).thenReturn(true);
+    when(config.isHttpAdminAction()).thenReturn(true);
+    when(config.isHttpAdminAichat()).thenReturn(true);
+    when(config.isHttpAdminSneak()).thenReturn(true);
+    var players = playerHandler();
+    var actions = actionHandler();
+
+    for (var path :
+        List.of(
+            "/kick?name=bot_guard",
+            "/kill?name=bot_guard",
+            "/status?name=bot_guard",
+            "/spawn?name=BOT_GUARD")) {
+      var ex = new CapturingExchange("http://localhost" + path);
+      if (path.startsWith("/kick")) {
+        players.handleKick(ex);
+      } else if (path.startsWith("/kill")) {
+        players.handleKill(ex);
+      } else if (path.startsWith("/status")) {
+        players.handleStatus(ex);
+      } else {
+        players.handleSpawn(ex);
+      }
+      assertEquals(403, ex.status, path + " " + ex.bodyText());
+      assertTrue(ex.bodyText().contains("blocked from HTTP API"), ex.bodyText());
+    }
+
+    for (var path :
+        List.of(
+            "/say?name=Bot_Guard&message=hi",
+            "/action?name=Bot_Guard&action=jump",
+            "/sneak?name=Bot_Guard",
+            "/aichat/stop?name=Bot_Guard")) {
+      var ex = new CapturingExchange("http://localhost" + path);
+      if (path.startsWith("/say")) {
+        actions.handleSay(ex);
+      } else if (path.startsWith("/action")) {
+        actions.handleAction(ex);
+      } else if (path.startsWith("/sneak")) {
+        actions.handleSneak(ex);
+      } else {
+        actions.handleAiChatStop(ex);
+      }
+      assertEquals(403, ex.status, path + " " + ex.bodyText());
+      assertTrue(ex.bodyText().contains("blocked from HTTP API"), ex.bodyText());
+    }
+    verify(manager, never()).remove(anyString(), anyString());
+    verify(manager, never()).get(anyString());
+  }
+
+  @Test
+  void blockedCheckMatchesActualNameAndSpawnDecoration() throws Exception {
+    when(config.getHttpAdminBlockedPlayers()).thenReturn(Set.of("bot_guard"));
+    when(config.getNamePrefix()).thenReturn("Bot_");
+    when(config.getNameSuffix()).thenReturn("");
+    when(config.isHttpAdminSpawn()).thenReturn(true);
+    when(config.isHttpAdminRespawn()).thenReturn(true);
+
+    var spawn = new CapturingExchange("http://localhost/spawn?name=Guard");
+    playerHandler().handleSpawn(spawn);
+    assertEquals(403, spawn.status, spawn.bodyText());
+
+    var fake = mock(Player.class);
+    when(fake.getName()).thenReturn("Bot_Guard");
+    when(manager.get("alias")).thenReturn(fake);
+    var respawn = new CapturingExchange("http://localhost/respawn?name=alias");
+    playerHandler().handleRespawn(respawn);
+    assertEquals(403, respawn.status, respawn.bodyText());
+    verify(manager, never()).respawn(fake);
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void kickAllSkipsBlockedEntityAndPacketFakePlayers() throws Exception {
+    when(config.isHttpAdminBatch()).thenReturn(true);
+    when(config.getHttpAdminBlockedPlayers()).thenReturn(Set.of("bot_guard"));
+    var packet = mock(PacketFakeplayerManager.class);
+    when(packet.getNames()).thenReturn(List.of("Bot_Guard", "Normal"));
+    when(packet.remove("Normal"))
+        .thenReturn(mock(io.github.hello09x.fakeplayer.core.packet.PacketFakeplayer.class));
+    when(main.getPacketFakeplayerManager()).thenReturn(packet);
+    when(manager.removeAll(any(), any(Predicate.class))).thenReturn(1);
+
+    try (MockedStatic<Schedulers> schedulers = mockStatic(Schedulers.class)) {
+      stubInlineSchedulers(schedulers);
+      var ex = new CapturingExchange("http://localhost/kickall");
+      playerHandler().handleKickAll(ex);
+      assertEquals(200, ex.status, ex.bodyText());
+      assertTrue(ex.bodyText().contains("\"count\":2"), ex.bodyText());
+    }
+
+    var captor = org.mockito.ArgumentCaptor.forClass(Predicate.class);
+    verify(manager).removeAll(anyString(), captor.capture());
+    var blocked = mock(Player.class);
+    when(blocked.getName()).thenReturn("Bot_Guard");
+    var normal = mock(Player.class);
+    when(normal.getName()).thenReturn("Normal");
+    assertTrue(!captor.getValue().test(blocked));
+    assertTrue(captor.getValue().test(normal));
+    verify(packet).remove("Normal");
+    verify(packet, never()).remove("Bot_Guard");
+  }
+
+  @Test
+  void killAllAndSayAllSkipBlockedFakePlayers() throws Exception {
+    when(config.isHttpAdminBatch()).thenReturn(true);
+    when(config.getHttpAdminBlockedPlayers()).thenReturn(Set.of("bot_guard"));
+    var blocked = mock(Player.class);
+    when(blocked.getName()).thenReturn("Bot_Guard");
+    var normal = mock(Player.class);
+    when(normal.getName()).thenReturn("Normal");
+    when(manager.getAll()).thenReturn(List.of(blocked, normal));
+
+    try (MockedStatic<Schedulers> schedulers = mockStatic(Schedulers.class)) {
+      stubInlineSchedulers(schedulers);
+      var kill = new CapturingExchange("http://localhost/killall");
+      playerHandler().handleKillAll(kill);
+      assertEquals(200, kill.status, kill.bodyText());
+      assertTrue(kill.bodyText().contains("\"count\":1"), kill.bodyText());
+
+      var say = new CapturingExchange("http://localhost/sayall?message=hello");
+      playerHandler().handleSayAll(say);
+      assertEquals(200, say.status, say.bodyText());
+      assertTrue(say.bodyText().contains("\"count\":1"), say.bodyText());
+    }
+
+    verify(blocked, never()).setHealth(0D);
+    verify(normal).setHealth(0D);
+    verify(actionManager, never()).setAction(eq(blocked), eq(ActionType.SAY), any());
+    verify(actionManager).setAction(eq(normal), eq(ActionType.SAY), any());
   }
 }

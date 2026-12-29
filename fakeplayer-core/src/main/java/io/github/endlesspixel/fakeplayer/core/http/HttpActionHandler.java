@@ -78,9 +78,15 @@ final class HttpActionHandler extends HttpSupport {
       sendJson(ex, 400, "failure", "Message is required");
       return;
     }
+    if (rejectBlocked(ex, name)) {
+      return;
+    }
     var fake = manager.get(name);
     if (fake == null) {
       sendJson(ex, 400, "failure", "The dummy does not exist.");
+      return;
+    }
+    if (rejectBlocked(ex, fake.getName())) {
       return;
     }
     try {

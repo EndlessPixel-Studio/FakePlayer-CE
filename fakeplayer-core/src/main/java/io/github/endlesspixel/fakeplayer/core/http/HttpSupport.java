@@ -32,6 +32,7 @@ import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.logging.Logger;
 import java.util.stream.Collectors;
+import org.apache.commons.lang3.StringUtils;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -129,14 +130,50 @@ abstract class HttpSupport {
     return true;
   }
 
+  protected boolean isBlockedName(@Nullable String name) {
+    if (name == null || name.isBlank()) {
+      return false;
+    }
+    var blocked = config.getHttpAdminBlockedPlayers();
+    return blocked != null && blocked.contains(name.trim().toLowerCase(Locale.ROOT));
+  }
+
+  /** 拒绝被 http-admin.blocked-players 封禁的假人; 返回 true 表示已写出 403 响应。 */
+  protected boolean rejectBlocked(Exchange ex, @Nullable String... names) throws IOException {
+    for (var name : names) {
+      if (this.isBlockedName(name)) {
+        sendJson(ex, 403, "failure", "The fake player is blocked from HTTP API.");
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /** 与 NameManager 创建假人时使用相同的前后缀规则, 用于在 spawn 前判断最终名称是否被封禁。 */
+  protected @NotNull String decorateName(@NotNull String name) {
+    if (StringUtils.isNotBlank(config.getNamePrefix())) {
+      name = config.getNamePrefix().trim() + name;
+    }
+    if (StringUtils.isNotBlank(config.getNameSuffix())) {
+      name = name + config.getNameSuffix().trim();
+    }
+    return name;
+  }
+
   protected @Nullable Player requireFake(Exchange ex, @Nullable String name) throws IOException {
     if (name == null || name.isBlank()) {
       sendJson(ex, 400, "failure", "Name is required");
       return null;
     }
+    if (this.rejectBlocked(ex, name)) {
+      return null;
+    }
     var fake = manager.get(name);
     if (fake == null) {
       sendJson(ex, 400, "failure", "The dummy does not exist.");
+      return null;
+    }
+    if (this.rejectBlocked(ex, fake.getName())) {
       return null;
     }
     return fake;

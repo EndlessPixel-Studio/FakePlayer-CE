@@ -10,7 +10,7 @@
 
 # DO NOT EDIT
 # 不要修改
-version: 54
+version: 55
 
 
 # ============================================================
@@ -704,6 +704,11 @@ http-admin:
   # 可缓解 DNS rebinding (恶意网页把域名解析到本机再借浏览器访问本接口)
   # Host / Origin allowlist, empty means no check; mitigates DNS rebinding
   allowed-hosts: []
+  # 禁止通过 HTTP API 查询或操作的假人名称列表 (大小写不敏感, 写游戏内实际名称; 批量接口会跳过它们)
+  # 指定这些假人的接口返回 403; 修改后执行 /fp reload 或 HTTP /reload 生效
+  # Fake player names blocked from HTTP API access (case-insensitive, use in-game names).
+  # Endpoints targeting them return 403 and batch endpoints skip them. Reload to apply changes.
+  blocked-players: []
 
   # 跨域请求 / Cross-origin requests
   # 默认关闭; 关闭时不返回任何 Access-Control-* 响应头, 浏览器会阻止跨域调用, 行为与之前一致
