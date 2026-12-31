@@ -6,6 +6,7 @@ import io.github.endlesspixel.fakeplayer.proxy.protocol.ProxySyncProtocol;
 import io.github.hello09x.fakeplayer.api.platform.TaskHandle;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
+import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import java.util.logging.Level;
 import org.bukkit.Bukkit;
