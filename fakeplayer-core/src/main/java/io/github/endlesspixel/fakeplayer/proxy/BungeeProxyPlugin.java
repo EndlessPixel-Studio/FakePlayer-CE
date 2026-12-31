@@ -24,9 +24,7 @@ public final class BungeeProxyPlugin extends Plugin {
 
   @Override
   public void onEnable() {
-    var messenger = getProxy().getMessenger();
-    messenger.registerChannel(ProxySyncProtocol.CHANNEL, this);
-    messenger.registerOutgoingPluginChannel(this, ProxySyncProtocol.CHANNEL);
+    getProxy().registerChannel(ProxySyncProtocol.CHANNEL);
     getProxy().getPluginManager().registerListener(this, new Events());
     getProxy()
         .getScheduler()
@@ -37,9 +35,7 @@ public final class BungeeProxyPlugin extends Plugin {
 
   @Override
   public void onDisable() {
-    var messenger = getProxy().getMessenger();
-    messenger.unregisterChannel(ProxySyncProtocol.CHANNEL);
-    messenger.unregisterOutgoingPluginChannel(this, ProxySyncProtocol.CHANNEL);
+    getProxy().unregisterChannel(ProxySyncProtocol.CHANNEL);
     aggregator.clear();
   }
 

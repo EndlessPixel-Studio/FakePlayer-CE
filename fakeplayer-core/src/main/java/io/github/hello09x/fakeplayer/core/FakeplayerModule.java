@@ -3,6 +3,7 @@ package io.github.hello09x.fakeplayer.core;
 import com.google.inject.AbstractModule;
 import com.google.inject.Provides;
 import com.google.inject.Singleton;
+import io.github.endlesspixel.fakeplayer.core.manager.ProxySyncManager;
 import io.github.hello09x.devtools.core.translation.PluginTranslator;
 import io.github.hello09x.fakeplayer.api.action.ActionRegistry;
 import io.github.hello09x.fakeplayer.api.spi.NMSBridge;
@@ -88,12 +89,18 @@ public class FakeplayerModule extends AbstractModule {
       ActionManager actionManager,
       ActionRegistry actionRegistry,
       PluginTranslator translator,
-      PacketFakeplayerManager packetFakeplayerManager) {
+      PacketFakeplayerManager packetFakeplayerManager,
+      ProxySyncManager proxySyncManager) {
     if (!Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")
         || !ClassUtils.isClassExists("me.clip.placeholderapi.expansion.PlaceholderExpansion")) {
       return null;
     }
     return new FakeplayerPlaceholderExpansionImpl(
-        fakeplayerManager, actionManager, actionRegistry, translator, packetFakeplayerManager);
+        fakeplayerManager,
+        actionManager,
+        actionRegistry,
+        translator,
+        packetFakeplayerManager,
+        proxySyncManager);
   }
 }

@@ -8,6 +8,7 @@ import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.ServerConnection;
 import com.velocitypowered.api.proxy.messages.MinecraftChannelIdentifier;
+import com.velocitypowered.api.proxy.server.ServerPing;
 import io.github.endlesspixel.fakeplayer.proxy.protocol.ProxySyncProtocol;
 import java.time.Duration;
 import java.util.logging.Logger;
@@ -90,11 +91,7 @@ public final class VelocityProxyPlugin {
       if (totals.onlinePlayers() == 0) {
         return;
       }
-      var players = ping.getPlayers();
-      var max =
-          players == null
-              ? totals.onlinePlayers()
-              : Math.max(players.getMax(), totals.onlinePlayers());
+      var max = Math.max(ping.getPlayers().map(ServerPing.Players::getMax).orElse(0), totals.onlinePlayers());
       event.setPing(
           ping.asBuilder().onlinePlayers(totals.onlinePlayers()).maximumPlayers(max).build());
     }

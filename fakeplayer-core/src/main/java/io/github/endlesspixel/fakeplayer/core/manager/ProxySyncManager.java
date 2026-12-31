@@ -78,7 +78,7 @@ public class ProxySyncManager implements PluginMessageListener {
   }
 
   @Override
-  public void onPluginMessage(@NotNull String channel, @Nullable Player player, byte[] message) {
+  public void onPluginMessageReceived(@NotNull String channel, @NotNull Player player, byte[] message) {
     if (!ProxySyncProtocol.CHANNEL.equals(channel)) {
       return;
     }
@@ -95,20 +95,17 @@ public class ProxySyncManager implements PluginMessageListener {
       var reals = Math.max(0, Bukkit.getOnlinePlayers().size() - fakes);
       var payload =
           ProxySyncProtocol.encode(new ProxySyncProtocol.Report(serverName(), fakes, reals));
-      var messenger = main.getServer().getMessenger();
-      // BungeeCord 只接受经由在线玩家转发的插件消息, Velocity 现代转发两种都支持
+      // BungeeCord / Velocity 都接受经由在线玩家转发的插件消息; 无真人在线时跳过, 下个周期再试
       var relay = findRelayPlayer();
       if (relay != null) {
         relay.sendPluginMessage(main, ProxySyncProtocol.CHANNEL, payload);
-      } else {
-        messenger.sendPluginMessage(main, ProxySyncProtocol.CHANNEL, payload);
       }
     } catch (Exception e) {
       main.getLogger().log(Level.FINE, "Failed to report fake player counts to proxy", e);
     }
   }
 
-  private static @Nullable Player findRelayPlayer() {
+  private @Nullable Player findRelayPlayer() {
     for (var player : Bukkit.getOnlinePlayers()) {
       if (this.manager.isNotFake(player)) {
         return player;

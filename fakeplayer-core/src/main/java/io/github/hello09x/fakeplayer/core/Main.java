@@ -12,6 +12,7 @@ import io.github.endlesspixel.fakeplayer.core.aichat.AiChatCorpusStore;
 import io.github.endlesspixel.fakeplayer.core.aichat.AiChatHistoryStore;
 import io.github.endlesspixel.fakeplayer.core.database.DatabaseModule;
 import io.github.endlesspixel.fakeplayer.core.http.HttpAdminService;
+import io.github.endlesspixel.fakeplayer.core.manager.ProxySyncManager;
 import io.github.endlesspixel.fakeplayer.core.util.library.LibraryManager;
 import io.github.hello09x.devtools.command.CommandModule;
 import io.github.hello09x.devtools.core.TranslationModule;
