@@ -162,6 +162,7 @@ public final class Main extends JavaPlugin {
     }
 
     injector.getInstance(HttpAdminService.class).start();
+    injector.getInstance(ProxySyncManager.class).start();
 
     {
       var restoreManager = injector.getInstance(FakeplayerRestoreManager.class);
@@ -282,6 +283,7 @@ public final class Main extends JavaPlugin {
       Exceptions.suppress(this, () -> injector.getInstance(ScriptManager.class).shutdown());
     }
     Exceptions.suppress(this, () -> injector.getInstance(HttpAdminService.class).stop());
+    Exceptions.suppress(this, () -> injector.getInstance(ProxySyncManager.class).stop());
     Exceptions.suppress(
         this, () -> injector.getInstance(FakeplayerRestoreManager.class).saveSnapshotNow());
     Exceptions.suppress(this, () -> injector.getInstance(AiChatHistoryStore.class).flush());

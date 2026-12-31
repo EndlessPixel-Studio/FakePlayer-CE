@@ -7,6 +7,7 @@ import io.github.hello09x.devtools.core.translation.PluginTranslator;
 import io.github.hello09x.fakeplayer.api.action.ActionRegistry;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.constant.MetadataKeys;
+import io.github.endlesspixel.fakeplayer.core.manager.ProxySyncManager;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
 import io.github.hello09x.fakeplayer.core.manager.action.ActionManager;
 import io.github.hello09x.fakeplayer.core.packet.PacketFakeplayerManager;
@@ -50,6 +51,7 @@ public class FakeplayerPlaceholderExpansionImpl extends PlaceholderExpansion
   private final ActionRegistry actionRegistry;
   private final PluginTranslator translator;
   private final PacketFakeplayerManager packetManager;
+  private final ProxySyncManager proxySyncManager;
 
   @Inject
   public FakeplayerPlaceholderExpansionImpl(
@@ -57,12 +59,14 @@ public class FakeplayerPlaceholderExpansionImpl extends PlaceholderExpansion
       ActionManager actionManager,
       ActionRegistry actionRegistry,
       PluginTranslator translator,
-      PacketFakeplayerManager packetManager) {
+      PacketFakeplayerManager packetManager,
+      ProxySyncManager proxySyncManager) {
     this.manager = manager;
     this.actionManager = actionManager;
     this.actionRegistry = actionRegistry;
     this.translator = translator;
     this.packetManager = packetManager;
+    this.proxySyncManager = proxySyncManager;
   }
 
   @Override
@@ -85,6 +89,15 @@ public class FakeplayerPlaceholderExpansionImpl extends PlaceholderExpansion
   @Override
   public @Nullable String onPlaceholderRequest(@Nullable Player player, @NotNull String params) {
     var key = params.toLowerCase(Locale.ROOT);
+
+    // 代理同步: 未启用或尚未收到代理广播时返回 null (占位符保持原样)
+    if (key.equals("network_total") || key.equals("network_online")) {
+      var totals = proxySyncManager.getTotals();
+      if (totals == null) {
+        return null;
+      }
+      return String.valueOf(key.equals("network_total") ? totals.fakePlayers() : totals.onlinePlayers());
+    }
 
     // 全局: /papi parse --null fakeplayer_total
     if (key.equals("total") || key.equals("list_size")) {

@@ -110,6 +110,14 @@
           </div>
           <p><code>fakeplayer-mcdr/</code> 提供单服配套插件，通过 <code>ServerInterface</code> 执行本服 <code>/fp</code> 命令，支持 <code>!!fp</code> 命令树、MCDR 权限等级与 TAB 补全。版本号 <code>fp-mcdr.buildN</code> 仅作版本标识、不提供预编译下载，请自行打包（<code>cd fakeplayer-mcdr &amp;&amp; zip -r ../fakeplayer_ce.mcdr mcdreforged.plugin.json fakeplayer_ce</code>）或将目录直接放进 MCDR 的 <code>plugins/</code>；不含跨服控制端。</p>
         </article>
+
+        <article class="compat-card">
+          <div class="compat-card-head">
+            <h3>Velocity / BungeeCord</h3>
+            <span class="tag optional">同一 jar · 默认关闭</span>
+          </div>
+          <p>主插件 jar 同时是 Velocity / BungeeCord 代理插件，放进代理的 <code>plugins/</code> 即可，无需额外 jar。在各后端 <code>config.yml</code> 启用 <code>proxy-sync.enabled</code> 后，代理汇总全网假人数写入服务器列表 Ping 并广播回子服，可用 <code>fakeplayer_network_total</code> / <code>fakeplayer_network_online</code> 占位符或 HTTP <code>/info</code> 读取；未启用时统计保持单服口径。</p>
+        </article>
       </div>
     </section>
 

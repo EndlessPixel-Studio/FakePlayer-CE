@@ -10,7 +10,7 @@
 
 # DO NOT EDIT
 # 不要修改
-version: 54
+version: 55
 
 
 # ============================================================
@@ -375,6 +375,18 @@ action-per-tick-limit: 200
 # This smooths per-tick entity load at the cost of proportionally slower movement / pathfinding for fake players
 # Set to 0 or a negative value for no limit
 entity-tick-per-tick-limit: 0
+
+# ============================================================
+# 跨代理 / 跨服假人数量同步 / Proxy sync
+# ============================================================
+# 把同一个 jar 放进 Velocity / BungeeCord 代理的 plugins/ 目录即可启用代理端。
+# Put the same jar in the proxy's plugins/ directory to enable the proxy side.
+# 关闭时统计保持原来的单服口径; 占位符 fakeplayer_network_total / fakeplayer_network_online 与 HTTP /info 的网络字段仅在启用时有值。
+proxy-sync:
+  # 是否启用 / Whether to enable this feature
+  enabled: false
+  # 上报周期 (秒) / Report interval in seconds
+  interval: 5
 
 
 # ============================================================

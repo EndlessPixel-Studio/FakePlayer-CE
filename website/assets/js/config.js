@@ -13,7 +13,7 @@
         scriptItems.push({ group, path, v, t, d, n: n || '' });
       }
 
-      add('基础', 'version', 54, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
+      add('基础', 'version', 55, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
       add('语言 / Language', 'i18n.locale', 'zh', 'string', '插件消息与命令帮助使用的语言。', '可选：en、zh、zh_cn、zh_tw、zh_hk、ja、pt_br。大小写不敏感，连字符也会被接受。');
       add('数量限制 / Limits', 'server-limit', 1000, 'int', '整台服务器同时存在的假人总数上限。');
       add('数量限制 / Limits', 'player-limit', 1, 'int', '每个玩家默认可召唤的假人数量上限。');
@@ -68,6 +68,8 @@
       add('性能保护 / TPS protection', 'tps-adaptive.interval', 60, 'int', 'TPS 检测间隔，单位秒。');
       add('性能保护 / TPS protection', 'tps-adaptive.threshold', 17.0, 'float', 'TPS 阈值；低于它每个周期降 1，恢复后每个周期升 1。');
       add('性能保护 / TPS protection', 'tps-adaptive.min-count', 1, 'int', '动态上限的最低值。');
+      add('代理同步 / Proxy sync', 'proxy-sync.enabled', false, 'bool', '是否启用跨代理 / 跨服假人数量同步。', '把同一个 jar 放进 Velocity / BungeeCord 代理的 plugins/ 目录; 未启用时统计保持单服口径。');
+      add('代理同步 / Proxy sync', 'proxy-sync.interval', 5, 'int', '向代理上报本服假人数量的周期，单位秒。');
       add('自动调度 / Auto schedule', 'auto-schedule.enabled', false, 'bool', '是否启用时段 / 负载自动调度。', '只管理创建者为 AutoSchedule 的假人，不影响玩家手动召唤的假人；默认关闭。');
       add('自动调度 / Auto schedule', 'auto-schedule.interval', 30, 'int', '调度周期，单位秒。');
       add('自动调度 / Auto schedule', 'auto-schedule.batch-size', 2, 'int', '每周期最多增减的假人数量。', '0 表示不限制；小批量逐步增减可以避免瞬间生成或移除大量实体。');
@@ -262,6 +264,8 @@
         'database': '数据库父节点。type 决定使用 SQLite 还是 MySQL；MySQL 子项只在 type 为 mysql 时生效。',
         'database.mysql': 'MySQL 连接参数。修改后需要重启插件；从 SQLite 切换过来还要执行 /fp migrate-db。',
         'tps-adaptive': '动态假人上限的一组参数，低 TPS 时自动降低每位玩家的额度。',
+        'proxy-sync': '跨代理假人数量同步。把同一个 jar 放进 Velocity / BungeeCord 代理的 plugins/ 目录即可启用代理端, 无需额外 jar。',
+        'proxy-sync.enabled': '后端是否向代理上报假人数量并接收全网总数, 默认关闭。启用后提供 fakeplayer_network_total / fakeplayer_network_online 占位符与 HTTP /info 网络字段。',
         'auto-schedule': '时段 / 负载自动调度的总开关与规则。只管理创建者为 AutoSchedule 的假人；profiles 缺失时使用内置 lowcost/balanced/pro，显式留空则不生成假人。',
         'auto-schedule.profiles': '档位表：每个档位有 count（基础数量）、per-player（每名在线真人额外增加的数量，向下取整）和 max（上限，0 为不限）。',
         'auto-schedule.profiles.lowcost': '低负载档位示例：固定 2 个左右，最多 10 个。',
