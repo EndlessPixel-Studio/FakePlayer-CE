@@ -17,8 +17,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 后端子服的代理同步管理器。
  *
- * <p>默认关闭。启用后周期性上报本服假人/真人数量到代理, 并接收代理广播的全网总数供占位符与 HTTP 接口读取。
- * 未安装代理端或未启用时, 所有统计保持原来的单服口径。
+ * <p>默认关闭。启用后周期性上报本服假人/真人数量到代理, 并接收代理广播的全网总数供占位符与 HTTP 接口读取。 未安装代理端或未启用时, 所有统计保持原来的单服口径。
  */
 @Singleton
 public class ProxySyncManager implements PluginMessageListener {
@@ -91,10 +90,10 @@ public class ProxySyncManager implements PluginMessageListener {
   private void report() {
     var main = Main.getInstance();
     try {
-      var fakes =
-          this.manager.getSize() + main.getPacketFakeplayerManager().getAll().size();
+      var fakes = this.manager.getSize() + main.getPacketFakeplayerManager().getAll().size();
       var reals = Math.max(0, Bukkit.getOnlinePlayers().size() - fakes);
-      var payload = ProxySyncProtocol.encode(new ProxySyncProtocol.Report(serverName(), fakes, reals));
+      var payload =
+          ProxySyncProtocol.encode(new ProxySyncProtocol.Report(serverName(), fakes, reals));
       var messenger = main.getServer().getMessenger();
       // BungeeCord 只接受经由在线玩家转发的插件消息, Velocity 现代转发两种都支持
       var relay = findRelayPlayer();

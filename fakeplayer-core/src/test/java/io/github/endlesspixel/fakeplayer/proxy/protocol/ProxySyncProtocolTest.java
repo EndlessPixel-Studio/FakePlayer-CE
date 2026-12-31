@@ -33,7 +33,8 @@ class ProxySyncProtocolTest {
   void rejectsMalformedMessages() {
     assertNull(ProxySyncProtocol.decodeReport(new byte[0]));
     assertNull(ProxySyncProtocol.decodeReport("TOTAL|1|2|3".getBytes(StandardCharsets.UTF_8)));
-    assertNull(ProxySyncProtocol.decodeReport("REPORT|lobby|-1|3".getBytes(StandardCharsets.UTF_8)));
+    assertNull(
+        ProxySyncProtocol.decodeReport("REPORT|lobby|-1|3".getBytes(StandardCharsets.UTF_8)));
     assertNull(ProxySyncProtocol.decodeReport("REPORT||1|3".getBytes(StandardCharsets.UTF_8)));
     assertNull(ProxySyncProtocol.decodeTotals("REPORT|lobby|1|3".getBytes(StandardCharsets.UTF_8)));
     assertNull(ProxySyncProtocol.decodeTotals("TOTAL|1|2".getBytes(StandardCharsets.UTF_8)));

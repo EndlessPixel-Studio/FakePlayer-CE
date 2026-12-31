@@ -3,11 +3,11 @@ package io.github.hello09x.fakeplayer.core.placeholder;
 import com.google.common.collect.Iterables;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import io.github.endlesspixel.fakeplayer.core.manager.ProxySyncManager;
 import io.github.hello09x.devtools.core.translation.PluginTranslator;
 import io.github.hello09x.fakeplayer.api.action.ActionRegistry;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.constant.MetadataKeys;
-import io.github.endlesspixel.fakeplayer.core.manager.ProxySyncManager;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
 import io.github.hello09x.fakeplayer.core.manager.action.ActionManager;
 import io.github.hello09x.fakeplayer.core.packet.PacketFakeplayerManager;
@@ -96,7 +96,8 @@ public class FakeplayerPlaceholderExpansionImpl extends PlaceholderExpansion
       if (totals == null) {
         return null;
       }
-      return String.valueOf(key.equals("network_total") ? totals.fakePlayers() : totals.onlinePlayers());
+      return String.valueOf(
+          key.equals("network_total") ? totals.fakePlayers() : totals.onlinePlayers());
     }
 
     // 全局: /papi parse --null fakeplayer_total
