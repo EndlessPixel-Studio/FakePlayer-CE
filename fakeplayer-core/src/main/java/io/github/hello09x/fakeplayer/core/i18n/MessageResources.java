@@ -28,18 +28,25 @@ public final class MessageResources {
 
   /** 内置语言代码；顺序决定 {@code /fp lang} 的补全顺序。 */
   private static final List<String> BUILT_IN =
-      List.of("en", "zh", "zh_cn", "zh_tw", "zh_hk", "ja", "pt_br");
+      List.of(
+          "en", "zh", "zh_cn", "zh_tw", "zh_hk", "ja", "pt_br", "ru", "pl", "es", "tr", "fr", "de");
 
   /** 语言代码到实际资源的映射；资源名大小写敏感，不能直接由小写代码拼出来。 */
   private static final Map<String, String> RESOURCE_NAMES =
-      Map.of(
-          "en", BASE_PATH,
-          "zh", BUNDLE_PATH + "_zh" + EXTENSION,
-          "zh_cn", BUNDLE_PATH + "_zh" + EXTENSION,
-          "zh_tw", BUNDLE_PATH + "_zh_TW" + EXTENSION,
-          "zh_hk", BUNDLE_PATH + "_zh_HK" + EXTENSION,
-          "ja", BUNDLE_PATH + "_ja" + EXTENSION,
-          "pt_br", BUNDLE_PATH + "_pt_BR" + EXTENSION);
+      Map.ofEntries(
+          Map.entry("en", BASE_PATH),
+          Map.entry("zh", BUNDLE_PATH + "_zh" + EXTENSION),
+          Map.entry("zh_cn", BUNDLE_PATH + "_zh" + EXTENSION),
+          Map.entry("zh_tw", BUNDLE_PATH + "_zh_TW" + EXTENSION),
+          Map.entry("zh_hk", BUNDLE_PATH + "_zh_HK" + EXTENSION),
+          Map.entry("ja", BUNDLE_PATH + "_ja" + EXTENSION),
+          Map.entry("pt_br", BUNDLE_PATH + "_pt_BR" + EXTENSION),
+          Map.entry("ru", BUNDLE_PATH + "_ru" + EXTENSION),
+          Map.entry("pl", BUNDLE_PATH + "_pl" + EXTENSION),
+          Map.entry("es", BUNDLE_PATH + "_es" + EXTENSION),
+          Map.entry("tr", BUNDLE_PATH + "_tr" + EXTENSION),
+          Map.entry("fr", BUNDLE_PATH + "_fr" + EXTENSION),
+          Map.entry("de", BUNDLE_PATH + "_de" + EXTENSION));
 
   private MessageResources() {}
 

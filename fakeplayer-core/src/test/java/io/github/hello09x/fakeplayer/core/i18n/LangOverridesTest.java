@@ -43,6 +43,6 @@ class LangOverridesTest {
 
   @Test
   void unknownCodeHasNoResource() {
-    assertNull(LangOverrides.resourceName("fr"));
+    assertNull(LangOverrides.resourceName("ko"));
   }
 }

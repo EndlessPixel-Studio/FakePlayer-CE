@@ -68,7 +68,7 @@ fakeplayer-dist    把所有东西打包成单一 fakeplayer-fp.buildN.jar
 ### 配置
 
 - 改动 `fakeplayer-core/src/main/resources/config.yml` 的键或默认值时**必须把顶部 `version:` +1**，并在 CHANGELOG 提一句；仅修正注释措辞不需要。
-- 新增用户可见文案要补全五份 `message/*.properties`（`message.properties`、`message_zh.properties`、`message_zh_TW.properties`、`message_zh_HK.properties`、`message_ja.properties`），并按现有格式做 ASCII 转义（`\uXXXX`）；语言代码 `zh_cn` 是 `zh` 的别名，没有独立文件。`./gradlew check` 会通过 `verifyMessageKeys` 检查五份 key 集合一致。
+- 新增用户可见文案要补全全部内置 `message/*.properties`（`message.properties`、`message_zh.properties`、`message_zh_TW.properties`、`message_zh_HK.properties`、`message_ja.properties`、`message_pt_BR.properties`、`message_ru.properties`、`message_pl.properties`、`message_es.properties`、`message_tr.properties`、`message_fr.properties`、`message_de.properties`），并按现有格式做 ASCII 转义（`\uXXXX`）；语言代码 `zh_cn` 是 `zh` 的别名，没有独立文件。`./gradlew check` 会通过 `verifyMessageKeys` 检查所有语言文件的 key 集合一致。
 
 ### 文档
 
@@ -90,7 +90,7 @@ op 与控制台可以按名字操作**任意**假人；普通玩家只能操作�
 
 ## 翻译
 
-补充或改进译文是很合适的第一个贡献。内置语言代码为 `en`、`zh` / `zh_cn`、`zh_tw`、`zh_hk`、`ja`、`pt_br`（`zh_cn` 是 `zh` 的别名），文件在 `fakeplayer-core/src/main/resources/message/`。若要新增语言：加文件、在 `config.yml` 的 `i18n.locale` 注释里登记、并更新四份 README 的语言列表。
+补充或改进译文是很合适的第一个贡献。内置语言代码为 `en`、`zh` / `zh_cn`、`zh_tw`、`zh_hk`、`ja`、`pt_br`、`ru`、`pl`、`es`、`tr`、`fr`、`de`（`zh_cn` 是 `zh` 的别名），文件在 `fakeplayer-core/src/main/resources/message/`。若要新增语言：加文件、在 `MessageResources` 注册、更新 `config.yml` 的 `i18n.locale` 注释和网站配置列表。
 
 ## 行为准则
 

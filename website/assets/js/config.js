@@ -14,7 +14,7 @@
       }
 
       add('基础', 'version', 55, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
-      add('语言 / Language', 'i18n.locale', 'zh', 'string', '插件消息与命令帮助使用的语言。', '可选：en、zh、zh_cn、zh_tw、zh_hk、ja、pt_br。大小写不敏感，连字符也会被接受。');
+      add('语言 / Language', 'i18n.locale', 'zh', 'string', '插件消息与命令帮助使用的语言。', '可选：en、zh、zh_cn、zh_tw、zh_hk、ja、pt_br、ru、pl、es、tr、fr、de。大小写不敏感，连字符也会被接受。');
       add('数量限制 / Limits', 'server-limit', 1000, 'int', '整台服务器同时存在的假人总数上限。');
       add('数量限制 / Limits', 'player-limit', 1, 'int', '每个玩家默认可召唤的假人数量上限。');
       add('数量限制 / Limits', 'spawn-limit', {}, 'map', '按权限给特定玩家更高的召唤上限，键名为权限后缀。', '权限格式为 fakeplayer.spawn.limit.<名称>；拥有多个时取最大值；OP 不受限制。配置示例：vip: 10。');
@@ -309,7 +309,7 @@
 
       const extraDetails = {
         'version': { tip: '升级插件后不要删除此键，也不要手写成其他数字。' },
-        'i18n.locale': { tip: '推荐保持 zh；繁体可用 zh_tw 或 zh_hk，巴西葡语用 pt_br；zh_cn 是简体别名。', related: '/fp reload · /fp lang' },
+        'i18n.locale': { tip: '推荐保持 zh；繁体可用 zh_tw 或 zh_hk，巴西葡语用 pt_br，另有 ru/pl/es/tr/fr/de；zh_cn 是简体别名。', related: '/fp reload · /fp lang' },
         'server-limit': { tip: '设为 0 表示不允许任何假人；大型区块加载场景建议配合 tps-adaptive 一起用。' },
         'player-limit': { tip: '普通玩家的建议值为 1-3。需要更高额度时优先用 spawn-limit 按权限发放。' },
         'spawn-limit': { d: '按权限后缀配置更高的召唤上限，例如 vip: 10 对应权限 fakeplayer.spawn.limit.vip。', tip: '多个权限同时存在时取最大值；OP 不受限制。修改后无需改权限文件，但需让权限插件刷新。', related: '/fp reload' },
