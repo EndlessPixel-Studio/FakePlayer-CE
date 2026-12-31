@@ -13,8 +13,10 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 ## fp.build28 - (Not published | 未发布)
 
 ### English
+- **Added Russian, Polish, Spanish, Turkish, French and German locales ([#287](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/287)).** Bundled `message_ru/pl/es/tr/fr/de.properties`, registered them for `i18n.locale`, `/fp lang` completion and player-locale fallback, and updated the website and contributor docs.
 
 ### 中文
+- **新增俄语、波兰语、西班牙语、土耳其语、法语和德语语言包（[#287](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/287)）。** 内置 `message_ru/pl/es/tr/fr/de.properties`，并注册到 `i18n.locale`、`/fp lang` 补全与玩家客户端语言回退，同时更新官网配置说明与贡献文档。
 
 ## fp.build27 - 2026-12-26
 

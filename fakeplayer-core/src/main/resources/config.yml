@@ -16,7 +16,7 @@ version: 54
 # ============================================================
 # 语言 / Language
 # ============================================================
-# 可选项: en, zh, zh_cn, zh_tw, zh_hk, ja, pt_br
+# 可选项: en, zh, zh_cn, zh_tw, zh_hk, ja, pt_br, ru, pl, es, tr, fr, de
 i18n:
   locale: zh
 

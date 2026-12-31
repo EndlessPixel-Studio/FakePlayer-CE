@@ -92,11 +92,12 @@ are handled inside the version modules.
 - Any change to keys or defaults in `fakeplayer-core/src/main/resources/config.yml` **bumps the
   `version:` number** at the top of the file and gets a CHANGELOG line. Comment-only wording fixes
   do not need a bump.
-- New user-visible messages must be added to all five `message/*.properties` files
-  (`message.properties`, `message_zh.properties`, `message_zh_TW.properties`,
-  `message_zh_HK.properties`, `message_ja.properties`), ASCII-escaped (`\uXXXX`).
-  Locale code `zh_cn` is an alias of `zh` and has no separate file. `./gradlew check` runs
-  `verifyMessageKeys`, which fails when key sets differ.
+- New user-visible messages must be added to every bundled `message/*.properties` file
+  (`message.properties`, `message_zh.properties`, `message_zh_TW.properties`, `message_zh_HK.properties`,
+  `message_ja.properties`, `message_pt_BR.properties`, `message_ru.properties`, `message_pl.properties`,
+  `message_es.properties`, `message_tr.properties`, `message_fr.properties`, `message_de.properties`),
+  ASCII-escaped (`\uXXXX`). Locale code `zh_cn` is an alias of `zh` and has no separate file.
+  `./gradlew check` runs `verifyMessageKeys`, which fails when key sets differ.
 
 ### Documentation
 
@@ -126,10 +127,9 @@ follow this rule (`sender.isOp() ? manager.get(name) : manager.get(sender, name)
 
 ## Translations
 
-Adding or improving a translation is a great first contribution. The built-in locales are `en`, `zh` / `zh_cn`, `zh_tw`, `zh_hk`, `ja` and `pt_br` (`zh_cn` is an alias of
-`zh`); message files live in
-`fakeplayer-core/src/main/resources/message/`. If you want to add a new locale, add the file,
-register it in the `i18n.locale` comment in `config.yml`, and update the four READMEs' locale list.
+Adding or improving a translation is a great first contribution. The built-in locales are `en`, `zh` / `zh_cn`, `zh_tw`, `zh_hk`, `ja`, `pt_br`, `ru`, `pl`, `es`, `tr`, `fr` and `de` (`zh_cn` is an alias of
+`zh`); message files live in `fakeplayer-core/src/main/resources/message/`. To add a new locale, add the file,
+register it in `MessageResources`, update the `i18n.locale` comment in `config.yml` and the website config list.
 
 ## Code of conduct
 

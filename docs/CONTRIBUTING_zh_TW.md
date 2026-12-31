@@ -68,7 +68,7 @@ fakeplayer-dist    把所有東西打包成單一 fakeplayer-fp.buildN.jar
 ### 設定
 
 - 改動 `fakeplayer-core/src/main/resources/config.yml` 的鍵或預設值時**必須把頂部 `version:` +1**，並在 CHANGELOG 提一句；僅修正註解措辭不需要。
-- 新增使用者可見文案要補齊五份 `message/*.properties`（`message.properties`、`message_zh.properties`、`message_zh_TW.properties`、`message_zh_HK.properties`、`message_ja.properties`），並依現有格式做 ASCII 轉義（`\uXXXX`）；語言代碼 `zh_cn` 是 `zh` 的別名，沒有獨立檔案。`./gradlew check` 會透過 `verifyMessageKeys` 檢查五份 key 集合一致。
+- 新增使用者可見文案要補齊全部內建 `message/*.properties`（`message.properties`、`message_zh.properties`、`message_zh_TW.properties`、`message_zh_HK.properties`、`message_ja.properties`、`message_pt_BR.properties`、`message_ru.properties`、`message_pl.properties`、`message_es.properties`、`message_tr.properties`、`message_fr.properties`、`message_de.properties`），並依現有格式做 ASCII 轉義（`\uXXXX`）；語言代碼 `zh_cn` 是 `zh` 的別名，沒有獨立檔案。`./gradlew check` 會透過 `verifyMessageKeys` 檢查所有語言檔案的 key 集合一致。
 
 ### 文件
 
@@ -90,7 +90,7 @@ op 與主控台可以依名稱操作**任意**假人；一般玩家只能操作�
 
 ## 翻譯
 
-補充或改進譯文是很合適的第一個貢獻。內建語言代碼為 `en`、`zh` / `zh_cn`、`zh_tw`、`zh_hk`、`ja`、`pt_br`（`zh_cn` 是 `zh` 的別名），檔案在 `fakeplayer-core/src/main/resources/message/`。若要新增語言：加檔案、在 `config.yml` 的 `i18n.locale` 註解裡登記、並更新四份 README 的語言列表。
+補充或改進譯文是很合適的第一個貢獻。內建語言代碼為 `en`、`zh` / `zh_cn`、`zh_tw`、`zh_hk`、`ja`、`pt_br`、`ru`、`pl`、`es`、`tr`、`fr`、`de`（`zh_cn` 是 `zh` 的別名），檔案在 `fakeplayer-core/src/main/resources/message/`。若要新增語言：加檔案、在 `MessageResources` 註冊、更新 `config.yml` 的 `i18n.locale` 註解和網站設定列表。
 
 ## 行為準則
 
