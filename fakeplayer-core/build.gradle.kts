@@ -44,7 +44,7 @@ dependencies {
 
     // 复合插件: 代理端入口只在代理运行时加载, API 由 Velocity / BungeeCord 提供
     compileOnly("com.velocitypowered:velocity-api:3.4.0-SNAPSHOT")
-    compileOnly("net.md-5:bungeecord-api:1.21-R0.1")
+    compileOnly("net.md-5:bungeecord-api:1.21-R0.4")
 
     // CommandAPI for command handling
     // 12.1.0 adds Minecraft 26.3 support (required for the 26.3-26.4.1 compatibility module)
