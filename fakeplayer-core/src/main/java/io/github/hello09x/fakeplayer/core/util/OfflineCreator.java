@@ -3,7 +3,6 @@ package io.github.hello09x.fakeplayer.core.util;
 import java.util.Collections;
 import java.util.Set;
 import java.util.UUID;
-import net.kyori.adventure.identity.Identity;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.Server;
@@ -59,9 +58,6 @@ public class OfflineCreator implements CommandSender {
 
   @Override
   public void sendMessage(@NotNull Component message) {}
-
-  @Override
-  public void sendMessage(@NotNull Identity source, @NotNull Component message) {}
 
   @Override
   public boolean isOp() {

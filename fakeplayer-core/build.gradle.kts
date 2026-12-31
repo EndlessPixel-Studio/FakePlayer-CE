@@ -43,7 +43,11 @@ dependencies {
     compileOnly("com.mysql:mysql-connector-j:26.10.0")
 
     // 复合插件: 代理端入口只在代理运行时加载, API 由 Velocity / BungeeCord 提供
-    compileOnly("com.velocitypowered:velocity-api:3.4.0-SNAPSHOT")
+    // velocity-api 4.4.1 的 BOM 会把 Adventure 5.2.0 带入编译类路径, 与下面 shade 的 4.17.0 不一致,
+    // 会导致编译期与运行期方法签名不匹配 (NoSuchMethodError), 因此排除其传递的 Adventure。
+    compileOnly("com.velocitypowered:velocity-api:4.4.1") {
+        exclude(group = "net.kyori")
+    }
     compileOnly("net.md-5:bungeecord-api:1.21-R0.4")
 
     // CommandAPI for command handling
