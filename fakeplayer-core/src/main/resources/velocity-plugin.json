@@ -1,0 +1,8 @@
+{
+  "id": "fakeplayer-ce",
+  "name": "FakePlayer-CE",
+  "version": "${revision}",
+  "description": "Community-maintained continuation version of the FakePlayer plugin",
+  "authors": ["EndlessPixel"],
+  "dependencies": []
+}
