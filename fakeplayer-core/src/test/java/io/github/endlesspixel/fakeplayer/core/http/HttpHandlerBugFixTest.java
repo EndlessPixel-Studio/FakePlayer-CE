@@ -16,6 +16,7 @@ import com.google.inject.Injector;
 import io.github.endlesspixel.fakeplayer.core.aichat.AiChatConfig;
 import io.github.endlesspixel.fakeplayer.core.aichat.AiChatManager;
 import io.github.endlesspixel.fakeplayer.core.manager.AutoScheduleManager;
+import io.github.endlesspixel.fakeplayer.core.manager.ProxySyncManager;
 import io.github.endlesspixel.fakeplayer.core.manager.TpsAdaptiveLimitManager;
 import io.github.hello09x.devtools.core.translation.PluginTranslator;
 import io.github.hello09x.fakeplayer.api.platform.ServerPlatform;
@@ -254,9 +255,11 @@ class HttpHandlerBugFixTest {
     var scriptConfig = mock(ScriptConfig.class);
     var tpsLimiter = mock(TpsAdaptiveLimitManager.class);
     var autoSchedule = mock(AutoScheduleManager.class);
+    var proxySync = mock(ProxySyncManager.class);
     when(injector.getInstance(ScriptConfig.class)).thenReturn(scriptConfig);
     when(injector.getInstance(TpsAdaptiveLimitManager.class)).thenReturn(tpsLimiter);
     when(injector.getInstance(AutoScheduleManager.class)).thenReturn(autoSchedule);
+    when(injector.getInstance(ProxySyncManager.class)).thenReturn(proxySync);
     Field injectorField = Main.class.getDeclaredField("injector");
     injectorField.setAccessible(true);
     injectorField.set(main, injector);
@@ -299,6 +302,7 @@ class HttpHandlerBugFixTest {
     verify(tabTeam).rebuild();
     verify(tpsLimiter).reload();
     verify(autoSchedule).reload();
+    verify(proxySync).reload();
     verify(translator).reload();
   }
 

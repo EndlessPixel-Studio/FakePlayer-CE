@@ -174,13 +174,23 @@ public class FakeplayerTabTeamManager {
     }
   }
 
-  private static @NotNull String teamName(int order, @NotNull String group) {
+  static @NotNull String teamName(int order, @NotNull String group) {
     var clean = group.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_]", "_");
     if (clean.isBlank()) {
       clean = "default";
     }
     var rank = String.format(Locale.ROOT, "%03d", Math.max(0, Math.min(999, order)));
-    var name = "fp" + rank + "_" + clean;
-    return name.length() <= 16 ? name : name.substring(0, 16);
+    var prefix = "fp" + rank + "_";
+    if (prefix.length() + clean.length() <= 16) {
+      return prefix + clean;
+    }
+    // 队伍名最长 16 字符, 超长组名如果直接截断会让共享前缀的组 (如 administrator /
+    // administration) 撞进同一个队伍, 导致前缀和排序混在一起; 保留可读前缀并追加稳定的
+    // 4 位哈希后缀, 既满足长度限制也区分不同组。
+    var suffixBudget = 16 - prefix.length();
+    var hash = String.format(Locale.ROOT, "%04x", clean.hashCode() & 0xffff);
+    var readableBudget = Math.max(0, suffixBudget - hash.length() - 1);
+    var readable = clean.substring(0, Math.min(clean.length(), readableBudget));
+    return readable.isEmpty() ? prefix + hash : prefix + readable + "_" + hash;
   }
 }

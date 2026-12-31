@@ -330,6 +330,7 @@ final class HttpPlayerHandler extends HttpSupport {
                 Main.getInstance().getTabTeamManager().rebuild();
                 Main.getInjector().getInstance(TpsAdaptiveLimitManager.class).reload();
                 Main.getInjector().getInstance(AutoScheduleManager.class).reload();
+                Main.getInjector().getInstance(ProxySyncManager.class).reload();
                 translator.reload();
                 return config.isConfigFileOutOfDate();
               });

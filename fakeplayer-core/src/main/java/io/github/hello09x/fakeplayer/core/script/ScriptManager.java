@@ -90,6 +90,8 @@ public class ScriptManager {
       this.generation++;
       toCancel = new ArrayList<>(this.pendingTasks.values());
       this.pendingTasks.clear();
+      // 已取消的延迟任务不会再执行 continuation，必须同时释放脚本活跃计数
+      this.activeScripts.clear();
     }
     for (var handle : toCancel) {
       try {
@@ -283,20 +285,20 @@ public class ScriptManager {
         }
         if (!isOnOwnerThread(player)) {
           // Player sender 的命令必须回到其所属实体/区域线程执行, 避免在全局线程跨线程读写玩家状态
-          if (allowThreadHop) {
+          if (allowThreadHop
+              && runOnOwner(
+                  plugin,
+                  player,
+                  () ->
+                      executeFrom(
+                          sender,
+                          actions,
+                          startIndex,
+                          notifySender,
+                          expectedGeneration,
+                          false,
+                          activeKey))) {
             keepActive = true;
-            runOnOwner(
-                plugin,
-                player,
-                () ->
-                    executeFrom(
-                        sender,
-                        actions,
-                        startIndex,
-                        notifySender,
-                        expectedGeneration,
-                        false,
-                        activeKey));
           }
           return;
         }
@@ -314,13 +316,20 @@ public class ScriptManager {
         if (action instanceof ScriptParser.Sleep sleep) {
           if (sleep.ticks() > 0) {
             var next = index;
-            scheduleDelayed(
+            if (scheduleDelayed(
                 sender,
                 sleep.ticks(),
                 () ->
                     executeFrom(
-                        sender, actions, next, notifySender, expectedGeneration, true, activeKey));
-            keepActive = true;
+                        sender,
+                        actions,
+                        next,
+                        notifySender,
+                        expectedGeneration,
+                        true,
+                        activeKey))) {
+              keepActive = true;
+            }
             return;
           }
           continue;
@@ -372,13 +381,13 @@ public class ScriptManager {
     return !this.shutdown && this.generation == expectedGeneration && plugin.isEnabled();
   }
 
-  private void scheduleDelayed(
+  private boolean scheduleDelayed(
       @NotNull CommandSender sender, long delayTicks, @NotNull Runnable continuation) {
     var plugin = Main.getInstance();
     Object token = new Object();
     synchronized (this.taskLock) {
       if (this.shutdown) {
-        return;
+        return false;
       }
       TaskHandle handle =
           sender instanceof Entity entity
@@ -386,29 +395,31 @@ public class ScriptManager {
               : Schedulers.globalLater(plugin, delayTicks, wrap(token, continuation));
       if (handle == null) {
         // 实体已被移除或调度失败, 直接终止该脚本后续步骤
-        return;
+        return false;
       }
       if (this.shutdown) {
         handle.cancel();
-        return;
+        return false;
       }
       this.pendingTasks.put(token, handle);
+      return true;
     }
   }
 
-  private void runOnOwner(
+  private boolean runOnOwner(
       @NotNull Main plugin, @NotNull Player player, @NotNull Runnable continuation) {
     Object token = new Object();
     synchronized (this.taskLock) {
       if (this.shutdown) {
-        return;
+        return false;
       }
       var handle = Schedulers.runFor(plugin, player, wrap(token, continuation));
       if (this.shutdown) {
         handle.cancel();
-      } else {
-        this.pendingTasks.put(token, handle);
+        return false;
       }
+      this.pendingTasks.put(token, handle);
+      return true;
     }
   }
 
