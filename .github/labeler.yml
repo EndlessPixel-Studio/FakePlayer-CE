@@ -48,3 +48,21 @@
 "mcdr":
   - changed-files:
       - any-glob-to-any-file: ['fakeplayer-mcdr/**']
+"proxy":
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'fakeplayer-core/src/**/proxy/**'
+          - 'fakeplayer-core/src/**/ProxySync*.java'
+          - 'fakeplayer-core/src/main/java/**/ProxySupport.java'
+          - 'fakeplayer-core/src/main/resources/velocity-plugin.json'
+          - 'fakeplayer-core/src/main/resources/bungee.yml'
+"velocity":
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'fakeplayer-core/src/main/java/**/VelocityProxyPlugin.java'
+          - 'fakeplayer-core/src/main/resources/velocity-plugin.json'
+"bungeecord":
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'fakeplayer-core/src/main/java/**/BungeeProxyPlugin.java'
+          - 'fakeplayer-core/src/main/resources/bungee.yml'
