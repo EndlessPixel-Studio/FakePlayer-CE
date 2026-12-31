@@ -1,0 +1,42 @@
+name: Contributors
+
+# 每天从 GitHub Contributors API 生成头像墙与统计数据, 替换第三方 contrib.rocks 图片。
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: contributors
+  cancel-in-progress: true
+
+jobs:
+  generate:
+    name: Generate contributor stats
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Generate contributors assets
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          python3 -m py_compile .github/scripts/generate_contributors.py
+          python3 .github/scripts/generate_contributors.py
+
+      - name: Commit changes
+        run: |
+          if git diff --quiet -- .github/contributors; then
+            echo "贡献者数据无变化"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .github/contributors
+          git commit -m "chore(contributors): 每日更新贡献者数据"
+          git push

@@ -1,0 +1,363 @@
+#!/usr/bin/env python3
+"""Generate contributor graphics and JSON from the GitHub Contributors API.
+
+Daily CI runs this script and commits .github/contributors/*.svg and contributors.json.
+Only the Python standard library is used so no dependency installation is needed.
+"""
+
+from __future__ import annotations
+
+import base64
+import html
+import json
+import os
+import re
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+API = "https://api.github.com"
+REPO = os.environ.get("GITHUB_REPOSITORY", "EndlessPixel-Studio/FakePlayer-CE")
+OUT = Path(__file__).resolve().parent.parent / "contributors"
+PER_PAGE = 100
+MAX_PAGES = 10
+UA = "FakePlayer-CE-Contributors/1.0"
+
+THEMES = {
+    "light": {
+        "bg": "#ffffff",
+        "card": "#f6f8fa",
+        "border": "#d0d7de",
+        "text": "#1f2328",
+        "muted": "#59636e",
+        "accent": "#0969da",
+        "track": "#eaeef2",
+        "badge": "#ddf4ff",
+        "badge_text": "#0969da",
+        "bot": "#fff8c5",
+        "bot_text": "#9a6700",
+    },
+    "dark": {
+        "bg": "#0d1117",
+        "card": "#161b22",
+        "border": "#30363d",
+        "text": "#e6edf3",
+        "muted": "#8b949e",
+        "accent": "#58a6ff",
+        "track": "#21262d",
+        "badge": "#1f6feb33",
+        "badge_text": "#79c0ff",
+        "bot": "#d2992240",
+        "bot_text": "#e3b341",
+    },
+}
+
+
+def request(url: str, accept: str = "application/vnd.github+json") -> tuple[object, dict]:
+    headers = {
+        "Accept": accept,
+        "User-Agent": UA,
+        "X-GitHub-Api-Version": "2022-11-28",
+    }
+    token = os.environ.get("GITHUB_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+
+    for attempt in range(3):
+        req = urllib.request.Request(url, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                body = resp.read()
+                return json.loads(body) if "json" in accept else body, dict(resp.headers)
+        except urllib.error.HTTPError as exc:
+            if exc.code in (429, 500, 502, 503, 504) and attempt < 2:
+                time.sleep(2 ** (attempt + 1))
+                continue
+            raise SystemExit(f"GitHub API {url} failed: HTTP {exc.code} {exc.read()[:300]!r}")
+        except (urllib.error.URLError, TimeoutError) as exc:
+            if attempt < 2:
+                time.sleep(2 ** (attempt + 1))
+                continue
+            raise SystemExit(f"GitHub API {url} failed: {exc}")
+    raise SystemExit(f"GitHub API {url} failed after retries")
+
+
+def api_list(path: str, params: dict | None = None, max_pages: int = MAX_PAGES) -> list[dict]:
+    query = dict(params or {})
+    query.setdefault("per_page", PER_PAGE)
+    items: list[dict] = []
+    for page in range(1, max_pages + 1):
+        query["page"] = page
+        url = f"{API}{path}?{urllib.parse.urlencode(query)}"
+        data, headers = request(url)
+        if not isinstance(data, list):
+            raise SystemExit(f"Unexpected response for {url}: {type(data).__name__}")
+        items.extend(data)
+        if len(data) < PER_PAGE or 'rel="next"' not in headers.get("Link", ""):
+            break
+    return items
+
+
+def fetch_avatar(url: str) -> str | None:
+    """Return a base64 data URI for the avatar, or None if downloading fails."""
+    sep = "&" if "?" in url else "?"
+    target = f"{url}{sep}s=88"
+    try:
+        req = urllib.request.Request(target, headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            mime = resp.headers.get("Content-Type", "image/png").split(";")[0]
+            if not mime.startswith("image/"):
+                return None
+            return f"data:{mime};base64,{base64.b64encode(resp.read()).decode('ascii')}"
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return None
+
+
+def collect() -> dict:
+    repo_data, _ = request(f"{API}/repos/{REPO}")
+    contributors = api_list(f"/repos/{REPO}/contributors", {"anon": "false"})
+    since = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat(timespec="seconds")
+    commits = api_list(f"/repos/{REPO}/commits", {"since": since}, max_pages=3)
+
+    recent_by_login: dict[str, int] = {}
+    recent_commits = []
+    for commit in commits:
+        login = (commit.get("author") or {}).get("login")
+        if login:
+            recent_by_login[login] = recent_by_login.get(login, 0) + 1
+        commit_data = commit.get("commit") or {}
+        author = commit_data.get("author") or {}
+        recent_commits.append(
+            {
+                "sha": commit.get("sha", "")[:7],
+                "login": login,
+                "name": author.get("name"),
+                "date": author.get("date"),
+                "message": (commit_data.get("message") or "").splitlines()[0][:120],
+                "html_url": commit.get("html_url"),
+            }
+        )
+
+    total = sum(c.get("contributions", 0) for c in contributors)
+
+    def is_bot(c: dict) -> bool:
+        return c.get("type") == "Bot" or c["login"].endswith("[bot]")
+
+    humans = [c for c in contributors if not is_bot(c)]
+    bots = [c for c in contributors if is_bot(c)]
+    entries = []
+    for rank, c in enumerate(contributors, 1):
+        login = c["login"]
+        count = c.get("contributions", 0)
+        entries.append(
+            {
+                "rank": rank,
+                "login": login,
+                "id": c.get("id"),
+                "type": c.get("type", "User"),
+                "is_bot": is_bot(c),
+                "avatar_url": c.get("avatar_url"),
+                "html_url": c.get("html_url"),
+                "contributions": count,
+                "share_percent": round(count * 100 / total, 1) if total else 0.0,
+                "commits_last_30d": recent_by_login.get(login, 0),
+                "avatar_data": fetch_avatar(c.get("avatar_url", "")),
+            }
+        )
+
+    return {
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "repo": REPO,
+        "source": f"{API}/repos/{REPO}/contributors",
+        "stats": {
+            "contributors": len(entries),
+            "humans": len(humans),
+            "bots": len(bots),
+            "total_contributions": total,
+            "stars": repo_data.get("stargazers_count", 0),
+            "forks": repo_data.get("forks_count", 0),
+            "open_issues": repo_data.get("open_issues_count", 0),
+            "commits_last_30d": len(commits),
+            "active_authors_last_30d": len(recent_by_login),
+            "created_at": repo_data.get("created_at"),
+            "pushed_at": repo_data.get("pushed_at"),
+            "default_branch": repo_data.get("default_branch"),
+            "license": (repo_data.get("license") or {}).get("spdx_id"),
+        },
+        "recent_activity": [
+            {"login": login, "commits": count}
+            for login, count in sorted(recent_by_login.items(), key=lambda kv: (-kv[1], kv[0]))
+        ],
+        "recent_commits": recent_commits[:10],
+        "contributors": entries,
+    }
+
+
+def trunc(text: str, limit: int) -> str:
+    return text if len(text) <= limit else text[: limit - 1] + "…"
+
+
+def avatar_svg(entry: dict, theme: dict, x: float, y: float, size: float) -> str:
+    cx, cy, r = x + size / 2, y + size / 2, size / 2
+    data = entry.get("avatar_data")
+    if data:
+        return (
+            f'<clipPath id="av-{entry["rank"]}"><circle cx="{cx}" cy="{cy}" r="{r}"/></clipPath>'
+            f'<image href="{html.escape(data, quote=True)}" x="{x}" y="{y}" '
+            f'width="{size}" height="{size}" preserveAspectRatio="xMidYMid slice" '
+            f'clip-path="url(#av-{entry["rank"]})"/>'
+            f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{theme["border"]}"/>'
+        )
+    initials = "".join(part[0].upper() for part in re.split(r"[-_\[\s]+", entry["login"]) if part)[:2]
+    return (
+        f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{theme["accent"]}"/>'
+        f'<text x="{cx}" y="{cy + 5}" text-anchor="middle" fill="#ffffff" '
+        f'font-size="16" font-weight="700">{html.escape(initials)}</text>'
+    )
+
+
+def render_svg(data: dict, theme_name: str) -> str:
+    t = THEMES[theme_name]
+    stats = data["stats"]
+    entries = data["contributors"]
+    updated = data["generated_at"][:10]
+
+    cols = 4
+    card_w, card_h, gap = 198, 92, 12
+    pad = 24
+    width = pad * 2 + cols * card_w + (cols - 1) * gap
+    header_h = 150
+    rows = (len(entries) + cols - 1) // cols
+    footer_h = 38
+    height = header_h + rows * (card_h + gap) + (gap if rows else 0) + footer_h
+
+    parts = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}" role="img" '
+        f'aria-label="FakePlayer-CE contributors">',
+        f'<rect width="{width}" height="{height}" rx="14" fill="{t["bg"]}" '
+        f'stroke="{t["border"]}"/>',
+        f'<text x="{pad}" y="42" font-size="20" font-weight="700" fill="{t["text"]}" '
+        f'font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">'
+        f'FakePlayer-CE Contributors</text>',
+        f'<text x="{pad}" y="64" font-size="12" fill="{t["muted"]}" '
+        f'font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">'
+        f'Generated daily from GitHub Contributors API · updated {updated}</text>',
+    ]
+
+    pills = [
+        ("Contributors", str(stats["contributors"])),
+        ("Contributions", f'{stats["total_contributions"]:,}'),
+        ("Stars", f'{stats["stars"]:,}'),
+        ("Forks", f'{stats["forks"]:,}'),
+        ("Commits 30d", str(stats["commits_last_30d"])),
+    ]
+    pill_x, pill_y, pill_h = pad, 80, 52
+    pill_w = (width - pad * 2 - 4 * 8) // len(pills)
+    for i, (label, value) in enumerate(pills):
+        x = pill_x + i * (pill_w + 8)
+        parts.append(
+            f'<rect x="{x}" y="{pill_y}" width="{pill_w}" height="{pill_h}" rx="8" '
+            f'fill="{t["card"]}" stroke="{t["border"]}"/>'
+        )
+        parts.append(
+            f'<text x="{x + 12}" y="{pill_y + 21}" font-size="11" fill="{t["muted"]}" '
+            f'font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">'
+            f'{html.escape(label)}</text>'
+        )
+        parts.append(
+            f'<text x="{x + 12}" y="{pill_y + 42}" font-size="16" font-weight="700" '
+            f'fill="{t["text"]}" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,'
+            f'Helvetica,Arial,sans-serif">{html.escape(value)}</text>'
+        )
+
+    for idx, entry in enumerate(entries):
+        col, row = idx % cols, idx // cols
+        x = pad + col * (card_w + gap)
+        y = header_h + row * (card_h + gap)
+        parts.append(
+            f'<rect x="{x}" y="{y}" width="{card_w}" height="{card_h}" rx="10" '
+            f'fill="{t["card"]}" stroke="{t["border"]}"/>'
+        )
+        parts.append(avatar_svg(entry, t, x + 12, y + 24, 44))
+
+        tx = x + 66
+        parts.append(
+            f'<text x="{tx}" y="{y + 32}" font-size="13" font-weight="600" fill="{t["text"]}" '
+            f'font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">'
+            f'{html.escape(trunc(entry["login"], 16))}</text>'
+        )
+        parts.append(
+            f'<text x="{tx}" y="{y + 50}" font-size="11" fill="{t["muted"]}" '
+            f'font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">'
+            f'{entry["contributions"]:,} commits · {entry["share_percent"]}%</text>'
+        )
+        bar_w = card_w - 78
+        fill_w = max(3, round(bar_w * entry["share_percent"] / 100))
+        parts.append(
+            f'<rect x="{tx}" y="{y + 58}" width="{bar_w}" height="4" rx="2" fill="{t["track"]}"/>'
+            f'<rect x="{tx}" y="{y + 58}" width="{fill_w}" height="4" rx="2" fill="{t["accent"]}"/>'
+        )
+        parts.append(
+            f'<text x="{x + 12}" y="{y + 84}" font-size="10" fill="{t["muted"]}" '
+            f'font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">'
+            f'#{entry["rank"]} · 30d: {entry["commits_last_30d"]}</text>'
+        )
+        if entry["is_bot"]:
+            parts.append(
+                f'<rect x="{x + card_w - 44}" y="{y + 10}" width="34" height="16" rx="8" '
+                f'fill="{t["bot"]}"/>'
+                f'<text x="{x + card_w - 27}" y="{y + 22}" text-anchor="middle" font-size="9" '
+                f'font-weight="600" fill="{t["bot_text"]}" '
+                f'font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">'
+                f'BOT</text>'
+            )
+        else:
+            parts.append(
+                f'<rect x="{x + card_w - 44}" y="{y + 10}" width="34" height="16" rx="8" '
+                f'fill="{t["badge"]}"/>'
+                f'<text x="{x + card_w - 27}" y="{y + 22}" text-anchor="middle" font-size="9" '
+                f'font-weight="600" fill="{t["badge_text"]}" '
+                f'font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">'
+                f'#{entry["rank"]}</text>'
+            )
+
+    parts.append(
+        f'<text x="{pad}" y="{height - 15}" font-size="10" fill="{t["muted"]}" '
+        f'font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">'
+        f'Data: api.github.com/repos/{html.escape(REPO)}/contributors · '
+        f'{stats["humans"]} humans, {stats["bots"]} bots · {updated} UTC</text>'
+    )
+    parts.append("</svg>")
+    return "\n".join(parts) + "\n"
+
+
+def write(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(content, encoding="utf-8", newline="\n")
+    tmp.replace(path)
+
+
+def main() -> None:
+    data = collect()
+    public = {k: v for k, v in data.items() if k != "contributors"}
+    public["contributors"] = [
+        {k: v for k, v in c.items() if k != "avatar_data"} for c in data["contributors"]
+    ]
+    write(OUT / "contributors.json", json.dumps(public, ensure_ascii=False, indent=2) + "\n")
+    for name in ("light", "dark"):
+        write(OUT / f"contributors-{name}.svg", render_svg(data, name))
+    print(
+        f"Generated {len(data['contributors'])} contributors, "
+        f"{data['stats']['total_contributions']} contributions, "
+        f"{data['stats']['commits_last_30d']} commits in last 30d"
+    )
+
+
+if __name__ == "__main__":
+    main()
