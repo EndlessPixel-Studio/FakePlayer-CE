@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T23:49:09+00:00",
+  "generated_at": "2026-12-31T23:49:37+00:00",
   "repo": "EndlessPixel-Studio/FakePlayer-CE",
   "source": "https://api.github.com/repos/EndlessPixel-Studio/FakePlayer-CE/contributors",
   "stats": {
@@ -10,17 +10,17 @@
     "stars": 68,
     "forks": 12,
     "open_issues": 1,
-    "commits_last_30d": 204,
+    "commits_last_30d": 205,
     "active_authors_last_30d": 7,
     "created_at": "2026-09-11T08:47:08Z",
-    "pushed_at": "2026-12-31T23:48:09Z",
+    "pushed_at": "2026-12-31T23:49:15Z",
     "default_branch": "master",
     "license": "Apache-2.0"
   },
   "recent_activity": [
     {
       "login": "EndlessPixel",
-      "commits": 120
+      "commits": 121
     },
     {
       "login": "MCForgeTitle123",
@@ -48,6 +48,14 @@
     }
   ],
   "recent_commits": [
+    {
+      "sha": "b730cd1",
+      "login": "EndlessPixel",
+      "name": "EndlessPixel",
+      "date": "2026-12-31T23:49:13Z",
+      "message": "chore(contributors): 修复长用户名与排名徽章重叠",
+      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/b730cd15d127d49b73a18bbf37e16b99e819366e"
+    },
     {
       "sha": "3f7b42f",
       "login": "github-actions[bot]",
@@ -119,14 +127,6 @@
       "date": "2026-12-31T12:43:07Z",
       "message": "Merge branch 'master' into dependabot/gradle/master/com.velocitypowered-velocity-api-4.4.1",
       "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/77f13eb718ba9ba26dab53249e047c5ad372552b"
-    },
-    {
-      "sha": "bfe7e9a",
-      "login": "EndlessPixel",
-      "name": "EndlessPixel",
-      "date": "2026-12-31T12:42:28Z",
-      "message": "Merge branch 'master' into fix/bug-sweep",
-      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/bfe7e9ad04312a2d9e5f30342b7c42f2eb782b03"
     }
   ],
   "contributors": [
@@ -140,7 +140,7 @@
       "html_url": "https://github.com/EndlessPixel",
       "contributions": 611,
       "share_percent": 57.3,
-      "commits_last_30d": 120
+      "commits_last_30d": 121
     },
     {
       "rank": 2,
