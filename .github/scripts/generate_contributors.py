@@ -60,7 +60,9 @@ THEMES = {
 }
 
 
-def request(url: str, accept: str = "application/vnd.github+json") -> tuple[object, dict]:
+def request(
+    url: str, accept: str = "application/vnd.github+json", allow_202: bool = False
+) -> tuple[object, dict]:
     headers = {
         "Accept": accept,
         "User-Agent": UA,
@@ -75,6 +77,8 @@ def request(url: str, accept: str = "application/vnd.github+json") -> tuple[obje
         try:
             with urllib.request.urlopen(req, timeout=20) as resp:
                 body = resp.read()
+                if resp.status == 202 and allow_202:
+                    return None, dict(resp.headers)
                 return json.loads(body) if "json" in accept else body, dict(resp.headers)
         except urllib.error.HTTPError as exc:
             if exc.code in (429, 500, 502, 503, 504) and attempt < 2:
@@ -120,9 +124,22 @@ def fetch_avatar(url: str) -> str | None:
         return None
 
 
+def fetch_stats_contributors() -> list[dict]:
+    """GitHub computes /stats/contributors asynchronously and replies 202 until ready."""
+    url = f"{API}/repos/{REPO}/stats/contributors"
+    for _ in range(8):
+        data, _ = request(url, allow_202=True)
+        if data is not None:
+            return data if isinstance(data, list) else []
+        time.sleep(3)
+    print("warning: /stats/contributors still computing (202); skipping", file=sys.stderr)
+    return []
+
+
 def collect() -> dict:
     repo_data, _ = request(f"{API}/repos/{REPO}")
     contributors = api_list(f"/repos/{REPO}/contributors", {"anon": "false"})
+    stats_raw = fetch_stats_contributors()
     since = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat(timespec="seconds")
     commits = api_list(f"/repos/{REPO}/commits", {"since": since}, max_pages=3)
 
@@ -147,6 +164,46 @@ def collect() -> dict:
 
     total = sum(c.get("contributions", 0) for c in contributors)
 
+    stats_entries = []
+    weekly_map: dict[int, list[int]] = {}
+    for item in stats_raw:
+        author = item.get("author") or {}
+        active_weeks = [[w.get("w"), w.get("c", 0), w.get("a", 0), w.get("d", 0)]
+                        for w in item.get("weeks", []) if w.get("c") or w.get("a") or w.get("d")]
+        additions = sum(w[2] for w in active_weeks)
+        deletions = sum(w[3] for w in active_weeks)
+        weeks = sorted(active_weeks)
+        stats_entries.append(
+            {
+                "login": author.get("login"),
+                "id": author.get("id"),
+                "total": item.get("total", 0),
+                "additions": additions,
+                "deletions": deletions,
+                "active_weeks": len(weeks),
+                "first_week": weeks[0][0] if weeks else None,
+                "last_week": weeks[-1][0] if weeks else None,
+                "weeks": weeks,
+            }
+        )
+        for w, c, a, d in weeks:
+            agg = weekly_map.setdefault(w, [w, 0, 0, 0])
+            agg[1] += c
+            agg[2] += a
+            agg[3] += d
+    stats_entries.sort(key=lambda e: (-e["total"], e["login"] or ""))
+    weekly_commits = [weekly_map[w] for w in sorted(weekly_map)]
+    stats_by_login = {e["login"]: e for e in stats_entries if e["login"]}
+    stats_summary = {
+        "authors": len(stats_entries),
+        "total_commits": sum(e["total"] for e in stats_entries),
+        "total_additions": sum(e["additions"] for e in stats_entries),
+        "total_deletions": sum(e["deletions"] for e in stats_entries),
+        "active_weeks": len(weekly_commits),
+        "first_week": weekly_commits[0][0] if weekly_commits else None,
+        "last_week": weekly_commits[-1][0] if weekly_commits else None,
+    }
+
     def is_bot(c: dict) -> bool:
         return c.get("type") == "Bot" or c["login"].endswith("[bot]")
 
@@ -156,6 +213,7 @@ def collect() -> dict:
     for rank, c in enumerate(contributors, 1):
         login = c["login"]
         count = c.get("contributions", 0)
+        s = stats_by_login.get(login, {})
         entries.append(
             {
                 "rank": rank,
@@ -168,6 +226,10 @@ def collect() -> dict:
                 "contributions": count,
                 "share_percent": round(count * 100 / total, 1) if total else 0.0,
                 "commits_last_30d": recent_by_login.get(login, 0),
+                "stats_commits": s.get("total", 0),
+                "additions": s.get("additions", 0),
+                "deletions": s.get("deletions", 0),
+                "active_weeks": s.get("active_weeks", 0),
                 "avatar_data": fetch_avatar(c.get("avatar_url", "")),
             }
         )
@@ -176,6 +238,10 @@ def collect() -> dict:
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "repo": REPO,
         "source": f"{API}/repos/{REPO}/contributors",
+        "stats_source": f"{API}/repos/{REPO}/stats/contributors",
+        "stats_summary": stats_summary,
+        "weekly_commits": weekly_commits,
+        "stats_contributors": stats_entries,
         "stats": {
             "contributors": len(entries),
             "humans": len(humans),
@@ -275,7 +341,8 @@ def render_svg(data: dict, theme_name: str) -> str:
     card_w, card_h, gap = 198, 92, 12
     pad = 24
     width = pad * 2 + cols * card_w + (cols - 1) * gap
-    header_h = 150
+    weekly = data.get("weekly_commits", [])[-26:]
+    header_h = 204 if weekly else 150
     shown = entries[:DISPLAY_SLOTS]
     rows = (max(DISPLAY_SLOTS, len(shown)) + cols - 1) // cols
     footer_h = 38
@@ -295,15 +362,20 @@ def render_svg(data: dict, theme_name: str) -> str:
         f'Generated daily from GitHub Contributors API · updated {updated}</text>',
     ]
 
+    summary = data.get("stats_summary", {})
+    add = summary.get("total_additions", 0)
+    dele = summary.get("total_deletions", 0)
     pills = [
         ("Contributors", str(stats["contributors"])),
         ("Contributions", f'{stats["total_contributions"]:,}'),
+        ("Additions", f"+{add / 1000:.0f}k" if add >= 1000 else f"+{add}"),
+        ("Deletions", f"-{dele / 1000:.0f}k" if dele >= 1000 else f"-{dele}"),
         ("Stars", f'{stats["stars"]:,}'),
         ("Forks", f'{stats["forks"]:,}'),
         ("Commits 30d", str(stats["commits_last_30d"])),
     ]
     pill_x, pill_y, pill_h = pad, 80, 52
-    pill_w = (width - pad * 2 - 4 * 8) // len(pills)
+    pill_w = (width - pad * 2 - (len(pills) - 1) * 8) // len(pills)
     for i, (label, value) in enumerate(pills):
         x = pill_x + i * (pill_w + 8)
         parts.append(
@@ -319,6 +391,27 @@ def render_svg(data: dict, theme_name: str) -> str:
             f'<text x="{x + 12}" y="{pill_y + 42}" font-size="16" font-weight="700" '
             f'fill="{t["text"]}" font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,'
             f'Helvetica,Arial,sans-serif">{html.escape(value)}</text>'
+        )
+
+    if weekly:
+        max_c = max(w[1] for w in weekly) or 1
+        step = (width - pad * 2) / len(weekly)
+        bar_w = max(2, step - 2)
+        base_y = 186
+        parts.append(
+            f'<text x="{pad}" y="152" font-size="10" fill="{t["muted"]}" '
+            f'font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">'
+            f'Weekly commits · last {len(weekly)} weeks (peak {max_c})</text>'
+        )
+        for i, w in enumerate(weekly):
+            h = max(2, round(28 * w[1] / max_c))
+            parts.append(
+                f'<rect x="{pad + i * step:.1f}" y="{base_y - h}" width="{bar_w:.1f}" '
+                f'height="{h}" rx="1" fill="{t["accent"]}" opacity="0.85"/>'
+            )
+        parts.append(
+            f'<line x1="{pad}" y1="{base_y + 1}" x2="{width - pad}" y2="{base_y + 1}" '
+            f'stroke="{t["border"]}" stroke-width="1"/>'
         )
 
     for idx in range(max(DISPLAY_SLOTS, len(shown))):
@@ -401,7 +494,7 @@ def render_svg(data: dict, theme_name: str) -> str:
     parts.append(
         f'<text x="{pad}" y="{height - 15}" font-size="10" fill="{t["muted"]}" '
         f'font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">'
-        f'Data: api.github.com/repos/{html.escape(REPO)}/contributors · '
+        f'Data: api.github.com/repos/{html.escape(REPO)}/contributors + stats/contributors · '
         f'{stats["humans"]} humans, {stats["bots"]} bots · {updated} UTC</text>'
     )
     parts.append("</svg>")

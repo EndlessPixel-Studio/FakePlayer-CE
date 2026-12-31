@@ -1,7 +1,1263 @@
 {
-  "generated_at": "2026-12-31T23:53:34+00:00",
+  "generated_at": "2026-12-31T23:56:57+00:00",
   "repo": "EndlessPixel-Studio/FakePlayer-CE",
   "source": "https://api.github.com/repos/EndlessPixel-Studio/FakePlayer-CE/contributors",
+  "stats_source": "https://api.github.com/repos/EndlessPixel-Studio/FakePlayer-CE/stats/contributors",
+  "stats_summary": {
+    "authors": 20,
+    "total_commits": 1020,
+    "total_additions": 206037,
+    "total_deletions": 122825,
+    "active_weeks": 57,
+    "first_week": 1690070400,
+    "last_week": 1798329600
+  },
+  "weekly_commits": [
+    [
+      1690070400,
+      1,
+      1,
+      1
+    ],
+    [
+      1691280000,
+      1,
+      1,
+      1
+    ],
+    [
+      1696723200,
+      2,
+      4,
+      1
+    ],
+    [
+      1698537600,
+      1,
+      7,
+      18
+    ],
+    [
+      1699142400,
+      32,
+      4110,
+      3505
+    ],
+    [
+      1699747200,
+      14,
+      709,
+      414
+    ],
+    [
+      1700352000,
+      9,
+      97,
+      169
+    ],
+    [
+      1700956800,
+      1,
+      26,
+      36
+    ],
+    [
+      1702166400,
+      3,
+      24,
+      11
+    ],
+    [
+      1710633600,
+      5,
+      1358,
+      72
+    ],
+    [
+      1711238400,
+      1,
+      1,
+      12
+    ],
+    [
+      1711843200,
+      2,
+      7,
+      3
+    ],
+    [
+      1717891200,
+      2,
+      1270,
+      1
+    ],
+    [
+      1719100800,
+      1,
+      40,
+      3818
+    ],
+    [
+      1719705600,
+      10,
+      779,
+      604
+    ],
+    [
+      1721520000,
+      29,
+      7962,
+      1751
+    ],
+    [
+      1722124800,
+      67,
+      2361,
+      1942
+    ],
+    [
+      1722729600,
+      43,
+      2351,
+      2113
+    ],
+    [
+      1723334400,
+      32,
+      8632,
+      7751
+    ],
+    [
+      1723939200,
+      1,
+      1,
+      1
+    ],
+    [
+      1726358400,
+      1,
+      11,
+      1
+    ],
+    [
+      1726963200,
+      1,
+      3,
+      3
+    ],
+    [
+      1727568000,
+      6,
+      82,
+      19
+    ],
+    [
+      1728172800,
+      1,
+      9,
+      5
+    ],
+    [
+      1729382400,
+      2,
+      5,
+      63
+    ],
+    [
+      1729987200,
+      3,
+      1225,
+      10
+    ],
+    [
+      1730592000,
+      1,
+      1,
+      1
+    ],
+    [
+      1733011200,
+      3,
+      95,
+      66
+    ],
+    [
+      1733616000,
+      1,
+      1222,
+      0
+    ],
+    [
+      1743897600,
+      2,
+      2,
+      2
+    ],
+    [
+      1746921600,
+      1,
+      1226,
+      3
+    ],
+    [
+      1748736000,
+      2,
+      33,
+      3
+    ],
+    [
+      1752364800,
+      3,
+      1514,
+      35
+    ],
+    [
+      1752969600,
+      3,
+      208,
+      6
+    ],
+    [
+      1754784000,
+      5,
+      92,
+      19
+    ],
+    [
+      1762041600,
+      1,
+      1439,
+      7
+    ],
+    [
+      1781395200,
+      18,
+      2760,
+      3220
+    ],
+    [
+      1785024000,
+      6,
+      3052,
+      71
+    ],
+    [
+      1785628800,
+      2,
+      384,
+      320
+    ],
+    [
+      1786233600,
+      43,
+      1453,
+      441
+    ],
+    [
+      1786838400,
+      1,
+      45,
+      10
+    ],
+    [
+      1788652800,
+      69,
+      17303,
+      15500
+    ],
+    [
+      1789862400,
+      80,
+      5724,
+      1009
+    ],
+    [
+      1790467200,
+      21,
+      2522,
+      468
+    ],
+    [
+      1791072000,
+      3,
+      43,
+      6
+    ],
+    [
+      1791676800,
+      6,
+      358,
+      19
+    ],
+    [
+      1792281600,
+      32,
+      1552,
+      1201
+    ],
+    [
+      1792886400,
+      63,
+      3749,
+      1563
+    ],
+    [
+      1793491200,
+      29,
+      28346,
+      27447
+    ],
+    [
+      1794096000,
+      33,
+      1115,
+      366
+    ],
+    [
+      1794700800,
+      27,
+      2442,
+      329
+    ],
+    [
+      1795305600,
+      54,
+      10860,
+      8039
+    ],
+    [
+      1795910400,
+      75,
+      16777,
+      12620
+    ],
+    [
+      1796515200,
+      32,
+      20339,
+      4023
+    ],
+    [
+      1797120000,
+      64,
+      15257,
+      2204
+    ],
+    [
+      1797724800,
+      45,
+      22810,
+      17096
+    ],
+    [
+      1798329600,
+      24,
+      12238,
+      4406
+    ]
+  ],
+  "stats_contributors": [
+    {
+      "login": "EndlessPixel",
+      "id": 181631300,
+      "total": 553,
+      "additions": 129938,
+      "deletions": 79963,
+      "active_weeks": 19,
+      "first_week": 1781395200,
+      "last_week": 1798329600,
+      "weeks": [
+        [
+          1781395200,
+          16,
+          1494,
+          3218
+        ],
+        [
+          1785024000,
+          6,
+          3052,
+          71
+        ],
+        [
+          1786233600,
+          43,
+          1453,
+          441
+        ],
+        [
+          1788652800,
+          67,
+          17175,
+          15459
+        ],
+        [
+          1789862400,
+          57,
+          4612,
+          852
+        ],
+        [
+          1790467200,
+          17,
+          2415,
+          454
+        ],
+        [
+          1791072000,
+          3,
+          43,
+          6
+        ],
+        [
+          1791676800,
+          4,
+          356,
+          17
+        ],
+        [
+          1792281600,
+          24,
+          1424,
+          1153
+        ],
+        [
+          1792886400,
+          62,
+          3748,
+          1562
+        ],
+        [
+          1793491200,
+          29,
+          28346,
+          27447
+        ],
+        [
+          1794096000,
+          21,
+          695,
+          206
+        ],
+        [
+          1794700800,
+          24,
+          2403,
+          315
+        ],
+        [
+          1795305600,
+          35,
+          10105,
+          7893
+        ],
+        [
+          1795910400,
+          55,
+          12892,
+          10622
+        ],
+        [
+          1796515200,
+          25,
+          18227,
+          3977
+        ],
+        [
+          1797120000,
+          33,
+          7647,
+          1272
+        ],
+        [
+          1797724800,
+          18,
+          2642,
+          783
+        ],
+        [
+          1798329600,
+          14,
+          11209,
+          4215
+        ]
+      ]
+    },
+    {
+      "login": "tanyaofei",
+      "id": 46375450,
+      "total": 292,
+      "additions": 36499,
+      "deletions": 22330,
+      "active_weeks": 36,
+      "first_week": 1690070400,
+      "last_week": 1762041600,
+      "weeks": [
+        [
+          1690070400,
+          1,
+          1,
+          1
+        ],
+        [
+          1691280000,
+          1,
+          1,
+          1
+        ],
+        [
+          1696723200,
+          2,
+          4,
+          1
+        ],
+        [
+          1698537600,
+          1,
+          7,
+          18
+        ],
+        [
+          1699142400,
+          32,
+          4110,
+          3505
+        ],
+        [
+          1699747200,
+          14,
+          709,
+          414
+        ],
+        [
+          1700352000,
+          9,
+          97,
+          169
+        ],
+        [
+          1700956800,
+          1,
+          26,
+          36
+        ],
+        [
+          1702166400,
+          3,
+          24,
+          11
+        ],
+        [
+          1710633600,
+          5,
+          1358,
+          72
+        ],
+        [
+          1711238400,
+          1,
+          1,
+          12
+        ],
+        [
+          1711843200,
+          2,
+          7,
+          3
+        ],
+        [
+          1717891200,
+          2,
+          1270,
+          1
+        ],
+        [
+          1719100800,
+          1,
+          40,
+          3818
+        ],
+        [
+          1719705600,
+          10,
+          779,
+          604
+        ],
+        [
+          1721520000,
+          28,
+          7553,
+          1614
+        ],
+        [
+          1722124800,
+          67,
+          2361,
+          1942
+        ],
+        [
+          1722729600,
+          43,
+          2351,
+          2113
+        ],
+        [
+          1723334400,
+          32,
+          8632,
+          7751
+        ],
+        [
+          1723939200,
+          1,
+          1,
+          1
+        ],
+        [
+          1726358400,
+          1,
+          11,
+          1
+        ],
+        [
+          1726963200,
+          1,
+          3,
+          3
+        ],
+        [
+          1727568000,
+          6,
+          82,
+          19
+        ],
+        [
+          1728172800,
+          1,
+          9,
+          5
+        ],
+        [
+          1729382400,
+          2,
+          5,
+          63
+        ],
+        [
+          1729987200,
+          3,
+          1225,
+          10
+        ],
+        [
+          1730592000,
+          1,
+          1,
+          1
+        ],
+        [
+          1733011200,
+          3,
+          95,
+          66
+        ],
+        [
+          1733616000,
+          1,
+          1222,
+          0
+        ],
+        [
+          1743897600,
+          2,
+          2,
+          2
+        ],
+        [
+          1746921600,
+          1,
+          1226,
+          3
+        ],
+        [
+          1748736000,
+          2,
+          33,
+          3
+        ],
+        [
+          1752364800,
+          3,
+          1514,
+          35
+        ],
+        [
+          1752969600,
+          3,
+          208,
+          6
+        ],
+        [
+          1754784000,
+          5,
+          92,
+          19
+        ],
+        [
+          1762041600,
+          1,
+          1439,
+          7
+        ]
+      ]
+    },
+    {
+      "login": "MCForgeTitle123",
+      "id": 254048349,
+      "total": 52,
+      "additions": 10907,
+      "deletions": 2973,
+      "active_weeks": 9,
+      "first_week": 1788652800,
+      "last_week": 1797724800,
+      "weeks": [
+        [
+          1788652800,
+          1,
+          15,
+          12
+        ],
+        [
+          1789862400,
+          1,
+          10,
+          7
+        ],
+        [
+          1790467200,
+          1,
+          63,
+          0
+        ],
+        [
+          1794096000,
+          2,
+          194,
+          48
+        ],
+        [
+          1795305600,
+          7,
+          517,
+          69
+        ],
+        [
+          1795910400,
+          11,
+          3796,
+          1950
+        ],
+        [
+          1796515200,
+          5,
+          855,
+          13
+        ],
+        [
+          1797120000,
+          7,
+          93,
+          80
+        ],
+        [
+          1797724800,
+          17,
+          5364,
+          794
+        ]
+      ]
+    },
+    {
+      "login": "dependabot[bot]",
+      "id": 49699333,
+      "total": 43,
+      "additions": 89,
+      "deletions": 59,
+      "active_weeks": 12,
+      "first_week": 1789862400,
+      "last_week": 1798329600,
+      "weeks": [
+        [
+          1789862400,
+          15,
+          19,
+          19
+        ],
+        [
+          1790467200,
+          3,
+          44,
+          14
+        ],
+        [
+          1791676800,
+          2,
+          2,
+          2
+        ],
+        [
+          1792281600,
+          2,
+          2,
+          2
+        ],
+        [
+          1792886400,
+          1,
+          1,
+          1
+        ],
+        [
+          1794096000,
+          3,
+          3,
+          3
+        ],
+        [
+          1794700800,
+          1,
+          2,
+          2
+        ],
+        [
+          1795305600,
+          4,
+          4,
+          4
+        ],
+        [
+          1795910400,
+          4,
+          4,
+          4
+        ],
+        [
+          1797120000,
+          4,
+          4,
+          4
+        ],
+        [
+          1797724800,
+          1,
+          1,
+          1
+        ],
+        [
+          1798329600,
+          3,
+          3,
+          3
+        ]
+      ]
+    },
+    {
+      "login": "github-actions[bot]",
+      "id": 41898282,
+      "total": 26,
+      "additions": 4017,
+      "deletions": 982,
+      "active_weeks": 8,
+      "first_week": 1794096000,
+      "last_week": 1798329600,
+      "weeks": [
+        [
+          1794096000,
+          2,
+          21,
+          23
+        ],
+        [
+          1794700800,
+          1,
+          3,
+          12
+        ],
+        [
+          1795305600,
+          2,
+          13,
+          8
+        ],
+        [
+          1795910400,
+          4,
+          57,
+          29
+        ],
+        [
+          1796515200,
+          1,
+          20,
+          20
+        ],
+        [
+          1797120000,
+          9,
+          2139,
+          500
+        ],
+        [
+          1797724800,
+          1,
+          992,
+          242
+        ],
+        [
+          1798329600,
+          6,
+          772,
+          148
+        ]
+      ]
+    },
+    {
+      "login": "lldxlzy",
+      "id": 167688912,
+      "total": 22,
+      "additions": 19337,
+      "deletions": 15679,
+      "active_weeks": 6,
+      "first_week": 1792281600,
+      "last_week": 1798329600,
+      "weeks": [
+        [
+          1792281600,
+          1,
+          2,
+          1
+        ],
+        [
+          1794096000,
+          2,
+          24,
+          16
+        ],
+        [
+          1796515200,
+          1,
+          1237,
+          13
+        ],
+        [
+          1797120000,
+          9,
+          4009,
+          333
+        ],
+        [
+          1797724800,
+          8,
+          13811,
+          15276
+        ],
+        [
+          1798329600,
+          1,
+          254,
+          40
+        ]
+      ]
+    },
+    {
+      "login": "ifloppy",
+      "id": 68799904,
+      "total": 12,
+      "additions": 1670,
+      "deletions": 509,
+      "active_weeks": 5,
+      "first_week": 1785628800,
+      "last_week": 1792281600,
+      "weeks": [
+        [
+          1785628800,
+          2,
+          384,
+          320
+        ],
+        [
+          1786838400,
+          1,
+          45,
+          10
+        ],
+        [
+          1788652800,
+          1,
+          113,
+          29
+        ],
+        [
+          1789862400,
+          7,
+          1083,
+          131
+        ],
+        [
+          1792281600,
+          1,
+          45,
+          19
+        ]
+      ]
+    },
+    {
+      "login": "fuzhulike",
+      "id": 307816809,
+      "total": 7,
+      "additions": 134,
+      "deletions": 56,
+      "active_weeks": 3,
+      "first_week": 1792281600,
+      "last_week": 1795910400,
+      "weeks": [
+        [
+          1792281600,
+          4,
+          79,
+          26
+        ],
+        [
+          1795305600,
+          2,
+          27,
+          15
+        ],
+        [
+          1795910400,
+          1,
+          28,
+          15
+        ]
+      ]
+    },
+    {
+      "login": "boxendo",
+      "id": 65435319,
+      "total": 2,
+      "additions": 80,
+      "deletions": 12,
+      "active_weeks": 1,
+      "first_week": 1795305600,
+      "last_week": 1795305600,
+      "weeks": [
+        [
+          1795305600,
+          2,
+          80,
+          12
+        ]
+      ]
+    },
+    {
+      "login": "9487minecraft",
+      "id": 56130939,
+      "total": 1,
+      "additions": 8,
+      "deletions": 0,
+      "active_weeks": 1,
+      "first_week": 1797120000,
+      "last_week": 1797120000,
+      "weeks": [
+        [
+          1797120000,
+          1,
+          8,
+          0
+        ]
+      ]
+    },
+    {
+      "login": "NotCbop",
+      "id": 165233248,
+      "total": 1,
+      "additions": 57,
+      "deletions": 19,
+      "active_weeks": 1,
+      "first_week": 1795305600,
+      "last_week": 1795305600,
+      "weeks": [
+        [
+          1795305600,
+          1,
+          57,
+          19
+        ]
+      ]
+    },
+    {
+      "login": "PrenSJ2",
+      "id": 70067036,
+      "total": 1,
+      "additions": 1255,
+      "deletions": 1,
+      "active_weeks": 1,
+      "first_week": 1781395200,
+      "last_week": 1781395200,
+      "weeks": [
+        [
+          1781395200,
+          1,
+          1255,
+          1
+        ]
+      ]
+    },
+    {
+      "login": "SilkePilon",
+      "id": 64040187,
+      "total": 1,
+      "additions": 170,
+      "deletions": 4,
+      "active_weeks": 1,
+      "first_week": 1794096000,
+      "last_week": 1794096000,
+      "weeks": [
+        [
+          1794096000,
+          1,
+          170,
+          4
+        ]
+      ]
+    },
+    {
+      "login": "WindsorMacmillan",
+      "id": 44922753,
+      "total": 1,
+      "additions": 6,
+      "deletions": 3,
+      "active_weeks": 1,
+      "first_week": 1794096000,
+      "last_week": 1794096000,
+      "weeks": [
+        [
+          1794096000,
+          1,
+          6,
+          3
+        ]
+      ]
+    },
+    {
+      "login": "Ziyang-Bai",
+      "id": 122800178,
+      "total": 1,
+      "additions": 409,
+      "deletions": 137,
+      "active_weeks": 1,
+      "first_week": 1721520000,
+      "last_week": 1721520000,
+      "weeks": [
+        [
+          1721520000,
+          1,
+          409,
+          137
+        ]
+      ]
+    },
+    {
+      "login": "bnjmn21",
+      "id": 68250874,
+      "total": 1,
+      "additions": 11,
+      "deletions": 1,
+      "active_weeks": 1,
+      "first_week": 1781395200,
+      "last_week": 1781395200,
+      "weeks": [
+        [
+          1781395200,
+          1,
+          11,
+          1
+        ]
+      ]
+    },
+    {
+      "login": "claude",
+      "id": 81847,
+      "total": 1,
+      "additions": 57,
+      "deletions": 19,
+      "active_weeks": 1,
+      "first_week": 1795305600,
+      "last_week": 1795305600,
+      "weeks": [
+        [
+          1795305600,
+          1,
+          57,
+          19
+        ]
+      ]
+    },
+    {
+      "login": "com-in",
+      "id": 112628581,
+      "total": 1,
+      "additions": 2,
+      "deletions": 63,
+      "active_weeks": 1,
+      "first_week": 1794096000,
+      "last_week": 1794096000,
+      "weeks": [
+        [
+          1794096000,
+          1,
+          2,
+          63
+        ]
+      ]
+    },
+    {
+      "login": "crystalWinter666",
+      "id": 269911913,
+      "total": 1,
+      "additions": 34,
+      "deletions": 0,
+      "active_weeks": 1,
+      "first_week": 1794700800,
+      "last_week": 1794700800,
+      "weeks": [
+        [
+          1794700800,
+          1,
+          34,
+          0
+        ]
+      ]
+    },
+    {
+      "login": "yigemingzii",
+      "id": 159773423,
+      "total": 1,
+      "additions": 1357,
+      "deletions": 15,
+      "active_weeks": 1,
+      "first_week": 1797120000,
+      "last_week": 1797120000,
+      "weeks": [
+        [
+          1797120000,
+          1,
+          1357,
+          15
+        ]
+      ]
+    }
+  ],
   "stats": {
     "contributors": 12,
     "humans": 10,
@@ -10,10 +1266,10 @@
     "stars": 68,
     "forks": 12,
     "open_issues": 1,
-    "commits_last_30d": 209,
+    "commits_last_30d": 210,
     "active_authors_last_30d": 7,
     "created_at": "2026-09-11T08:47:08Z",
-    "pushed_at": "2026-12-31T23:53:16Z",
+    "pushed_at": "2026-12-31T23:53:35Z",
     "default_branch": "master",
     "license": "Apache-2.0"
   },
@@ -31,11 +1287,11 @@
       "commits": 18
     },
     {
-      "login": "dependabot[bot]",
-      "commits": 12
+      "login": "github-actions[bot]",
+      "commits": 13
     },
     {
-      "login": "github-actions[bot]",
+      "login": "dependabot[bot]",
       "commits": 12
     },
     {
@@ -48,6 +1304,14 @@
     }
   ],
   "recent_commits": [
+    {
+      "sha": "f136883",
+      "login": "github-actions[bot]",
+      "name": "github-actions[bot]",
+      "date": "2026-12-31T23:53:34Z",
+      "message": "chore(contributors): 每日更新贡献者数据",
+      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/f13688370b1dda47d16b3243ee14172295f8afcf"
+    },
     {
       "sha": "6f22257",
       "login": "EndlessPixel",
@@ -119,14 +1383,6 @@
       "date": "2026-12-31T23:44:29Z",
       "message": "ci(contributors): 改为每日 CI 生成贡献者图表与统计数据",
       "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/90d53a9f7cf290e3c4064c4e1555f890fc0ec66b"
-    },
-    {
-      "sha": "374ade4",
-      "login": "EndlessPixel",
-      "name": "EndlessPixel",
-      "date": "2026-12-31T12:58:48Z",
-      "message": "ci: 新增代理端相关标签与自动匹配规则",
-      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/374ade445c27cd84f477e2f542bf6edaa6a090c6"
     }
   ],
   "contributors": [
@@ -140,7 +1396,11 @@
       "html_url": "https://github.com/EndlessPixel",
       "contributions": 611,
       "share_percent": 57.3,
-      "commits_last_30d": 123
+      "commits_last_30d": 123,
+      "stats_commits": 553,
+      "additions": 129938,
+      "deletions": 79963,
+      "active_weeks": 19
     },
     {
       "rank": 2,
@@ -152,7 +1412,11 @@
       "html_url": "https://github.com/tanyaofei",
       "contributions": 300,
       "share_percent": 28.1,
-      "commits_last_30d": 0
+      "commits_last_30d": 0,
+      "stats_commits": 292,
+      "additions": 36499,
+      "deletions": 22330,
+      "active_weeks": 36
     },
     {
       "rank": 3,
@@ -164,7 +1428,11 @@
       "html_url": "https://github.com/MCForgeTitle123",
       "contributions": 49,
       "share_percent": 4.6,
-      "commits_last_30d": 35
+      "commits_last_30d": 35,
+      "stats_commits": 52,
+      "additions": 10907,
+      "deletions": 2973,
+      "active_weeks": 9
     },
     {
       "rank": 4,
@@ -176,7 +1444,11 @@
       "html_url": "https://github.com/apps/dependabot",
       "contributions": 43,
       "share_percent": 4.0,
-      "commits_last_30d": 12
+      "commits_last_30d": 12,
+      "stats_commits": 43,
+      "additions": 89,
+      "deletions": 59,
+      "active_weeks": 12
     },
     {
       "rank": 5,
@@ -188,7 +1460,11 @@
       "html_url": "https://github.com/lldxlzy",
       "contributions": 21,
       "share_percent": 2.0,
-      "commits_last_30d": 18
+      "commits_last_30d": 18,
+      "stats_commits": 22,
+      "additions": 19337,
+      "deletions": 15679,
+      "active_weeks": 6
     },
     {
       "rank": 6,
@@ -200,7 +1476,11 @@
       "html_url": "https://github.com/ifloppy",
       "contributions": 16,
       "share_percent": 1.5,
-      "commits_last_30d": 0
+      "commits_last_30d": 0,
+      "stats_commits": 12,
+      "additions": 1670,
+      "deletions": 509,
+      "active_weeks": 5
     },
     {
       "rank": 7,
@@ -212,7 +1492,11 @@
       "html_url": "https://github.com/apps/github-actions",
       "contributions": 13,
       "share_percent": 1.2,
-      "commits_last_30d": 12
+      "commits_last_30d": 13,
+      "stats_commits": 26,
+      "additions": 4017,
+      "deletions": 982,
+      "active_weeks": 8
     },
     {
       "rank": 8,
@@ -224,7 +1508,11 @@
       "html_url": "https://github.com/fuzhulike",
       "contributions": 9,
       "share_percent": 0.8,
-      "commits_last_30d": 1
+      "commits_last_30d": 1,
+      "stats_commits": 7,
+      "additions": 134,
+      "deletions": 56,
+      "active_weeks": 3
     },
     {
       "rank": 9,
@@ -236,7 +1524,11 @@
       "html_url": "https://github.com/com-in",
       "contributions": 1,
       "share_percent": 0.1,
-      "commits_last_30d": 0
+      "commits_last_30d": 0,
+      "stats_commits": 1,
+      "additions": 2,
+      "deletions": 63,
+      "active_weeks": 1
     },
     {
       "rank": 10,
@@ -248,7 +1540,11 @@
       "html_url": "https://github.com/PrenSJ2",
       "contributions": 1,
       "share_percent": 0.1,
-      "commits_last_30d": 0
+      "commits_last_30d": 0,
+      "stats_commits": 1,
+      "additions": 1255,
+      "deletions": 1,
+      "active_weeks": 1
     },
     {
       "rank": 11,
@@ -260,7 +1556,11 @@
       "html_url": "https://github.com/bnjmn21",
       "contributions": 1,
       "share_percent": 0.1,
-      "commits_last_30d": 0
+      "commits_last_30d": 0,
+      "stats_commits": 1,
+      "additions": 11,
+      "deletions": 1,
+      "active_weeks": 1
     },
     {
       "rank": 12,
@@ -272,7 +1572,11 @@
       "html_url": "https://github.com/Ziyang-Bai",
       "contributions": 1,
       "share_percent": 0.1,
-      "commits_last_30d": 0
+      "commits_last_30d": 0,
+      "stats_commits": 1,
+      "additions": 409,
+      "deletions": 137,
+      "active_weeks": 1
     }
   ]
 }

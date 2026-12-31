@@ -28,8 +28,9 @@
       <div class="eyebrow">Community</div>
       <h1>贡献者</h1>
       <p class="lead">
-        FakePlayer CE 由社区共同维护。下面的头像墙与统计数据由每日 CI 从
-        <code>GitHub Contributors API</code> 自动生成，固定展示前 16 位贡献者，空位等待下一位加入。
+        FakePlayer CE 由社区共同维护。下面的头像墙、代码变更与活跃趋势由每日 CI 从
+        <code>contributors</code> 与 <code>stats/contributors</code> 两个 GitHub API 自动生成，
+        固定展示前 16 位贡献者，空位等待下一位加入。
       </p>
       <div class="contrib-links">
         <a class="btn btn-ghost" href="https://github.com/EndlessPixel-Studio/FakePlayer-CE/graphs/contributors" target="_blank" rel="noopener noreferrer">GitHub 贡献者页面 →</a>
@@ -62,6 +63,8 @@
               <th data-sort="rank">#</th>
               <th data-sort="login">贡献者</th>
               <th data-sort="contributions">提交数</th>
+              <th data-sort="additions">代码变更</th>
+              <th data-sort="active_weeks">活跃周</th>
               <th data-sort="share_percent">占比</th>
               <th data-sort="commits_last_30d">近 30 天</th>
             </tr>
@@ -69,6 +72,22 @@
           <tbody id="contribRows"></tbody>
         </table>
       </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>代码变更与活跃趋势</h2>
+        <p>来自 <code>stats/contributors</code>：每周提交数与增删行数，按周汇总。</p>
+      </div>
+      <div class="contrib-stats" id="contribStats"></div>
+      <div class="contrib-chart card">
+        <div class="contrib-chart-head">
+          <span>每周提交数</span>
+          <span id="contribChartRange"></span>
+        </div>
+        <div class="contrib-chart-bars" id="contribChart"></div>
+      </div>
+      <div class="contrib-extra card" id="contribExtra"></div>
     </section>
 
     <section class="section">
