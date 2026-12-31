@@ -198,8 +198,50 @@ def collect() -> dict:
     }
 
 
-def trunc(text: str, limit: int) -> str:
-    return text if len(text) <= limit else text[: limit - 1] + "…"
+def char_width(ch: str, size: float) -> float:
+    if ord(ch) > 0x2E80:
+        return size
+    if ch in "MW@#%":
+        return size * 0.82
+    if ch.isupper():
+        return size * 0.68
+    if ch.isdigit():
+        return size * 0.58
+    if ch in "il.,:;'|! ":
+        return size * 0.32
+    return size * 0.56
+
+
+def fit_text(text: str, max_width: float, size: float) -> str:
+    if sum(char_width(c, size) for c in text) <= max_width:
+        return text
+    budget = max_width - char_width("…", size)
+    out = []
+    for ch in text:
+        if sum(char_width(c, size) for c in out) + char_width(ch, size) > budget:
+            break
+        out.append(ch)
+    return "".join(out).rstrip() + "…"
+
+
+def clipped_text(
+    x: float,
+    y: float,
+    text: str,
+    size: float,
+    weight: str,
+    fill: str,
+    max_width: float,
+    clip_id: str,
+) -> str:
+    return (
+        f'<clipPath id="{clip_id}"><rect x="{x}" y="{y - size - 2}" '
+        f'width="{max_width}" height="{size + 8}"/></clipPath>'
+        f'<text x="{x}" y="{y}" font-size="{size}" font-weight="{weight}" fill="{fill}" '
+        f'clip-path="url(#{clip_id})" '
+        f'font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">'
+        f'{html.escape(fit_text(text, max_width, size))}</text>'
+    )
 
 
 def avatar_svg(entry: dict, theme: dict, x: float, y: float, size: float) -> str:
@@ -296,13 +338,13 @@ def render_svg(data: dict, theme_name: str) -> str:
                 f'Segoe UI,Helvetica,Arial,sans-serif">Open slot</text>'
                 f'<text x="{x + 66}" y="{y + 58}" font-size="10" fill="{t["muted"]}" '
                 f'font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,'
-                f'Arial,sans-serif">Be the next contributor</text>'
+                f'Arial,sans-serif">Next contributor</text>'
                 f'<text x="{x + 12}" y="{y + 84}" font-size="10" fill="{t["muted"]}" '
                 f'font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,'
                 f'Arial,sans-serif">#{rank} · waiting</text>'
-                f'<rect x="{x + card_w - 44}" y="{y + 10}" width="34" height="16" rx="8" '
+                f'<rect x="{x + card_w - 46}" y="{y + 72}" width="34" height="16" rx="8" '
                 f'fill="{t["track"]}"/>'
-                f'<text x="{x + card_w - 27}" y="{y + 22}" text-anchor="middle" '
+                f'<text x="{x + card_w - 29}" y="{y + 84}" text-anchor="middle" '
                 f'font-size="9" font-weight="600" fill="{t["muted"]}" '
                 f'font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,'
                 f'Arial,sans-serif">#{rank}</text>'
@@ -316,45 +358,43 @@ def render_svg(data: dict, theme_name: str) -> str:
         parts.append(avatar_svg(entry, t, x + 12, y + 24, 44))
 
         tx = x + 66
+        text_max = card_w - 78
         parts.append(
-            f'<text x="{tx}" y="{y + 32}" font-size="13" font-weight="600" fill="{t["text"]}" '
-            f'font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">'
-            f'{html.escape(trunc(entry["login"], 16))}</text>'
+            clipped_text(
+                tx, y + 32, entry["login"], 13, "600", t["text"], text_max,
+                f'name-{entry["rank"]}',
+            )
         )
         parts.append(
-            f'<text x="{tx}" y="{y + 50}" font-size="11" fill="{t["muted"]}" '
-            f'font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">'
-            f'{entry["contributions"]:,} commits · {entry["share_percent"]}%</text>'
+            clipped_text(
+                tx, y + 50,
+                f'{entry["contributions"]:,} commits · {entry["share_percent"]}%',
+                11, "400", t["muted"], text_max, f'meta-{entry["rank"]}',
+            )
         )
-        bar_w = card_w - 78
+        bar_w = text_max
         fill_w = max(3, round(bar_w * entry["share_percent"] / 100))
         parts.append(
             f'<rect x="{tx}" y="{y + 58}" width="{bar_w}" height="4" rx="2" fill="{t["track"]}"/>'
             f'<rect x="{tx}" y="{y + 58}" width="{fill_w}" height="4" rx="2" fill="{t["accent"]}"/>'
         )
         parts.append(
-            f'<text x="{x + 12}" y="{y + 84}" font-size="10" fill="{t["muted"]}" '
-            f'font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">'
-            f'#{entry["rank"]} · 30d: {entry["commits_last_30d"]}</text>'
+            clipped_text(
+                x + 12, y + 84, f'#{entry["rank"]} · 30d: {entry["commits_last_30d"]}',
+                10, "400", t["muted"], card_w - 58, f'foot-{entry["rank"]}',
+            )
         )
-        if entry["is_bot"]:
-            parts.append(
-                f'<rect x="{x + card_w - 44}" y="{y + 10}" width="34" height="16" rx="8" '
-                f'fill="{t["bot"]}"/>'
-                f'<text x="{x + card_w - 27}" y="{y + 22}" text-anchor="middle" font-size="9" '
-                f'font-weight="600" fill="{t["bot_text"]}" '
-                f'font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">'
-                f'BOT</text>'
-            )
-        else:
-            parts.append(
-                f'<rect x="{x + card_w - 44}" y="{y + 10}" width="34" height="16" rx="8" '
-                f'fill="{t["badge"]}"/>'
-                f'<text x="{x + card_w - 27}" y="{y + 22}" text-anchor="middle" font-size="9" '
-                f'font-weight="600" fill="{t["badge_text"]}" '
-                f'font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">'
-                f'#{entry["rank"]}</text>'
-            )
+        badge_fill = t["bot"] if entry["is_bot"] else t["badge"]
+        badge_text = t["bot_text"] if entry["is_bot"] else t["badge_text"]
+        badge_label = "BOT" if entry["is_bot"] else f'#{entry["rank"]}'
+        parts.append(
+            f'<rect x="{x + card_w - 46}" y="{y + 72}" width="34" height="16" rx="8" '
+            f'fill="{badge_fill}"/>'
+            f'<text x="{x + card_w - 29}" y="{y + 84}" text-anchor="middle" font-size="9" '
+            f'font-weight="600" fill="{badge_text}" '
+            f'font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,Arial,sans-serif">'
+            f'{badge_label}</text>'
+        )
 
     parts.append(
         f'<text x="{pad}" y="{height - 15}" font-size="10" fill="{t["muted"]}" '

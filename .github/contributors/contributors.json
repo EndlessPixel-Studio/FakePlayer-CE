@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T23:48:08+00:00",
+  "generated_at": "2026-12-31T23:49:09+00:00",
   "repo": "EndlessPixel-Studio/FakePlayer-CE",
   "source": "https://api.github.com/repos/EndlessPixel-Studio/FakePlayer-CE/contributors",
   "stats": {
@@ -10,10 +10,10 @@
     "stars": 68,
     "forks": 12,
     "open_issues": 1,
-    "commits_last_30d": 203,
+    "commits_last_30d": 204,
     "active_authors_last_30d": 7,
     "created_at": "2026-09-11T08:47:08Z",
-    "pushed_at": "2026-12-31T23:47:32Z",
+    "pushed_at": "2026-12-31T23:48:09Z",
     "default_branch": "master",
     "license": "Apache-2.0"
   },
@@ -36,7 +36,7 @@
     },
     {
       "login": "github-actions[bot]",
-      "commits": 9
+      "commits": 10
     },
     {
       "login": "sekerim",
@@ -48,6 +48,14 @@
     }
   ],
   "recent_commits": [
+    {
+      "sha": "3f7b42f",
+      "login": "github-actions[bot]",
+      "name": "github-actions[bot]",
+      "date": "2026-12-31T23:48:08Z",
+      "message": "chore(contributors): 每日更新贡献者数据",
+      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/3f7b42f7a0b2b97096382d0afa95216f671d664f"
+    },
     {
       "sha": "5a9cecd",
       "login": "EndlessPixel",
@@ -119,14 +127,6 @@
       "date": "2026-12-31T12:42:28Z",
       "message": "Merge branch 'master' into fix/bug-sweep",
       "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/bfe7e9ad04312a2d9e5f30342b7c42f2eb782b03"
-    },
-    {
-      "sha": "b348b1c",
-      "login": "EndlessPixel",
-      "name": "EndlessPixel",
-      "date": "2026-12-31T12:42:14Z",
-      "message": "fix: 移除 Adventure 已删除的 Identity 发送重载以兼容 velocity-api 4.4.1",
-      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/b348b1ce996be4f241504014224b3b4bcce20976"
     }
   ],
   "contributors": [
@@ -212,7 +212,7 @@
       "html_url": "https://github.com/apps/github-actions",
       "contributions": 13,
       "share_percent": 1.2,
-      "commits_last_30d": 9
+      "commits_last_30d": 10
     },
     {
       "rank": 8,
