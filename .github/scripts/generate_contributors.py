@@ -25,6 +25,7 @@ REPO = os.environ.get("GITHUB_REPOSITORY", "EndlessPixel-Studio/FakePlayer-CE")
 OUT = Path(__file__).resolve().parent.parent / "contributors"
 PER_PAGE = 100
 MAX_PAGES = 10
+DISPLAY_SLOTS = 16
 UA = "FakePlayer-CE-Contributors/1.0"
 
 THEMES = {
@@ -231,7 +232,8 @@ def render_svg(data: dict, theme_name: str) -> str:
     pad = 24
     width = pad * 2 + cols * card_w + (cols - 1) * gap
     header_h = 150
-    rows = (len(entries) + cols - 1) // cols
+    shown = entries[:DISPLAY_SLOTS]
+    rows = (max(DISPLAY_SLOTS, len(shown)) + cols - 1) // cols
     footer_h = 38
     height = header_h + rows * (card_h + gap) + (gap if rows else 0) + footer_h
 
@@ -275,10 +277,38 @@ def render_svg(data: dict, theme_name: str) -> str:
             f'Helvetica,Arial,sans-serif">{html.escape(value)}</text>'
         )
 
-    for idx, entry in enumerate(entries):
+    for idx in range(max(DISPLAY_SLOTS, len(shown))):
         col, row = idx % cols, idx // cols
         x = pad + col * (card_w + gap)
         y = header_h + row * (card_h + gap)
+        if idx >= len(shown):
+            rank = idx + 1
+            parts.append(
+                f'<rect x="{x}" y="{y}" width="{card_w}" height="{card_h}" rx="10" '
+                f'fill="none" stroke="{t["border"]}" stroke-dasharray="4 4"/>'
+                f'<circle cx="{x + 34}" cy="{y + 46}" r="22" fill="none" '
+                f'stroke="{t["border"]}" stroke-dasharray="3 3"/>'
+                f'<text x="{x + 34}" y="{y + 52}" text-anchor="middle" font-size="18" '
+                f'fill="{t["muted"]}" font-family="ui-sans-serif,system-ui,-apple-system,'
+                f'Segoe UI,Helvetica,Arial,sans-serif">+</text>'
+                f'<text x="{x + 66}" y="{y + 40}" font-size="12" font-weight="600" '
+                f'fill="{t["muted"]}" font-family="ui-sans-serif,system-ui,-apple-system,'
+                f'Segoe UI,Helvetica,Arial,sans-serif">Open slot</text>'
+                f'<text x="{x + 66}" y="{y + 58}" font-size="10" fill="{t["muted"]}" '
+                f'font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,'
+                f'Arial,sans-serif">Be the next contributor</text>'
+                f'<text x="{x + 12}" y="{y + 84}" font-size="10" fill="{t["muted"]}" '
+                f'font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,'
+                f'Arial,sans-serif">#{rank} · waiting</text>'
+                f'<rect x="{x + card_w - 44}" y="{y + 10}" width="34" height="16" rx="8" '
+                f'fill="{t["track"]}"/>'
+                f'<text x="{x + card_w - 27}" y="{y + 22}" text-anchor="middle" '
+                f'font-size="9" font-weight="600" fill="{t["muted"]}" '
+                f'font-family="ui-sans-serif,system-ui,-apple-system,Segoe UI,Helvetica,'
+                f'Arial,sans-serif">#{rank}</text>'
+            )
+            continue
+        entry = shown[idx]
         parts.append(
             f'<rect x="{x}" y="{y}" width="{card_w}" height="{card_h}" rx="10" '
             f'fill="{t["card"]}" stroke="{t["border"]}"/>'

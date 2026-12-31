@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T23:45:05+00:00",
+  "generated_at": "2026-12-31T23:47:26+00:00",
   "repo": "EndlessPixel-Studio/FakePlayer-CE",
   "source": "https://api.github.com/repos/EndlessPixel-Studio/FakePlayer-CE/contributors",
   "stats": {
@@ -10,10 +10,10 @@
     "stars": 68,
     "forks": 12,
     "open_issues": 1,
-    "commits_last_30d": 201,
+    "commits_last_30d": 202,
     "active_authors_last_30d": 7,
     "created_at": "2026-09-11T08:47:08Z",
-    "pushed_at": "2026-12-31T23:44:32Z",
+    "pushed_at": "2026-12-31T23:45:06Z",
     "default_branch": "master",
     "license": "Apache-2.0"
   },
@@ -36,7 +36,7 @@
     },
     {
       "login": "github-actions[bot]",
-      "commits": 8
+      "commits": 9
     },
     {
       "login": "sekerim",
@@ -48,6 +48,14 @@
     }
   ],
   "recent_commits": [
+    {
+      "sha": "703e6d8",
+      "login": "github-actions[bot]",
+      "name": "github-actions[bot]",
+      "date": "2026-12-31T23:45:05Z",
+      "message": "chore(contributors): 每日更新贡献者数据",
+      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/703e6d8aeb459e38943019e22d278fb4308df983"
+    },
     {
       "sha": "90d53a9",
       "login": "EndlessPixel",
@@ -119,14 +127,6 @@
       "date": "2026-12-31T12:41:53Z",
       "message": "Merge pull request #289 from EndlessPixel-Studio/dependabot/github_actions/master/actions/setup-python-7",
       "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/74e2fafb035240c89f7f4ca2cb8f864a597772a7"
-    },
-    {
-      "sha": "e4e80bc",
-      "login": "EndlessPixel",
-      "name": "EndlessPixel",
-      "date": "2026-12-31T12:41:40Z",
-      "message": "Merge pull request #291 from EndlessPixel-Studio/dependabot/gradle/master/net.md-5-bungeecord-api-1.21-R0.4",
-      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/e4e80bca5b494a15294c899f207b527bfe67734e"
     }
   ],
   "contributors": [
@@ -212,7 +212,7 @@
       "html_url": "https://github.com/apps/github-actions",
       "contributions": 13,
       "share_percent": 1.2,
-      "commits_last_30d": 8
+      "commits_last_30d": 9
     },
     {
       "rank": 8,
