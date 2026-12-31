@@ -13,8 +13,10 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 ## fp.build28 - (Not published | 未发布)
 
 ### English
+- **Added cross-proxy fake-player count sync ([#231](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/231)).** The same jar works on Velocity / BungeeCord; `proxy-sync.enabled` aggregates counts into pings and broadcasts totals to placeholders and `/info`. `config.yml` reaches 55.
 
 ### 中文
+- **新增跨代理假人数量同步（[#231](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/231)）。** 同一个 jar 可直接放入 Velocity / BungeeCord 代理的 `plugins/`；后端启用 `proxy-sync.enabled` 后，代理汇总全网人数写入 Ping 并广播回子服，提供 `fakeplayer_network_total` / `fakeplayer_network_online` 占位符与 HTTP `/info` 字段；`config.yml` 升至 55。
 
 ## fp.build27 - 2026-12-26
 

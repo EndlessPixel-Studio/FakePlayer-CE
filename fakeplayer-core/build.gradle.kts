@@ -42,6 +42,10 @@ dependencies {
     compileOnly("io.undertow:undertow-core:2.4.4.Final")
     compileOnly("com.mysql:mysql-connector-j:26.10.0")
 
+    // 复合插件: 代理端入口只在代理运行时加载, API 由 Velocity / BungeeCord 提供
+    compileOnly("com.velocitypowered:velocity-api:3.4.0-SNAPSHOT")
+    compileOnly("net.md-5:bungeecord-api:1.21-R0.1")
+
     // CommandAPI for command handling
     // 12.1.0 adds Minecraft 26.3 support (required for the 26.3-26.4.1 compatibility module)
     compileOnly("dev.jorel:commandapi-paper-core:12.1.0")
@@ -143,6 +147,12 @@ tasks.named<ProcessResources>("processResources") {
     inputs.property("revision", pluginRevision)
     inputs.property("commit", pluginCommit)
     filesMatching("plugin.yml") {
+        expand(inputs.properties)
+    }
+    filesMatching("velocity-plugin.json") {
+        expand(inputs.properties)
+    }
+    filesMatching("bungee.yml") {
         expand(inputs.properties)
     }
     filesMatching("build-info.properties") {

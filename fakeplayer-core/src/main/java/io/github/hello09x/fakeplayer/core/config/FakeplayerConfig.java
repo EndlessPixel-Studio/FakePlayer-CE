@@ -369,6 +369,12 @@ public class FakeplayerConfig extends PluginConfig {
    */
   private boolean forcedExecution;
 
+  /** 是否启用跨代理假人数量同步 */
+  private boolean proxySyncEnabled;
+
+  /** 代理同步上报周期 (秒) */
+  private int proxySyncInterval;
+
   /** 是否启用 HTTP 远程管理接口 */
   private boolean httpAdminEnabled;
 
@@ -707,6 +713,9 @@ public class FakeplayerConfig extends PluginConfig {
     this.httpAdminEnabled = file.getBoolean("http-admin.enabled", false);
     this.httpAdminHost = file.getString("http-admin.host", "0.0.0.0");
     this.httpAdminPort = file.getInt("http-admin.port", 3253);
+    this.proxySyncEnabled = file.getBoolean("proxy-sync.enabled", false);
+    this.proxySyncInterval = Math.max(1, file.getInt("proxy-sync.interval", 5));
+
     this.httpAdminToken = file.getString("http-admin.token", "");
     this.httpAdminKeys = parseHttpAdminKeys(file.getMapList("http-admin.keys"));
     // 各接口的开关: 统一走 interfaceEnabled, 避免 22 次重复的长键名前缀

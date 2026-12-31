@@ -3,6 +3,7 @@ package io.github.endlesspixel.fakeplayer.core.http;
 import io.github.endlesspixel.fakeplayer.core.aichat.AiChatConfig;
 import io.github.endlesspixel.fakeplayer.core.aichat.AiChatManager;
 import io.github.endlesspixel.fakeplayer.core.manager.AutoScheduleManager;
+import io.github.endlesspixel.fakeplayer.core.manager.ProxySyncManager;
 import io.github.endlesspixel.fakeplayer.core.manager.TpsAdaptiveLimitManager;
 import io.github.hello09x.devtools.core.translation.PluginTranslator;
 import io.github.hello09x.fakeplayer.api.platform.TaskHandle;
@@ -262,6 +263,15 @@ final class HttpPlayerHandler extends HttpSupport {
                 map.put("server-limit", config.getServerLimit());
                 map.put("player-limit", config.getPlayerLimit());
                 map.put("forced-execution", config.isForcedExecution());
+                var totals =
+                    Main.getInstance()
+                        .getInjector()
+                        .getInstance(ProxySyncManager.class)
+                        .getTotals();
+                if (totals != null) {
+                  map.put("network-fakeplayer", totals.fakePlayers());
+                  map.put("network-online-players", totals.onlinePlayers());
+                }
                 return map;
               });
       logCall(ex, 200, "success", info.get("fakeplayer") + " fake player(s)");

@@ -1,0 +1,4 @@
+name: FakePlayer-CE
+main: io.github.endlesspixel.fakeplayer.proxy.BungeeProxyPlugin
+version: '${revision}'
+author: EndlessPixel
