@@ -43,7 +43,7 @@ dependencies {
     compileOnly("com.mysql:mysql-connector-j:26.10.0")
 
     // 复合插件: 代理端入口只在代理运行时加载, API 由 Velocity / BungeeCord 提供
-    compileOnly("com.velocitypowered:velocity-api:3.4.0-SNAPSHOT")
+    compileOnly("com.velocitypowered:velocity-api:4.4.1")
     compileOnly("net.md-5:bungeecord-api:1.21-R0.1")
 
     // CommandAPI for command handling
