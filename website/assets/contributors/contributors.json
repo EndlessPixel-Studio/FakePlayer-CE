@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T23:52:25+00:00",
+  "generated_at": "2026-12-31T23:53:34+00:00",
   "repo": "EndlessPixel-Studio/FakePlayer-CE",
   "source": "https://api.github.com/repos/EndlessPixel-Studio/FakePlayer-CE/contributors",
   "stats": {
@@ -10,17 +10,17 @@
     "stars": 68,
     "forks": 12,
     "open_issues": 1,
-    "commits_last_30d": 207,
+    "commits_last_30d": 209,
     "active_authors_last_30d": 7,
     "created_at": "2026-09-11T08:47:08Z",
-    "pushed_at": "2026-12-31T23:52:02Z",
+    "pushed_at": "2026-12-31T23:53:16Z",
     "default_branch": "master",
     "license": "Apache-2.0"
   },
   "recent_activity": [
     {
       "login": "EndlessPixel",
-      "commits": 122
+      "commits": 123
     },
     {
       "login": "MCForgeTitle123",
@@ -36,7 +36,7 @@
     },
     {
       "login": "github-actions[bot]",
-      "commits": 11
+      "commits": 12
     },
     {
       "login": "sekerim",
@@ -48,6 +48,22 @@
     }
   ],
   "recent_commits": [
+    {
+      "sha": "6f22257",
+      "login": "EndlessPixel",
+      "name": "EndlessPixel",
+      "date": "2026-12-31T23:53:14Z",
+      "message": "ci(contributors): 数据更新后显式触发 Pages 部署",
+      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/6f222575b84dc036cc0a3a30ba5bf9799158aabf"
+    },
+    {
+      "sha": "ea15b9d",
+      "login": "github-actions[bot]",
+      "name": "github-actions[bot]",
+      "date": "2026-12-31T23:52:26Z",
+      "message": "chore(contributors): 每日更新贡献者数据",
+      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/ea15b9d11afe6de5d7bb80e563c1f27f25a74b65"
+    },
     {
       "sha": "d7e421c",
       "login": "EndlessPixel",
@@ -111,22 +127,6 @@
       "date": "2026-12-31T12:58:48Z",
       "message": "ci: 新增代理端相关标签与自动匹配规则",
       "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/374ade445c27cd84f477e2f542bf6edaa6a090c6"
-    },
-    {
-      "sha": "813422e",
-      "login": "EndlessPixel",
-      "name": "EndlessPixel",
-      "date": "2026-12-31T12:52:42Z",
-      "message": "Merge pull request #290 from EndlessPixel-Studio/dependabot/gradle/master/com.velocitypowered-velocity-api-4.4.1",
-      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/813422ec3d432f8eff105a85ce9e0309b2004aa9"
-    },
-    {
-      "sha": "b703b24",
-      "login": "EndlessPixel",
-      "name": "EndlessPixel",
-      "date": "2026-12-31T12:50:07Z",
-      "message": "fix: 排除 velocity-api 传递的 Adventure 5 依赖以保持 4.17.0 一致",
-      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/b703b24a25f1213ad6f216b0fc4476bb1f206d28"
     }
   ],
   "contributors": [
@@ -140,7 +140,7 @@
       "html_url": "https://github.com/EndlessPixel",
       "contributions": 611,
       "share_percent": 57.3,
-      "commits_last_30d": 122
+      "commits_last_30d": 123
     },
     {
       "rank": 2,
@@ -212,7 +212,7 @@
       "html_url": "https://github.com/apps/github-actions",
       "contributions": 13,
       "share_percent": 1.2,
-      "commits_last_30d": 11
+      "commits_last_30d": 12
     },
     {
       "rank": 8,
