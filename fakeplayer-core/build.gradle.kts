@@ -105,6 +105,36 @@ val verifyMessageKeys by tasks.registering {
             }
         }
 
+        // 消息按 MessageFormat 解析: 占位符只能是 {n}, 字面单引号必须双写
+        val printfPlaceholder = Regex("""%[0-9$.*+\-]*[sdfxX]""")
+        val loneQuote = Regex("""(?<!')'(?!')""")
+        val placeholder = Regex("""\{(\d+)(?:,[^}]*)?\}""")
+        fun values(file: java.io.File): Map<String, String> =
+            file.readLines(Charsets.UTF_8)
+                .map { it.trimEnd() }
+                .filter { it.isNotEmpty() && !it.startsWith("#") && it.contains('=') }
+                .associate { it.substringBefore('=').trim() to it.substringAfter('=') }
+
+        val basePlaceholders =
+            values(files.first { it.name == "message.properties" }).mapValues { (_, value) ->
+                placeholder.findAll(value).map { it.groupValues[1] }.toSet()
+            }
+        for (file in files) {
+            for ((key, value) in values(file)) {
+                check(!printfPlaceholder.containsMatchIn(value)) {
+                    "${file.name} $key uses printf placeholders; write {0}-style MessageFormat placeholders"
+                }
+                check(!loneQuote.containsMatchIn(value) && value.count { it == '\'' } % 2 == 0) {
+                    "${file.name} $key has a literal single quote; write '' for MessageFormat"
+                }
+                val actual = placeholder.findAll(value).map { it.groupValues[1] }.toSet()
+                val expected = basePlaceholders[key]
+                check(expected == null || actual == expected) {
+                    "${file.name} $key placeholders $actual differ from base $expected"
+                }
+            }
+        }
+
         fun keys(file: java.io.File): Set<String> =
             file.readLines(Charsets.UTF_8)
                 .map { it.trim() }
