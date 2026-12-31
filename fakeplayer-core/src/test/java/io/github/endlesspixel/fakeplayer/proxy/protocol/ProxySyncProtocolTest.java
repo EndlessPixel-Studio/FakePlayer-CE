@@ -45,10 +45,10 @@ class ProxySyncProtocolTest {
     var aggregator = new ProxySyncProtocol.Aggregator();
     aggregator.update(new ProxySyncProtocol.Report("lobby", 3, 10), 1_000L);
     aggregator.update(new ProxySyncProtocol.Report("survival", 7, 20), 1_000L);
-    aggregator.update(new ProxySyncProtocol.Report("lobby", 5, 12), 2_000L);
+    aggregator.update(new ProxySyncProtocol.Report("lobby", 5, 12), 4_000L);
     assertEquals(new ProxySyncProtocol.Totals(12, 32, 44), aggregator.totals());
 
-    assertEquals(1, aggregator.prune(10_000L, 5_000L));
+    assertEquals(1, aggregator.prune(7_000L, 5_000L));
     assertEquals(new ProxySyncProtocol.Totals(5, 12, 17), aggregator.totals());
     aggregator.clear();
     assertEquals(new ProxySyncProtocol.Totals(0, 0, 0), aggregator.totals());
