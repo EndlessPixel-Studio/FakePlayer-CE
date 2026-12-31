@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  actions: write
 
 concurrency:
   group: contributors
@@ -30,6 +31,7 @@ jobs:
           python3 .github/scripts/generate_contributors.py
 
       - name: Commit changes
+        id: commit
         run: |
           if git diff --quiet -- .github/contributors website/assets/contributors; then
             echo "贡献者数据无变化"
@@ -40,3 +42,11 @@ jobs:
           git add .github/contributors website/assets/contributors
           git commit -m "chore(contributors): 每日更新贡献者数据"
           git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+
+      # GITHUB_TOKEN 的 push 不会触发其他工作流, 这里显式触发 Pages 部署让官网数据同步更新
+      - name: Trigger Pages deploy
+        if: steps.commit.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run pages.yml --ref master
