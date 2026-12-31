@@ -33,7 +33,12 @@ final class CommandHelpLocalizer {
 
   String translate(String key) {
     var props = loadProperties(locale);
-    return props.getProperty(key, key);
+    return unescapeQuotes(props.getProperty(key, key));
+  }
+
+  /** 语言包按 MessageFormat 书写, 直读路径不经过它, 这里把双写单引号还原为字面单引号。 */
+  private static String unescapeQuotes(String value) {
+    return value.indexOf("''") < 0 ? value : value.replace("''", "'");
   }
 
   /**

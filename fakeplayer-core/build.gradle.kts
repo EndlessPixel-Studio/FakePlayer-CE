@@ -44,7 +44,7 @@ dependencies {
 
     // 复合插件: 代理端入口只在代理运行时加载, API 由 Velocity / BungeeCord 提供
     compileOnly("com.velocitypowered:velocity-api:3.4.0-SNAPSHOT")
-    compileOnly("net.md-5:bungeecord-api:1.21-R0.1")
+    compileOnly("net.md-5:bungeecord-api:1.21-R0.4")
 
     // CommandAPI for command handling
     // 12.1.0 adds Minecraft 26.3 support (required for the 26.3-26.4.1 compatibility module)
@@ -79,10 +79,11 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-// 五份消息文件的 key 必须完全一致；新增文案漏翻译时直接让构建失败。
+// 全部消息文件的 key 必须完全一致；新增文案漏翻译或写成 \uXXXX 转义时直接让构建失败。
 val verifyMessageKeys by tasks.registering {
     group = "verification"
-    description = "Ensure every message/*.properties bundle declares the same keys"
+    description =
+        "Ensure every message/*.properties bundle declares the same keys and contains no \\uXXXX escapes"
     val messageDir = layout.projectDirectory.dir("src/main/resources/message")
     inputs.dir(messageDir)
 
@@ -90,6 +91,49 @@ val verifyMessageKeys by tasks.registering {
         val files = messageDir.asFileTree.matching { include("message*.properties") }.files
             .sortedBy { it.name }
         require(files.isNotEmpty()) { "No message bundles found in $messageDir" }
+
+        // 语言包统一用 UTF-8 原文, 保证 GitHub 与编辑器里能直接阅读; 转义只会在 PR diff 里制造噪音。
+        val unicodeEscape = Regex("""\\u[0-9A-Fa-f]{4}""")
+        for (file in files) {
+            val escapedLines =
+                file.readLines(Charsets.UTF_8)
+                    .mapIndexedNotNull { index, line ->
+                        if (unicodeEscape.containsMatchIn(line)) index + 1 else null
+                    }
+            check(escapedLines.isEmpty()) {
+                "${file.name} contains \\uXXXX escapes at lines $escapedLines; write UTF-8 text directly"
+            }
+        }
+
+        // 消息按 MessageFormat 解析: 占位符只能是 {n}, 字面单引号必须双写
+        val printfPlaceholder = Regex("""%[0-9$.*+\-]*[sdfxX]""")
+        val loneQuote = Regex("""(?<!')'(?!')""")
+        val placeholder = Regex("""\{(\d+)(?:,[^}]*)?\}""")
+        fun values(file: java.io.File): Map<String, String> =
+            file.readLines(Charsets.UTF_8)
+                .map { it.trimEnd() }
+                .filter { it.isNotEmpty() && !it.startsWith("#") && it.contains('=') }
+                .associate { it.substringBefore('=').trim() to it.substringAfter('=') }
+
+        val basePlaceholders =
+            values(files.first { it.name == "message.properties" }).mapValues { (_, value) ->
+                placeholder.findAll(value).map { it.groupValues[1] }.toSet()
+            }
+        for (file in files) {
+            for ((key, value) in values(file)) {
+                check(!printfPlaceholder.containsMatchIn(value)) {
+                    "${file.name} $key uses printf placeholders; write {0}-style MessageFormat placeholders"
+                }
+                check(!loneQuote.containsMatchIn(value) && value.count { it == '\'' } % 2 == 0) {
+                    "${file.name} $key has a literal single quote; write '' for MessageFormat"
+                }
+                val actual = placeholder.findAll(value).map { it.groupValues[1] }.toSet()
+                val expected = basePlaceholders[key]
+                check(expected == null || actual == expected) {
+                    "${file.name} $key placeholders $actual differ from base $expected"
+                }
+            }
+        }
 
         fun keys(file: java.io.File): Set<String> =
             file.readLines(Charsets.UTF_8)

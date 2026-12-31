@@ -96,8 +96,10 @@ are handled inside the version modules.
   (`message.properties`, `message_zh.properties`, `message_zh_TW.properties`, `message_zh_HK.properties`,
   `message_ja.properties`, `message_pt_BR.properties`, `message_ru.properties`, `message_pl.properties`,
   `message_es.properties`, `message_tr.properties`, `message_fr.properties`, `message_de.properties`),
-  ASCII-escaped (`\uXXXX`). Locale code `zh_cn` is an alias of `zh` and has no separate file.
-  `./gradlew check` runs `verifyMessageKeys`, which fails when key sets differ.
+  written as UTF-8 text without `\uXXXX` escapes so the files stay readable on GitHub. Locale code
+  `zh_cn` is an alias of `zh` and has no separate file. `./gradlew check` runs `verifyMessageKeys`,
+  which fails when key sets differ or a bundle contains `\uXXXX` escapes. Messages are parsed with
+  MessageFormat: use `{0}` placeholders and write literal apostrophes as `''`.
 
 ### Documentation
 
