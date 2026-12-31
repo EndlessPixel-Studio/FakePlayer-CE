@@ -1,0 +1,175 @@
+.contrib-hero {
+  padding: 4rem 0 2rem;
+}
+
+.contrib-hero h1 {
+  font-size: clamp(2.2rem, 4vw, 3.2rem);
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  background: linear-gradient(135deg, #fff 0%, #b0c4ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.contrib-hero .lead {
+  margin-top: 1rem;
+  max-width: 760px;
+  color: #a9bad6;
+}
+
+.contrib-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 1.6rem;
+}
+
+.contrib-figure {
+  padding: 1rem;
+  overflow-x: auto;
+}
+
+.contrib-figure img {
+  display: block;
+  width: 100%;
+  max-width: 876px;
+  height: auto;
+  margin: 0 auto;
+}
+
+.contrib-table-wrap {
+  overflow-x: auto;
+}
+
+.contrib-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.contrib-table th,
+.contrib-table td {
+  padding: 0.75rem 1rem;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.contrib-table th {
+  color: var(--muted);
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.contrib-table th:hover {
+  color: var(--text);
+}
+
+.contrib-table th[data-dir="asc"]::after {
+  content: ' ↑';
+  color: var(--blue);
+}
+
+.contrib-table th[data-dir="desc"]::after {
+  content: ' ↓';
+  color: var(--blue);
+}
+
+.contrib-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.contrib-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.contrib-user img {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--panel-solid);
+}
+
+.contrib-user a {
+  color: var(--blue);
+}
+
+.contrib-bot {
+  margin-left: 0.45rem;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  background: rgba(227, 179, 65, 0.16);
+  color: #e3b341;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.contrib-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.contrib-bar {
+  width: 90px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(125, 158, 255, 0.12);
+  overflow: hidden;
+}
+
+.contrib-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--blue);
+}
+
+.contrib-commits {
+  list-style: none;
+  padding: 0.5rem 0;
+}
+
+.contrib-commits li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.85rem;
+}
+
+.contrib-commits li:last-child {
+  border-bottom: 0;
+}
+
+.contrib-commit-sha {
+  color: var(--blue);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+
+.contrib-commit-msg {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.contrib-commit-meta {
+  color: var(--dim);
+  font-size: 0.76rem;
+  white-space: nowrap;
+}
+
+.contrib-empty {
+  padding: 1.2rem;
+  color: var(--muted);
+  font-size: 0.86rem;
+}

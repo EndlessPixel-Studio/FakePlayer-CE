@@ -22,7 +22,9 @@ from pathlib import Path
 
 API = "https://api.github.com"
 REPO = os.environ.get("GITHUB_REPOSITORY", "EndlessPixel-Studio/FakePlayer-CE")
-OUT = Path(__file__).resolve().parent.parent / "contributors"
+ROOT = Path(__file__).resolve().parent.parent.parent
+OUT = ROOT / ".github" / "contributors"
+SITE_OUT = ROOT / "website" / "assets" / "contributors"
 PER_PAGE = 100
 MAX_PAGES = 10
 DISPLAY_SLOTS = 16
@@ -419,9 +421,12 @@ def main() -> None:
     public["contributors"] = [
         {k: v for k, v in c.items() if k != "avatar_data"} for c in data["contributors"]
     ]
-    write(OUT / "contributors.json", json.dumps(public, ensure_ascii=False, indent=2) + "\n")
-    for name in ("light", "dark"):
-        write(OUT / f"contributors-{name}.svg", render_svg(data, name))
+    payload = json.dumps(public, ensure_ascii=False, indent=2) + "\n"
+    svgs = {name: render_svg(data, name) for name in ("light", "dark")}
+    for target in (OUT, SITE_OUT):
+        write(target / "contributors.json", payload)
+        for name, svg in svgs.items():
+            write(target / f"contributors-{name}.svg", svg)
     print(
         f"Generated {len(data['contributors'])} contributors, "
         f"{data['stats']['total_contributions']} contributions, "

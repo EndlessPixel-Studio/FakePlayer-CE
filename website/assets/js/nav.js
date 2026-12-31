@@ -35,6 +35,7 @@
       id: 'community',
       label: '社区',
       items: [
+        { id: 'contributors', label: '贡献者', href: 'contributors.html', hint: '贡献者榜单与数据' },
         {
           id: 'hangar',
           label: 'Hangar',
@@ -225,6 +226,7 @@
       docLink('CHANGELOG.md', '更新日志'),
     ]),
     column('社区', [
+      siteLink('contributors.html', '贡献者'),
       docLink('README.md', 'README'),
       extLink('https://github.com/EndlessPixel-Studio/FakePlayer-CE', 'GitHub'),
       extLink('https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues', 'Issues'),

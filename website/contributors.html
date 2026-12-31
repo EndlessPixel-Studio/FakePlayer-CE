@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <title>贡献者 · FakePlayer CE</title>
+  <link rel="canonical" href="https://fpce.endlesspixel.cn/website/contributors.html">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="FakePlayer CE">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="贡献者 · FakePlayer CE">
+  <meta property="og:description" content="FakePlayer CE 贡献者榜单与近 30 天提交统计，数据每日由 CI 从 GitHub Contributors API 生成。">
+  <meta property="og:url" content="https://fpce.endlesspixel.cn/website/contributors.html">
+  <meta property="og:image" content="https://fpce.endlesspixel.cn/website/assets/logo.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="description" content="FakePlayer CE 贡献者榜单与近 30 天提交统计，数据每日由 CI 从 GitHub Contributors API 生成。">
+  <link rel="stylesheet" href="assets/css/common.css">
+  <link rel="stylesheet" href="assets/css/index.css">
+  <link rel="stylesheet" href="assets/css/contributors.css">
+</head>
+
+<body data-page="contributors">
+
+  <div class="wrap">
+    <header class="contrib-hero">
+      <div class="eyebrow">Community</div>
+      <h1>贡献者</h1>
+      <p class="lead">
+        FakePlayer CE 由社区共同维护。下面的头像墙与统计数据由每日 CI 从
+        <code>GitHub Contributors API</code> 自动生成，固定展示前 16 位贡献者，空位等待下一位加入。
+      </p>
+      <div class="contrib-links">
+        <a class="btn btn-ghost" href="https://github.com/EndlessPixel-Studio/FakePlayer-CE/graphs/contributors" target="_blank" rel="noopener noreferrer">GitHub 贡献者页面 →</a>
+        <a class="btn btn-ghost" href="assets/contributors/contributors.json" target="_blank" rel="noopener noreferrer">原始 JSON 数据 →</a>
+      </div>
+    </header>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>贡献者头像墙</h2>
+        <p id="contribUpdated">数据每日更新</p>
+      </div>
+      <div class="contrib-figure card">
+        <picture>
+          <source media="(prefers-color-scheme: light)" srcset="assets/contributors/contributors-light.svg">
+          <img src="assets/contributors/contributors-dark.svg" alt="FakePlayer-CE 贡献者头像墙与统计数据">
+        </picture>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>贡献明细</h2>
+        <p>按默认分支提交数排序，点击表头可切换排序；机器人以 BOT 标记。</p>
+      </div>
+      <div class="contrib-table-wrap card">
+        <table class="contrib-table" id="contribTable">
+          <thead>
+            <tr>
+              <th data-sort="rank">#</th>
+              <th data-sort="login">贡献者</th>
+              <th data-sort="contributions">提交数</th>
+              <th data-sort="share_percent">占比</th>
+              <th data-sort="commits_last_30d">近 30 天</th>
+            </tr>
+          </thead>
+          <tbody id="contribRows"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>最近提交</h2>
+        <p>默认分支最近 10 条提交记录。</p>
+      </div>
+      <ul class="contrib-commits card" id="contribCommits"></ul>
+    </section>
+
+    <footer id="site-footer"></footer>
+  </div>
+
+  <script src="assets/js/nav.js"></script>
+  <script src="assets/js/contributors.js"></script>
+</body>
+
+</html>

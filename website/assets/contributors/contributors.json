@@ -1,0 +1,278 @@
+{
+  "generated_at": "2026-12-31T23:51:09+00:00",
+  "repo": "EndlessPixel-Studio/FakePlayer-CE",
+  "source": "https://api.github.com/repos/EndlessPixel-Studio/FakePlayer-CE/contributors",
+  "stats": {
+    "contributors": 12,
+    "humans": 10,
+    "bots": 2,
+    "total_contributions": 1066,
+    "stars": 68,
+    "forks": 12,
+    "open_issues": 1,
+    "commits_last_30d": 206,
+    "active_authors_last_30d": 7,
+    "created_at": "2026-09-11T08:47:08Z",
+    "pushed_at": "2026-12-31T23:49:38Z",
+    "default_branch": "master",
+    "license": "Apache-2.0"
+  },
+  "recent_activity": [
+    {
+      "login": "EndlessPixel",
+      "commits": 121
+    },
+    {
+      "login": "MCForgeTitle123",
+      "commits": 35
+    },
+    {
+      "login": "lldxlzy",
+      "commits": 18
+    },
+    {
+      "login": "dependabot[bot]",
+      "commits": 12
+    },
+    {
+      "login": "github-actions[bot]",
+      "commits": 11
+    },
+    {
+      "login": "sekerim",
+      "commits": 7
+    },
+    {
+      "login": "fuzhulike",
+      "commits": 1
+    }
+  ],
+  "recent_commits": [
+    {
+      "sha": "b0d55d1",
+      "login": "github-actions[bot]",
+      "name": "github-actions[bot]",
+      "date": "2026-12-31T23:49:37Z",
+      "message": "chore(contributors): 每日更新贡献者数据",
+      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/b0d55d1d96453b7efc19ec09b5150e98e0f95f0d"
+    },
+    {
+      "sha": "b730cd1",
+      "login": "EndlessPixel",
+      "name": "EndlessPixel",
+      "date": "2026-12-31T23:49:13Z",
+      "message": "chore(contributors): 修复长用户名与排名徽章重叠",
+      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/b730cd15d127d49b73a18bbf37e16b99e819366e"
+    },
+    {
+      "sha": "3f7b42f",
+      "login": "github-actions[bot]",
+      "name": "github-actions[bot]",
+      "date": "2026-12-31T23:48:08Z",
+      "message": "chore(contributors): 每日更新贡献者数据",
+      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/3f7b42f7a0b2b97096382d0afa95216f671d664f"
+    },
+    {
+      "sha": "5a9cecd",
+      "login": "EndlessPixel",
+      "name": "EndlessPixel",
+      "date": "2026-12-31T23:47:29Z",
+      "message": "chore(contributors): 图表固定展示到 #16 贡献者槽位",
+      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/5a9cecd7d9b793133e07254bd6b676dc35a1e20e"
+    },
+    {
+      "sha": "703e6d8",
+      "login": "github-actions[bot]",
+      "name": "github-actions[bot]",
+      "date": "2026-12-31T23:45:05Z",
+      "message": "chore(contributors): 每日更新贡献者数据",
+      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/703e6d8aeb459e38943019e22d278fb4308df983"
+    },
+    {
+      "sha": "90d53a9",
+      "login": "EndlessPixel",
+      "name": "EndlessPixel",
+      "date": "2026-12-31T23:44:29Z",
+      "message": "ci(contributors): 改为每日 CI 生成贡献者图表与统计数据",
+      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/90d53a9f7cf290e3c4064c4e1555f890fc0ec66b"
+    },
+    {
+      "sha": "374ade4",
+      "login": "EndlessPixel",
+      "name": "EndlessPixel",
+      "date": "2026-12-31T12:58:48Z",
+      "message": "ci: 新增代理端相关标签与自动匹配规则",
+      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/374ade445c27cd84f477e2f542bf6edaa6a090c6"
+    },
+    {
+      "sha": "813422e",
+      "login": "EndlessPixel",
+      "name": "EndlessPixel",
+      "date": "2026-12-31T12:52:42Z",
+      "message": "Merge pull request #290 from EndlessPixel-Studio/dependabot/gradle/master/com.velocitypowered-velocity-api-4.4.1",
+      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/813422ec3d432f8eff105a85ce9e0309b2004aa9"
+    },
+    {
+      "sha": "b703b24",
+      "login": "EndlessPixel",
+      "name": "EndlessPixel",
+      "date": "2026-12-31T12:50:07Z",
+      "message": "fix: 排除 velocity-api 传递的 Adventure 5 依赖以保持 4.17.0 一致",
+      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/b703b24a25f1213ad6f216b0fc4476bb1f206d28"
+    },
+    {
+      "sha": "6949a74",
+      "login": "EndlessPixel",
+      "name": "EndlessPixel",
+      "date": "2026-12-31T12:45:37Z",
+      "message": "Merge pull request #292 from lldxlzy/fix/bug-sweep",
+      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/6949a74132f69b036719fba6c6c2ecefad3322a1"
+    }
+  ],
+  "contributors": [
+    {
+      "rank": 1,
+      "login": "EndlessPixel",
+      "id": 181631300,
+      "type": "User",
+      "is_bot": false,
+      "avatar_url": "https://avatars.githubusercontent.com/u/181631300?v=4",
+      "html_url": "https://github.com/EndlessPixel",
+      "contributions": 611,
+      "share_percent": 57.3,
+      "commits_last_30d": 121
+    },
+    {
+      "rank": 2,
+      "login": "tanyaofei",
+      "id": 46375450,
+      "type": "User",
+      "is_bot": false,
+      "avatar_url": "https://avatars.githubusercontent.com/u/46375450?v=4",
+      "html_url": "https://github.com/tanyaofei",
+      "contributions": 300,
+      "share_percent": 28.1,
+      "commits_last_30d": 0
+    },
+    {
+      "rank": 3,
+      "login": "MCForgeTitle123",
+      "id": 254048349,
+      "type": "User",
+      "is_bot": false,
+      "avatar_url": "https://avatars.githubusercontent.com/u/254048349?v=4",
+      "html_url": "https://github.com/MCForgeTitle123",
+      "contributions": 49,
+      "share_percent": 4.6,
+      "commits_last_30d": 35
+    },
+    {
+      "rank": 4,
+      "login": "dependabot[bot]",
+      "id": 49699333,
+      "type": "Bot",
+      "is_bot": true,
+      "avatar_url": "https://avatars.githubusercontent.com/in/29110?v=4",
+      "html_url": "https://github.com/apps/dependabot",
+      "contributions": 43,
+      "share_percent": 4.0,
+      "commits_last_30d": 12
+    },
+    {
+      "rank": 5,
+      "login": "lldxlzy",
+      "id": 167688912,
+      "type": "User",
+      "is_bot": false,
+      "avatar_url": "https://avatars.githubusercontent.com/u/167688912?v=4",
+      "html_url": "https://github.com/lldxlzy",
+      "contributions": 21,
+      "share_percent": 2.0,
+      "commits_last_30d": 18
+    },
+    {
+      "rank": 6,
+      "login": "ifloppy",
+      "id": 68799904,
+      "type": "User",
+      "is_bot": false,
+      "avatar_url": "https://avatars.githubusercontent.com/u/68799904?v=4",
+      "html_url": "https://github.com/ifloppy",
+      "contributions": 16,
+      "share_percent": 1.5,
+      "commits_last_30d": 0
+    },
+    {
+      "rank": 7,
+      "login": "github-actions[bot]",
+      "id": 41898282,
+      "type": "Bot",
+      "is_bot": true,
+      "avatar_url": "https://avatars.githubusercontent.com/in/15368?v=4",
+      "html_url": "https://github.com/apps/github-actions",
+      "contributions": 13,
+      "share_percent": 1.2,
+      "commits_last_30d": 11
+    },
+    {
+      "rank": 8,
+      "login": "fuzhulike",
+      "id": 307816809,
+      "type": "User",
+      "is_bot": false,
+      "avatar_url": "https://avatars.githubusercontent.com/u/307816809?v=4",
+      "html_url": "https://github.com/fuzhulike",
+      "contributions": 9,
+      "share_percent": 0.8,
+      "commits_last_30d": 1
+    },
+    {
+      "rank": 9,
+      "login": "com-in",
+      "id": 112628581,
+      "type": "User",
+      "is_bot": false,
+      "avatar_url": "https://avatars.githubusercontent.com/u/112628581?v=4",
+      "html_url": "https://github.com/com-in",
+      "contributions": 1,
+      "share_percent": 0.1,
+      "commits_last_30d": 0
+    },
+    {
+      "rank": 10,
+      "login": "PrenSJ2",
+      "id": 70067036,
+      "type": "User",
+      "is_bot": false,
+      "avatar_url": "https://avatars.githubusercontent.com/u/70067036?v=4",
+      "html_url": "https://github.com/PrenSJ2",
+      "contributions": 1,
+      "share_percent": 0.1,
+      "commits_last_30d": 0
+    },
+    {
+      "rank": 11,
+      "login": "bnjmn21",
+      "id": 68250874,
+      "type": "User",
+      "is_bot": false,
+      "avatar_url": "https://avatars.githubusercontent.com/u/68250874?v=4",
+      "html_url": "https://github.com/bnjmn21",
+      "contributions": 1,
+      "share_percent": 0.1,
+      "commits_last_30d": 0
+    },
+    {
+      "rank": 12,
+      "login": "Ziyang-Bai",
+      "id": 122800178,
+      "type": "User",
+      "is_bot": false,
+      "avatar_url": "https://avatars.githubusercontent.com/u/122800178?v=4",
+      "html_url": "https://github.com/Ziyang-Bai",
+      "contributions": 1,
+      "share_percent": 0.1,
+      "commits_last_30d": 0
+    }
+  ]
+}

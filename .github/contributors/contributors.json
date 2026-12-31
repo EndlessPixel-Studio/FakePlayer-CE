@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T23:49:37+00:00",
+  "generated_at": "2026-12-31T23:51:09+00:00",
   "repo": "EndlessPixel-Studio/FakePlayer-CE",
   "source": "https://api.github.com/repos/EndlessPixel-Studio/FakePlayer-CE/contributors",
   "stats": {
@@ -10,10 +10,10 @@
     "stars": 68,
     "forks": 12,
     "open_issues": 1,
-    "commits_last_30d": 205,
+    "commits_last_30d": 206,
     "active_authors_last_30d": 7,
     "created_at": "2026-09-11T08:47:08Z",
-    "pushed_at": "2026-12-31T23:49:15Z",
+    "pushed_at": "2026-12-31T23:49:38Z",
     "default_branch": "master",
     "license": "Apache-2.0"
   },
@@ -36,7 +36,7 @@
     },
     {
       "login": "github-actions[bot]",
-      "commits": 10
+      "commits": 11
     },
     {
       "login": "sekerim",
@@ -48,6 +48,14 @@
     }
   ],
   "recent_commits": [
+    {
+      "sha": "b0d55d1",
+      "login": "github-actions[bot]",
+      "name": "github-actions[bot]",
+      "date": "2026-12-31T23:49:37Z",
+      "message": "chore(contributors): 每日更新贡献者数据",
+      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/b0d55d1d96453b7efc19ec09b5150e98e0f95f0d"
+    },
     {
       "sha": "b730cd1",
       "login": "EndlessPixel",
@@ -119,14 +127,6 @@
       "date": "2026-12-31T12:45:37Z",
       "message": "Merge pull request #292 from lldxlzy/fix/bug-sweep",
       "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/6949a74132f69b036719fba6c6c2ecefad3322a1"
-    },
-    {
-      "sha": "77f13eb",
-      "login": "EndlessPixel",
-      "name": "EndlessPixel",
-      "date": "2026-12-31T12:43:07Z",
-      "message": "Merge branch 'master' into dependabot/gradle/master/com.velocitypowered-velocity-api-4.4.1",
-      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/77f13eb718ba9ba26dab53249e047c5ad372552b"
     }
   ],
   "contributors": [
@@ -212,7 +212,7 @@
       "html_url": "https://github.com/apps/github-actions",
       "contributions": 13,
       "share_percent": 1.2,
-      "commits_last_30d": 10
+      "commits_last_30d": 11
     },
     {
       "rank": 8,
