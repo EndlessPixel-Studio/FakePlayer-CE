@@ -121,6 +121,10 @@ public final class ProxySyncProtocol {
       return totals();
     }
 
+    public boolean isEmpty() {
+      return reports.isEmpty();
+    }
+
     public Totals totals() {
       var fakes = 0;
       var reals = 0;

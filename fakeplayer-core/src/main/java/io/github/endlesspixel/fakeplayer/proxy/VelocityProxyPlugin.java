@@ -88,7 +88,7 @@ public final class VelocityProxyPlugin {
     public void onProxyPing(ProxyPingEvent event) {
       var ping = event.getPing();
       var totals = aggregator.totals();
-      if (totals.onlinePlayers() == 0) {
+      if (aggregator.isEmpty()) {
         return;
       }
       var max =

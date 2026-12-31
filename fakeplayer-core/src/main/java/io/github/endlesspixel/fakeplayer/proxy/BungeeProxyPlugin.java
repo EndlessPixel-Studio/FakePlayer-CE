@@ -80,7 +80,7 @@ public final class BungeeProxyPlugin extends Plugin {
         return;
       }
       var totals = aggregator.totals();
-      if (totals.onlinePlayers() == 0) {
+      if (aggregator.isEmpty()) {
         return;
       }
       ping.setPlayers(
