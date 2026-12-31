@@ -31,8 +31,14 @@ class CommandHelpLocalizerTest {
   }
 
   @Test
-  void fallsBackToBaseForUnsupportedLocale() {
+  void loadsGermanTranslationOverBase() {
     var localizer = localizer(Locale.GERMANY);
+    assertEquals("greift an", localizer.translate("fakeplayer.action.attack"));
+  }
+
+  @Test
+  void fallsBackToBaseForUnsupportedLocale() {
+    var localizer = localizer(Locale.KOREA);
     assertEquals("attacking", localizer.translate("fakeplayer.action.attack"));
   }
 
