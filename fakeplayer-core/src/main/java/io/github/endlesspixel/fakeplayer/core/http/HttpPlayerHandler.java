@@ -26,6 +26,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -45,7 +46,7 @@ final class HttpPlayerHandler extends HttpSupport {
   /** 最近一次全量 /status 的快照 */
   private volatile StatusSnapshot statusSnapshot;
 
-  private record StatusSnapshot(long at, int count, String body) {}
+  private record StatusSnapshot(long at, int count, String body, Set<String> blocked) {}
 
   HttpPlayerHandler(
       FakeplayerManager manager,
@@ -89,6 +90,10 @@ final class HttpPlayerHandler extends HttpSupport {
     var name = query(ex, "name");
     if (name == null || name.isBlank()) {
       sendJson(ex, 400, "failure", "Name is required");
+      return;
+    }
+
+    if (rejectBlocked(ex, name, decorateName(name))) {
       return;
     }
 
@@ -138,6 +143,9 @@ final class HttpPlayerHandler extends HttpSupport {
       sendJson(ex, 400, "failure", "Name is required");
       return;
     }
+    if (rejectBlocked(ex, name)) {
+      return;
+    }
     var removed = manager.remove(name, "Removed via HTTP admin");
     var packetManager = Main.getInstance().getPacketFakeplayerManager();
     var packetRemoved = packetManager != null && packetManager.remove(name) != null;
@@ -157,9 +165,15 @@ final class HttpPlayerHandler extends HttpSupport {
       sendJson(ex, 400, "failure", "Name is required");
       return;
     }
+    if (rejectBlocked(ex, name)) {
+      return;
+    }
     var fake = manager.get(name);
     if (fake == null) {
       sendJson(ex, 400, "failure", "The dummy does not exist.");
+      return;
+    }
+    if (rejectBlocked(ex, fake.getName())) {
       return;
     }
     try {
@@ -190,14 +204,20 @@ final class HttpPlayerHandler extends HttpSupport {
     var name = query(ex, "name");
     try {
       if (name == null || name.isBlank()) {
-        var snapshot = this.getFullStatus();
+        var snapshot = this.getFullStatus(ex);
         logCall(ex, 200, "success", snapshot.count() + " fake player(s)");
         send(ex, 200, "application/json", snapshot.body());
+        return;
+      }
+      if (rejectBlocked(ex, name)) {
         return;
       }
       var fake = manager.get(name);
       if (fake == null) {
         sendJson(ex, 400, "failure", "The dummy does not exist.");
+        return;
+      }
+      if (rejectBlocked(ex, fake.getName())) {
         return;
       }
       // statusOf 读取位置/血量/背包等实体状态, 必须在假人所属实体线程采集
@@ -214,14 +234,19 @@ final class HttpPlayerHandler extends HttpSupport {
    *
    * <p>主线程需要逐个假人读取约 30 个状态字段, 监控高频轮询会把开销放大; 短时复用同一份快照, 并发请求也只触发一次采集。
    */
-  private StatusSnapshot getFullStatus() throws Exception {
+  private StatusSnapshot getFullStatus(Exchange ex) throws Exception {
+    var blocked = effectiveBlockedPlayers(ex);
     var snapshot = this.statusSnapshot;
-    if (snapshot != null && System.currentTimeMillis() - snapshot.at() < STATUS_SNAPSHOT_TTL_MS) {
+    if (snapshot != null
+        && snapshot.blocked().equals(blocked)
+        && System.currentTimeMillis() - snapshot.at() < STATUS_SNAPSHOT_TTL_MS) {
       return snapshot;
     }
     synchronized (this.statusLock) {
       snapshot = this.statusSnapshot;
-      if (snapshot != null && System.currentTimeMillis() - snapshot.at() < STATUS_SNAPSHOT_TTL_MS) {
+      if (snapshot != null
+          && snapshot.blocked().equals(blocked)
+          && System.currentTimeMillis() - snapshot.at() < STATUS_SNAPSHOT_TTL_MS) {
         return snapshot;
       }
       var list =
@@ -230,13 +255,18 @@ final class HttpPlayerHandler extends HttpSupport {
                 var players = manager.getAll();
                 var statuses = new ArrayList<Map<String, Object>>(players.size());
                 for (var fake : players) {
-                  statuses.add(statusOf(fake));
+                  if (!blocked.contains(fake.getName().toLowerCase(java.util.Locale.ROOT))) {
+                    statuses.add(statusOf(fake));
+                  }
                 }
                 return statuses;
               });
       snapshot =
           new StatusSnapshot(
-              System.currentTimeMillis(), list.size(), "{\"fakeplayer\":" + toJson(list) + "}");
+              System.currentTimeMillis(),
+              list.size(),
+              "{\"fakeplayer\":" + toJson(list) + "}",
+              blocked);
       this.statusSnapshot = snapshot;
       return snapshot;
     }
@@ -291,6 +321,7 @@ final class HttpPlayerHandler extends HttpSupport {
           callSync(
               () -> {
                 config.reload();
+                statusSnapshot = null;
                 aiChatConfig.reload();
                 Main.getInjector().getInstance(ScriptConfig.class).reload();
                 Main.getInstance().getEconomyService().reload();
@@ -337,11 +368,19 @@ final class HttpPlayerHandler extends HttpSupport {
       var count =
           callSync(
               () -> {
-                var removed = manager.removeAll("Removed via HTTP admin");
+                var removed =
+                    manager.removeAll(
+                        "Removed via HTTP admin", player -> !isBlockedName(ex, player.getName()));
                 var packetManager = Main.getInstance().getPacketFakeplayerManager();
                 if (packetManager != null) {
-                  removed += packetManager.getAll().size();
-                  packetManager.clear();
+                  for (var packetName : packetManager.getNames()) {
+                    if (isBlockedName(ex, packetName)) {
+                      continue;
+                    }
+                    if (packetManager.remove(packetName) != null) {
+                      removed++;
+                    }
+                  }
                 }
                 return removed;
               });
@@ -361,7 +400,7 @@ final class HttpPlayerHandler extends HttpSupport {
           runPerEntityOnOwnThread(
               fakes,
               fake -> {
-                if (fake.isDead()) {
+                if (fake.isDead() || isBlockedName(ex, fake.getName())) {
                   return false;
                 }
                 fake.setHealth(0D);
@@ -388,6 +427,9 @@ final class HttpPlayerHandler extends HttpSupport {
           runPerEntityOnOwnThread(
               fakes,
               fake -> {
+                if (isBlockedName(ex, fake.getName())) {
+                  return false;
+                }
                 var setting = ActionSetting.once().clone();
                 setting.message = message;
                 actionManager.setAction(fake, ActionType.SAY, setting);

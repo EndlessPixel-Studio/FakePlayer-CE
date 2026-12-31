@@ -66,6 +66,15 @@ class HttpAdminAuthTest {
   }
 
   @Test
+  void apiKeyBlockedPlayersAreCaseInsensitiveAndOptional() {
+    var key = new HttpApiKey("panel", "panel-token", Set.of("list"), Set.of(" Bot_Guard "));
+    assertTrue(key.blocksPlayer("bot_guard"));
+    assertTrue(key.blocksPlayer("BOT_GUARD"));
+    assertFalse(key.blocksPlayer("Other"));
+    assertFalse(PANEL_KEY.blocksPlayer("Bot_Guard"));
+  }
+
+  @Test
   void blankLegacyTokenIsIgnored() {
     var onlyNamed = new HttpAdminAuth("", List.of(PANEL_KEY));
     assertNull(onlyNamed.authenticate("Bearer "));

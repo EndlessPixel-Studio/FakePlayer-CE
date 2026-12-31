@@ -308,6 +308,7 @@ public class HttpAdminService extends HttpSupport {
               + ")");
       return;
     }
+    ex.setApiKey(apiKey);
     route.handler().handle(ex);
   }
 

@@ -468,6 +468,9 @@ public class FakeplayerConfig extends PluginConfig {
   /** Host / Origin 白名单, 为空时不校验。用于缓解 DNS rebinding */
   private List<String> httpAdminAllowedHosts;
 
+  /** 禁止通过 HTTP API 查询或操作的假人名称 (小写, 大小写不敏感) */
+  private Set<String> httpAdminBlockedPlayers = Set.of();
+
   /** 是否启用跨域请求 (CORS) */
   private boolean httpAdminCorsEnabled;
 
@@ -745,6 +748,10 @@ public class FakeplayerConfig extends PluginConfig {
     this.httpAdminScript = interfaceEnabled(file, "script");
     this.httpAdminAllowGet = file.getBoolean("http-admin.allow-get", true);
     this.httpAdminAllowedHosts = nonBlankList(file, "http-admin.allowed-hosts");
+    this.httpAdminBlockedPlayers =
+        nonBlankList(file, "http-admin.blocked-players").stream()
+            .map(value -> value.trim().toLowerCase(Locale.ROOT))
+            .collect(Collectors.toUnmodifiableSet());
     this.httpAdminCorsEnabled = file.getBoolean("http-admin.cors.enabled", false);
     this.httpAdminCorsOrigins = nonBlankList(file, "http-admin.cors.allowed-origins");
     this.httpAdminCorsMaxAge = Math.max(0, file.getInt("http-admin.cors.max-age", 600));
@@ -1067,11 +1074,19 @@ public class FakeplayerConfig extends PluginConfig {
         log.warning("http-admin.keys: ignoring key '" + name + "' without endpoints");
         continue;
       }
+      var blockedPlayers = new HashSet<String>();
+      if (raw.get("blocked-players") instanceof List<?> list) {
+        for (var item : list) {
+          if (item instanceof String blocked && !blocked.isBlank()) {
+            blockedPlayers.add(blocked.trim().toLowerCase(Locale.ROOT));
+          }
+        }
+      }
       if (!names.add(name.toLowerCase(Locale.ROOT)) || !tokens.add(token)) {
         log.warning("http-admin.keys: ignoring duplicate key '" + name + "'");
         continue;
       }
-      keys.add(new HttpApiKey(name, token, Set.copyOf(endpoints)));
+      keys.add(new HttpApiKey(name, token, Set.copyOf(endpoints), Set.copyOf(blockedPlayers)));
     }
     return List.copyOf(keys);
   }
