@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
-"""校验所有语言包的条目数量与 key 一致性。
+r"""校验所有语言包的条目数量与 key 一致性。
 
 message.properties 是基准: 其余 message*.properties 必须有完全相同的条目数
 与 key 集合。Gradle 的 verifyMessageKeys 用 Set 比较, 发现不了单个文件里的
 重复 key; 这里额外检查重复 key, 避免数量对得上但内容被覆盖。
 不要求 key 顺序一致 (pt_BR 等语言包的顺序与基准不同属历史状态)。
+语言包必须直接写 UTF-8 原文, 不允许出现 \uXXXX 转义 (否则网页端与 diff 里无法阅读)。
 
 条目 = 非注释、非空且含 '=' 的行; key 是 '=' 前的部分。
 """
 
+import re
 import sys
 from pathlib import Path
 
 MESSAGE_DIR = Path("fakeplayer-core/src/main/resources/message")
 BASELINE = "message.properties"
+UNICODE_ESCAPE = re.compile(r"\\u[0-9A-Fa-f]{4}")
 
 
 def read_entries(path):
@@ -54,6 +57,11 @@ def main():
 
     problems = []
     for path in files:
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if UNICODE_ESCAPE.search(line):
+                problems.append(
+                    f"{path.name}:{lineno}: 出现 \\uXXXX 转义，请改写为 UTF-8 原文"
+                )
         if path.name == BASELINE:
             continue
         entries = read_entries(path)

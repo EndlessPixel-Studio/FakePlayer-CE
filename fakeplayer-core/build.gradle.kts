@@ -79,10 +79,11 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-// 五份消息文件的 key 必须完全一致；新增文案漏翻译时直接让构建失败。
+// 全部消息文件的 key 必须完全一致；新增文案漏翻译或写成 \uXXXX 转义时直接让构建失败。
 val verifyMessageKeys by tasks.registering {
     group = "verification"
-    description = "Ensure every message/*.properties bundle declares the same keys"
+    description =
+        "Ensure every message/*.properties bundle declares the same keys and contains no \\uXXXX escapes"
     val messageDir = layout.projectDirectory.dir("src/main/resources/message")
     inputs.dir(messageDir)
 
@@ -90,6 +91,19 @@ val verifyMessageKeys by tasks.registering {
         val files = messageDir.asFileTree.matching { include("message*.properties") }.files
             .sortedBy { it.name }
         require(files.isNotEmpty()) { "No message bundles found in $messageDir" }
+
+        // 语言包统一用 UTF-8 原文, 保证 GitHub 与编辑器里能直接阅读; 转义只会在 PR diff 里制造噪音。
+        val unicodeEscape = Regex("""\\u[0-9A-Fa-f]{4}""")
+        for (file in files) {
+            val escapedLines =
+                file.readLines(Charsets.UTF_8)
+                    .mapIndexedNotNull { index, line ->
+                        if (unicodeEscape.containsMatchIn(line)) index + 1 else null
+                    }
+            check(escapedLines.isEmpty()) {
+                "${file.name} contains \\uXXXX escapes at lines $escapedLines; write UTF-8 text directly"
+            }
+        }
 
         fun keys(file: java.io.File): Set<String> =
             file.readLines(Charsets.UTF_8)

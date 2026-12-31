@@ -68,7 +68,7 @@ fakeplayer-dist    把所有東西打包成單一 fakeplayer-fp.buildN.jar
 ### 設定
 
 - 改動 `fakeplayer-core/src/main/resources/config.yml` 的鍵或預設值時**必須把頂部 `version:` +1**，並在 CHANGELOG 提一句；僅修正註解措辭不需要。
-- 新增使用者可見文案要補齊全部內建 `message/*.properties`（`message.properties`、`message_zh.properties`、`message_zh_TW.properties`、`message_zh_HK.properties`、`message_ja.properties`、`message_pt_BR.properties`、`message_ru.properties`、`message_pl.properties`、`message_es.properties`、`message_tr.properties`、`message_fr.properties`、`message_de.properties`），並依現有格式做 ASCII 轉義（`\uXXXX`）；語言代碼 `zh_cn` 是 `zh` 的別名，沒有獨立檔案。`./gradlew check` 會透過 `verifyMessageKeys` 檢查所有語言檔案的 key 集合一致。
+- 新增使用者可見文案要補齊全部內建 `message/*.properties`（`message.properties`、`message_zh.properties`、`message_zh_TW.properties`、`message_zh_HK.properties`、`message_ja.properties`、`message_pt_BR.properties`、`message_ru.properties`、`message_pl.properties`、`message_es.properties`、`message_tr.properties`、`message_fr.properties`、`message_de.properties`），直接寫 UTF-8 原文（不要 `\uXXXX` 轉義，確保在 GitHub 上可直接閱讀）；語言代碼 `zh_cn` 是 `zh` 的別名，沒有獨立檔案。`./gradlew check` 會透過 `verifyMessageKeys` 檢查所有語言檔案的 key 集合一致，並拒絕 `\uXXXX` 轉義。
 
 ### 文件
 
