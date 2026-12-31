@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T23:47:26+00:00",
+  "generated_at": "2026-12-31T23:48:08+00:00",
   "repo": "EndlessPixel-Studio/FakePlayer-CE",
   "source": "https://api.github.com/repos/EndlessPixel-Studio/FakePlayer-CE/contributors",
   "stats": {
@@ -10,17 +10,17 @@
     "stars": 68,
     "forks": 12,
     "open_issues": 1,
-    "commits_last_30d": 202,
+    "commits_last_30d": 203,
     "active_authors_last_30d": 7,
     "created_at": "2026-09-11T08:47:08Z",
-    "pushed_at": "2026-12-31T23:45:06Z",
+    "pushed_at": "2026-12-31T23:47:32Z",
     "default_branch": "master",
     "license": "Apache-2.0"
   },
   "recent_activity": [
     {
       "login": "EndlessPixel",
-      "commits": 119
+      "commits": 120
     },
     {
       "login": "MCForgeTitle123",
@@ -48,6 +48,14 @@
     }
   ],
   "recent_commits": [
+    {
+      "sha": "5a9cecd",
+      "login": "EndlessPixel",
+      "name": "EndlessPixel",
+      "date": "2026-12-31T23:47:29Z",
+      "message": "chore(contributors): 图表固定展示到 #16 贡献者槽位",
+      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/5a9cecd7d9b793133e07254bd6b676dc35a1e20e"
+    },
     {
       "sha": "703e6d8",
       "login": "github-actions[bot]",
@@ -119,14 +127,6 @@
       "date": "2026-12-31T12:42:14Z",
       "message": "fix: 移除 Adventure 已删除的 Identity 发送重载以兼容 velocity-api 4.4.1",
       "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/b348b1ce996be4f241504014224b3b4bcce20976"
-    },
-    {
-      "sha": "74e2faf",
-      "login": "EndlessPixel",
-      "name": "EndlessPixel",
-      "date": "2026-12-31T12:41:53Z",
-      "message": "Merge pull request #289 from EndlessPixel-Studio/dependabot/github_actions/master/actions/setup-python-7",
-      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/74e2fafb035240c89f7f4ca2cb8f864a597772a7"
     }
   ],
   "contributors": [
@@ -140,7 +140,7 @@
       "html_url": "https://github.com/EndlessPixel",
       "contributions": 611,
       "share_percent": 57.3,
-      "commits_last_30d": 119
+      "commits_last_30d": 120
     },
     {
       "rank": 2,
