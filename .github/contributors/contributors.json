@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T23:44:26+00:00",
+  "generated_at": "2026-12-31T23:45:05+00:00",
   "repo": "EndlessPixel-Studio/FakePlayer-CE",
   "source": "https://api.github.com/repos/EndlessPixel-Studio/FakePlayer-CE/contributors",
   "stats": {
@@ -10,17 +10,17 @@
     "stars": 68,
     "forks": 12,
     "open_issues": 1,
-    "commits_last_30d": 200,
+    "commits_last_30d": 201,
     "active_authors_last_30d": 7,
     "created_at": "2026-09-11T08:47:08Z",
-    "pushed_at": "2026-12-31T12:58:51Z",
+    "pushed_at": "2026-12-31T23:44:32Z",
     "default_branch": "master",
     "license": "Apache-2.0"
   },
   "recent_activity": [
     {
       "login": "EndlessPixel",
-      "commits": 118
+      "commits": 119
     },
     {
       "login": "MCForgeTitle123",
@@ -48,6 +48,14 @@
     }
   ],
   "recent_commits": [
+    {
+      "sha": "90d53a9",
+      "login": "EndlessPixel",
+      "name": "EndlessPixel",
+      "date": "2026-12-31T23:44:29Z",
+      "message": "ci(contributors): 改为每日 CI 生成贡献者图表与统计数据",
+      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/90d53a9f7cf290e3c4064c4e1555f890fc0ec66b"
+    },
     {
       "sha": "374ade4",
       "login": "EndlessPixel",
@@ -119,14 +127,6 @@
       "date": "2026-12-31T12:41:40Z",
       "message": "Merge pull request #291 from EndlessPixel-Studio/dependabot/gradle/master/net.md-5-bungeecord-api-1.21-R0.4",
       "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/e4e80bca5b494a15294c899f207b527bfe67734e"
-    },
-    {
-      "sha": "0d4957c",
-      "login": "EndlessPixel",
-      "name": "EndlessPixel",
-      "date": "2026-12-31T12:36:20Z",
-      "message": "fix(i18n): 消息改为 MessageFormat 语法并修复占位符与单引号显示",
-      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/0d4957c34750209b40d281c5c3d68d55397e7b9c"
     }
   ],
   "contributors": [
@@ -140,7 +140,7 @@
       "html_url": "https://github.com/EndlessPixel",
       "contributions": 611,
       "share_percent": 57.3,
-      "commits_last_30d": 118
+      "commits_last_30d": 119
     },
     {
       "rank": 2,
