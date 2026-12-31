@@ -17,12 +17,14 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **Added HTTP fake-player blocklists.** `http-admin.blocked-players` blocks fake players for all keys and the legacy token, merged with each key's own `blocked-players`. Blocked targets return 403, full `/status` omits them, batch endpoints skip them, and reload applies changes.
 - **Added `/fp cmd` blacklists in `script.yml`.** Block fake players or command prefixes (`*`/`?` supported) via `fp-cmd-blacklist.fakeplayers` and `rules`, with optional caller group `only-groups`/`except-groups` scoping; `script.yml` reaches version 3.
 - **Added Russian, Polish, Spanish, Turkish, French and German locales ([#287](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/287)).** Bundled `message_ru/pl/es/tr/fr/de.properties` and registered them for `i18n.locale`, `/fp lang` completion and player-locale fallback.
+- **Fixed five edge cases in scripts, proxy sync, tab sorting, HTTP reload and spawnjson.** Sleep failures release active guards, packet-only fakes no longer skew real-player counts, long groups keep unique tab teams, `/reload` refreshes proxy sync, and `spawnjson` rejects invalid lifespans.
 
 ### 中文
 - **新增跨代理假人数量同步（[#231](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/231)）。** 同一个 jar 可直接放入 Velocity / BungeeCord 代理的 `plugins/`；后端启用 `proxy-sync.enabled` 后，代理汇总全网人数写入 Ping 并广播回子服，提供 `fakeplayer_network_total` / `fakeplayer_network_online` 占位符与 HTTP `/info` 字段；`config.yml` 升至 55。
 - **新增 HTTP 假人访问黑名单。** `http-admin.blocked-players` 全局作用于所有 Key 与旧 token，各 `http-admin.keys` 项还可单独配置 `blocked-players` 并取并集。命中目标返回 403，全量 `/status` 会过滤，`/kickall`、`/killall`、`/sayall` 自动跳过；重载生效。
 - **在 `script.yml` 新增 `/fp cmd` 黑名单。** `fp-cmd-blacklist.fakeplayers` 与 `rules` 支持按假人/通配符及命令前缀拦截，并可用 `only-groups`/`except-groups` 按调用者权限组限定生效或豁免；`script.yml` 升至版本 3。
 - **新增俄语、波兰语、西班牙语、土耳其语、法语和德语语言包（[#287](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/287)）。** 内置 `message_ru/pl/es/tr/fr/de.properties`，并注册到 `i18n.locale`、`/fp lang` 补全与玩家客户端语言回退。
+- **修复脚本、代理同步、Tab 排序、HTTP 重载与 spawnjson 的边界问题。** sleep 调度失败会释放脚本活跃保护，存在 packet-only 假人时真实玩家统计正确，超长权限组保持独立 Tab 队伍，HTTP `/reload` 同步重载代理同步，`spawnjson` 拒绝小数或溢出的寿命值。
 
 ## fp.build27 - 2026-12-26
 

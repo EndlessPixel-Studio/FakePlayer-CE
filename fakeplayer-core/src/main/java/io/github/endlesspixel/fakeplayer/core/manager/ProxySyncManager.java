@@ -93,26 +93,27 @@ public class ProxySyncManager implements PluginMessageListener {
     var main = Main.getInstance();
     try {
       var fakes = this.manager.getSize() + main.getPacketFakeplayerManager().getAll().size();
-      var reals = Math.max(0, Bukkit.getOnlinePlayers().size() - fakes);
+      // packet-only 假人不在 Bukkit 在线玩家列表里, 不能从在线人数里扣除;
+      // 真实玩家数按实体假人过滤结果统计, 同时顺便选出用于转发插件消息的真人 relay。
+      Player relay = null;
+      var reals = 0;
+      for (var player : Bukkit.getOnlinePlayers()) {
+        if (this.manager.isNotFake(player)) {
+          reals++;
+          if (relay == null) {
+            relay = player;
+          }
+        }
+      }
       var payload =
           ProxySyncProtocol.encode(new ProxySyncProtocol.Report(serverName(), fakes, reals));
       // BungeeCord / Velocity 都接受经由在线玩家转发的插件消息; 无真人在线时跳过, 下个周期再试
-      var relay = findRelayPlayer();
       if (relay != null) {
         relay.sendPluginMessage(main, ProxySyncProtocol.CHANNEL, payload);
       }
     } catch (Exception e) {
       main.getLogger().log(Level.FINE, "Failed to report fake player counts to proxy", e);
     }
-  }
-
-  private @Nullable Player findRelayPlayer() {
-    for (var player : Bukkit.getOnlinePlayers()) {
-      if (this.manager.isNotFake(player)) {
-        return player;
-      }
-    }
-    return null;
   }
 
   private static @NotNull String serverName() {

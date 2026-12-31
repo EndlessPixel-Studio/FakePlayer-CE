@@ -26,6 +26,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.logging.Logger;
 import org.bukkit.Bukkit;
 import org.bukkit.Server;
@@ -183,16 +184,19 @@ class ScriptLifecycleAndFilesRegressionTest {
         assertEquals(1, entityRunnables.size());
 
         // 玩家下线后即使延迟任务触发也不再执行
+        assertEquals(1, activeScriptCount(manager));
         when(player.isOnline()).thenReturn(false);
         entityRunnables.remove(0).run();
         verify(server, never()).dispatchCommand(any(CommandSender.class), anyString());
+        assertEquals(0, activeScriptCount(manager));
 
-        // 实体已被移除导致 entityLater 返回 null 时不报错且终止脚本
+        // 实体已被移除导致 entityLater 返回 null 时不报错且终止脚本，并且不能泄漏活跃计数
         when(player.isOnline()).thenReturn(true);
         when(scheduler.runEntityLater(any(), any(Player.class), eq(10L), any(Runnable.class)))
             .thenReturn(null);
         assertDoesNotThrow(() -> manager.run(player, "p"));
         verify(server, never()).dispatchCommand(any(CommandSender.class), anyString());
+        assertEquals(0, activeScriptCount(manager));
       } finally {
         manager.shutdown();
       }
@@ -417,5 +421,11 @@ class ScriptLifecycleAndFilesRegressionTest {
 
   private static Path write(Path dir, String name, String content) throws Exception {
     return Files.writeString(dir.resolve(name), content);
+  }
+
+  private static int activeScriptCount(ScriptManager manager) throws Exception {
+    Field field = ScriptManager.class.getDeclaredField("activeScripts");
+    field.setAccessible(true);
+    return ((Map<?, ?>) field.get(manager)).size();
   }
 }

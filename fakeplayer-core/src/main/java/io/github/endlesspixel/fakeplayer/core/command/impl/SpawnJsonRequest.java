@@ -91,7 +91,10 @@ public record SpawnJsonRequest(
     var lifespanEl = root.get("lifespan_seconds");
     if (lifespanEl != null && !lifespanEl.isJsonNull()) {
       var value = number(root, "lifespan_seconds");
-      if (value == null || value <= 0 || value > Long.MAX_VALUE) {
+      // 秒数按整数保存; 小数会被 longValue() 静默截断 (例如 0.5 变成 0, 假人反而永不消失),
+      // 同时限制上限避免 Duration.toMillis() 溢出。
+      var maxSeconds = Long.MAX_VALUE / 1000L;
+      if (value == null || value <= 0 || value > maxSeconds || value != Math.rint(value)) {
         throw new Invalid("fakeplayer.command.spawn.json.error.lifespan");
       }
       lifespan = value.longValue();
