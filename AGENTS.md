@@ -71,9 +71,10 @@ docs/              四语 BUILD / CONTRIBUTING / CODE_OF_CONDUCT / SECURITY / fi
 
 - `config.yml` 顶层 `version:` 由 `PluginConfig.isConfigFileOutOfDate()` 使用：**新增或修改配置项必须 +1**，
   CHANGELOG 顺带提一句。`/fp update config` 是文本插入补键，不能重新序列化整个文件。
-- 新增 `Feature` 要同步 `config.yml` 默认值、`version:` +1、5 份消息文件与 `website/config.html`；README 只保留官网入口。
-- 新增用户可见文案必须进全部 5 份 `message*.properties`（ASCII 转义），`./gradlew check` 的
-  `verifyMessageKeys` 会校验 key 集合一致。
+- 新增 `Feature` 要同步 `config.yml` 默认值、`version:` +1、全部消息文件与 `website/config.html`；README 只保留官网入口。
+- 新增用户可见文案必须进全部 `message*.properties`（直接写 UTF-8 原文，不要 `\uXXXX` 转义），
+  `./gradlew check` 的 `verifyMessageKeys` 会校验 key 集合一致、拒绝 `\uXXXX` 转义，并检查
+  MessageFormat 书写（占位符用 `{0}`，字面单引号写 `''`）。
 - 事件 API 在 `api/event/*Event`，core 的触发点分别在 `spawnAsync`、`FakeplayerLifecycleListener`、
   `AbstractInvseeManager.rightClickToInvsee`；`Preparing` 可取消。
 

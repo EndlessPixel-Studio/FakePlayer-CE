@@ -69,7 +69,7 @@ fakeplayer-dist    すべてを単一の fakeplayer-fp.buildN.jar にまとめ�
 ### 設定
 
 - `fakeplayer-core/src/main/resources/config.yml` のキーや既定値を変更したら、先頭の `version:` を **+1** し、CHANGELOG にも 1 行追加します。コメントの文言だけを修正する場合は不要です。
-- ユーザーに見える文言は同梱のすべての `message/*.properties`（`message.properties`、`message_zh.properties`、`message_zh_TW.properties`、`message_zh_HK.properties`、`message_ja.properties`、`message_pt_BR.properties`、`message_ru.properties`、`message_pl.properties`、`message_es.properties`、`message_tr.properties`、`message_fr.properties`、`message_de.properties`）に追加し、既存と同じ ASCII エスケープ（`\uXXXX`）で書きます。言語コード `zh_cn` は `zh` の別名で、専用ファイルはありません。`./gradlew check` の `verifyMessageKeys` が全言語ファイルの key 集合の一致を検証します。
+- ユーザーに見える文言は同梱のすべての `message/*.properties`（`message.properties`、`message_zh.properties`、`message_zh_TW.properties`、`message_zh_HK.properties`、`message_ja.properties`、`message_pt_BR.properties`、`message_ru.properties`、`message_pl.properties`、`message_es.properties`、`message_tr.properties`、`message_fr.properties`、`message_de.properties`）に追加し、UTF-8 の原文で書きます（`\uXXXX` エスケープは使いません）。言語コード `zh_cn` は `zh` の別名で、専用ファイルはありません。`./gradlew check` の `verifyMessageKeys` が全言語ファイルの key 集合の一致を検証し、`\uXXXX` エスケープを拒否します。メッセージは MessageFormat で解釈されます。プレースホルダは `{0}`、リテラルの単一引用符は `''` と書きます。
 
 ### ドキュメント
 
