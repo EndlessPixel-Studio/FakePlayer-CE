@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T23:51:09+00:00",
+  "generated_at": "2026-12-31T23:52:25+00:00",
   "repo": "EndlessPixel-Studio/FakePlayer-CE",
   "source": "https://api.github.com/repos/EndlessPixel-Studio/FakePlayer-CE/contributors",
   "stats": {
@@ -10,17 +10,17 @@
     "stars": 68,
     "forks": 12,
     "open_issues": 1,
-    "commits_last_30d": 206,
+    "commits_last_30d": 207,
     "active_authors_last_30d": 7,
     "created_at": "2026-09-11T08:47:08Z",
-    "pushed_at": "2026-12-31T23:49:38Z",
+    "pushed_at": "2026-12-31T23:52:02Z",
     "default_branch": "master",
     "license": "Apache-2.0"
   },
   "recent_activity": [
     {
       "login": "EndlessPixel",
-      "commits": 121
+      "commits": 122
     },
     {
       "login": "MCForgeTitle123",
@@ -48,6 +48,14 @@
     }
   ],
   "recent_commits": [
+    {
+      "sha": "d7e421c",
+      "login": "EndlessPixel",
+      "name": "EndlessPixel",
+      "date": "2026-12-31T23:52:00Z",
+      "message": "docs(website): 官网新增贡献者页面与每日生成的头像墙",
+      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/d7e421c12ef8d88f5edacd3ad557ac028a5d98df"
+    },
     {
       "sha": "b0d55d1",
       "login": "github-actions[bot]",
@@ -119,14 +127,6 @@
       "date": "2026-12-31T12:50:07Z",
       "message": "fix: 排除 velocity-api 传递的 Adventure 5 依赖以保持 4.17.0 一致",
       "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/b703b24a25f1213ad6f216b0fc4476bb1f206d28"
-    },
-    {
-      "sha": "6949a74",
-      "login": "EndlessPixel",
-      "name": "EndlessPixel",
-      "date": "2026-12-31T12:45:37Z",
-      "message": "Merge pull request #292 from lldxlzy/fix/bug-sweep",
-      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/6949a74132f69b036719fba6c6c2ecefad3322a1"
     }
   ],
   "contributors": [
@@ -140,7 +140,7 @@
       "html_url": "https://github.com/EndlessPixel",
       "contributions": 611,
       "share_percent": 57.3,
-      "commits_last_30d": 121
+      "commits_last_30d": 122
     },
     {
       "rank": 2,
