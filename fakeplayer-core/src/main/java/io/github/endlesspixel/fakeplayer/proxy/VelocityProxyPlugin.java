@@ -91,7 +91,9 @@ public final class VelocityProxyPlugin {
       if (totals.onlinePlayers() == 0) {
         return;
       }
-      var max = Math.max(ping.getPlayers().map(ServerPing.Players::getMax).orElse(0), totals.onlinePlayers());
+      var max =
+          Math.max(
+              ping.getPlayers().map(ServerPing.Players::getMax).orElse(0), totals.onlinePlayers());
       event.setPing(
           ping.asBuilder().onlinePlayers(totals.onlinePlayers()).maximumPlayers(max).build());
     }

@@ -78,7 +78,8 @@ public class ProxySyncManager implements PluginMessageListener {
   }
 
   @Override
-  public void onPluginMessageReceived(@NotNull String channel, @NotNull Player player, byte[] message) {
+  public void onPluginMessageReceived(
+      @NotNull String channel, @NotNull Player player, byte[] message) {
     if (!ProxySyncProtocol.CHANNEL.equals(channel)) {
       return;
     }
