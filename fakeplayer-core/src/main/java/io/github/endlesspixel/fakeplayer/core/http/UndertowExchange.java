@@ -1,5 +1,6 @@
 package io.github.endlesspixel.fakeplayer.core.http;
 
+import io.github.hello09x.fakeplayer.core.config.HttpApiKey;
 import io.undertow.server.HttpServerExchange;
 import io.undertow.util.HttpString;
 import java.io.IOException;
@@ -19,6 +20,7 @@ final class UndertowExchange implements Exchange {
 
   private volatile URI requestUri;
   private volatile Map<String, List<String>> queryParameters;
+  private volatile HttpApiKey apiKey;
 
   UndertowExchange(@NotNull HttpServerExchange exchange) {
     this.exchange = exchange;
@@ -71,6 +73,16 @@ final class UndertowExchange implements Exchange {
   @Override
   public @Nullable String getRequestHeader(@NotNull String name) {
     return this.exchange.getRequestHeaders().getFirst(name);
+  }
+
+  @Override
+  public void setApiKey(@Nullable HttpApiKey apiKey) {
+    this.apiKey = apiKey;
+  }
+
+  @Override
+  public @Nullable HttpApiKey getApiKey() {
+    return this.apiKey;
   }
 
   @Override

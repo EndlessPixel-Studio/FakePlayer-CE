@@ -1,5 +1,6 @@
 package io.github.endlesspixel.fakeplayer.core.http;
 
+import io.github.hello09x.fakeplayer.core.config.HttpApiKey;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetSocketAddress;
@@ -35,6 +36,13 @@ public interface Exchange {
 
   @Nullable
   String getRequestHeader(@NotNull String name);
+
+  /** 鉴权通过后由 HTTP 入口写入的 API Key, 供 handler 检查该 Key 的假人黑名单。 */
+  default void setApiKey(@Nullable HttpApiKey apiKey) {}
+
+  default @Nullable HttpApiKey getApiKey() {
+    return null;
+  }
 
   @Nullable
   InetSocketAddress getRemoteAddress();

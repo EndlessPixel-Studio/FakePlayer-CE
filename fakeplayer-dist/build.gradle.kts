@@ -55,6 +55,10 @@ tasks.register<Jar>("shadowJar") {
     doLast {
         ZipFile(archiveFile.get().asFile).use { jar ->
             check(jar.getEntry("plugin.yml") != null) { "Distribution JAR is missing plugin.yml" }
+            check(jar.getEntry("velocity-plugin.json") != null) {
+                "Distribution JAR is missing velocity-plugin.json"
+            }
+            check(jar.getEntry("bungee.yml") != null) { "Distribution JAR is missing bungee.yml" }
             val services = jar.getEntry("META-INF/services/io.github.hello09x.fakeplayer.api.spi.NMSBridge")
             check(services != null) {
                 "Distribution JAR is missing the NMS bridge service descriptor"

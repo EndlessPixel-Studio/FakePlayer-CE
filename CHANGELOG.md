@@ -13,9 +13,13 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 ## fp.build28 - (Not published | 未发布)
 
 ### English
+- **Added cross-proxy fake-player count sync ([#231](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/231)).** The same jar works on Velocity / BungeeCord; `proxy-sync.enabled` aggregates counts into pings and broadcasts totals to placeholders and `/info`. `config.yml` reaches 55.
+- **Added HTTP fake-player blocklists.** `http-admin.blocked-players` blocks fake players for all keys and the legacy token, merged with each key's own `blocked-players`. Blocked targets return 403, full `/status` omits them, batch endpoints skip them, and reload applies changes.
 - **Added Russian, Polish, Spanish, Turkish, French and German locales ([#287](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/287)).** Bundled `message_ru/pl/es/tr/fr/de.properties`, registered them for `i18n.locale`, `/fp lang` completion and player-locale fallback, and updated the website and contributor docs.
 
 ### 中文
+- **新增跨代理假人数量同步（[#231](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/231)）。** 同一个 jar 可直接放入 Velocity / BungeeCord 代理的 `plugins/`；后端启用 `proxy-sync.enabled` 后，代理汇总全网人数写入 Ping 并广播回子服，提供 `fakeplayer_network_total` / `fakeplayer_network_online` 占位符与 HTTP `/info` 字段；`config.yml` 升至 55。
+- **新增 HTTP 假人访问黑名单。** `http-admin.blocked-players` 全局作用于所有 Key 与旧 token，各 `http-admin.keys` 项还可单独配置 `blocked-players` 并取并集。命中目标返回 403，全量 `/status` 会过滤，`/kickall`、`/killall`、`/sayall` 自动跳过；重载生效。
 - **新增俄语、波兰语、西班牙语、土耳其语、法语和德语语言包（[#287](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/287)）。** 内置 `message_ru/pl/es/tr/fr/de.properties`，并注册到 `i18n.locale`、`/fp lang` 补全与玩家客户端语言回退，同时更新官网配置说明与贡献文档。
 
 ## fp.build27 - 2026-12-26
@@ -51,6 +55,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **修复假人命名与皮肤问题。** 皮肤结果不再误发给其他假人、失败也不再写库；修复名字序号泄漏，并正确校验 OP/控制台重命名权限。
 - **修复生命周期、动作与调度边界问题。** 假人寿命检查不再被节流，动作停止后清理残留，调度取消令牌可靠生效；自动调度与 TPS 自适应上限计算更一致。
 - **修复 `-a` 目标展开与命令补全。** 全目标展开不再错误包装参数或忽略筛选条件，`/fp ... run` 参数补全避免截断、越界与空指针。
+
 
 ## fp.build26 - 2026-12-19
 
