@@ -98,7 +98,8 @@ class ScriptLifecycleAndFilesRegressionTest {
       // 1) sleep 后策略变为拒绝: notifySender=false 时不发消息, 不执行命令
       writeScript(scriptsDir, "runtime.fpfunction", "sleep 20\nsay hello\n");
       var policyAfterSleep = mock(ScriptCommandPolicy.class);
-      when(policyAfterSleep.isScriptLineAllowed(anyString())).thenReturn(true, false);
+      when(policyAfterSleep.isScriptLineAllowed(anyString())).thenReturn(true);
+      when(policyAfterSleep.isScriptLineAllowed(any(), anyString())).thenReturn(false);
       when(scriptConfig.getPolicy()).thenReturn(policyAfterSleep);
 
       var manager = new ScriptManager(scriptConfig);
@@ -114,7 +115,8 @@ class ScriptLifecycleAndFilesRegressionTest {
         pendingGlobalRunnables.clear();
         writeScript(scriptsDir, "runtime2.fpfunction", "sleep 20\nsay hello\n");
         var policyNotify = mock(ScriptCommandPolicy.class);
-        when(policyNotify.isScriptLineAllowed(anyString())).thenReturn(true, false);
+        when(policyNotify.isScriptLineAllowed(anyString())).thenReturn(true);
+        when(policyNotify.isScriptLineAllowed(any(), anyString())).thenReturn(false);
         when(scriptConfig.getPolicy()).thenReturn(policyNotify);
         manager.run(sender, "runtime2", true);
         pendingGlobalRunnables.get(0).run();
@@ -125,6 +127,7 @@ class ScriptLifecycleAndFilesRegressionTest {
         writeScript(scriptsDir, "fail.fpfunction", "say boom\n");
         var allowPolicy = mock(ScriptCommandPolicy.class);
         when(allowPolicy.isScriptLineAllowed(anyString())).thenReturn(true);
+        when(allowPolicy.isScriptLineAllowed(any(), anyString())).thenReturn(true);
         when(scriptConfig.getPolicy()).thenReturn(allowPolicy);
         manager.run(sender, "fail", false);
         verify(server, times(1)).dispatchCommand(sender, "say boom");
@@ -169,6 +172,7 @@ class ScriptLifecycleAndFilesRegressionTest {
       writeScript(scriptsDir, "p.fpfunction", "sleep 10\nsay later\n");
       var policy = mock(ScriptCommandPolicy.class);
       when(policy.isScriptLineAllowed(anyString())).thenReturn(true);
+      when(policy.isScriptLineAllowed(any(), anyString())).thenReturn(true);
       var scriptConfig = mock(ScriptConfig.class);
       when(scriptConfig.getPolicy()).thenReturn(policy);
 
@@ -224,6 +228,7 @@ class ScriptLifecycleAndFilesRegressionTest {
       writeScript(scriptsDir, "hop.fpfunction", "say hop\n");
       var policy = mock(ScriptCommandPolicy.class);
       when(policy.isScriptLineAllowed(anyString())).thenReturn(true);
+      when(policy.isScriptLineAllowed(any(), anyString())).thenReturn(true);
       var scriptConfig = mock(ScriptConfig.class);
       when(scriptConfig.getPolicy()).thenReturn(policy);
       var manager = new ScriptManager(scriptConfig);
@@ -279,6 +284,7 @@ class ScriptLifecycleAndFilesRegressionTest {
       writeScript(scriptsDir, "slow.fpfunction", "sleep 50\nsay should-not-run\n");
       var policy = mock(ScriptCommandPolicy.class);
       when(policy.isScriptLineAllowed(anyString())).thenReturn(true);
+      when(policy.isScriptLineAllowed(any(), anyString())).thenReturn(true);
       var scriptConfig = mock(ScriptConfig.class);
       when(scriptConfig.getPolicy()).thenReturn(policy);
 
@@ -353,6 +359,7 @@ class ScriptLifecycleAndFilesRegressionTest {
 
       var policy = mock(ScriptCommandPolicy.class);
       when(policy.isScriptLineAllowed(anyString())).thenReturn(true);
+      when(policy.isScriptLineAllowed(any(), anyString())).thenReturn(true);
       var scriptConfig = mock(ScriptConfig.class);
       when(scriptConfig.getPolicy()).thenReturn(policy);
       var manager = new ScriptManager(scriptConfig);
@@ -360,6 +367,48 @@ class ScriptLifecycleAndFilesRegressionTest {
         var result = manager.run(mock(CommandSender.class), "Night", false);
         assertEquals(ScriptManager.RunStatus.STARTED, result.status());
         assertEquals("Night", result.name());
+      } finally {
+        manager.shutdown();
+      }
+    }
+  }
+
+  @Test
+  void groupScopedBlacklistChecksRuntimeSenderAfterParsePrecheck() throws Exception {
+    try (var bukkit = mockStatic(Bukkit.class);
+        var lang = mockStatic(LangUtils.class)) {
+      var server = mock(Server.class);
+      bukkit.when(Bukkit::getServer).thenReturn(server);
+      when(server.dispatchCommand(any(CommandSender.class), anyString())).thenReturn(true);
+
+      writeScript(scriptsDir, "scoped.fpfunction", "fp cmd Bot_1 say secret\n");
+      var blacklist =
+          new FpCmdBlacklist(
+              "group.",
+              List.of(),
+              List.of(),
+              List.of(),
+              List.of(
+                  new FpCmdBlacklist.CommandBan(
+                      "*", List.of("say secret"), List.of("vip"), List.of())));
+      var policy =
+          new ScriptCommandPolicy(true, true, java.util.Map.of(), java.util.Map.of(), blacklist);
+      var scriptConfig = mock(ScriptConfig.class);
+      when(scriptConfig.getPolicy()).thenReturn(policy);
+
+      var vipSender = mock(CommandSender.class);
+      when(vipSender.hasPermission("group.vip")).thenReturn(true);
+      var guestSender = mock(CommandSender.class);
+
+      var manager = new ScriptManager(scriptConfig);
+      try {
+        assertEquals(
+            ScriptManager.RunStatus.STARTED, manager.run(vipSender, "scoped", false).status());
+        verify(server, never()).dispatchCommand(eq(vipSender), anyString());
+
+        assertEquals(
+            ScriptManager.RunStatus.STARTED, manager.run(guestSender, "scoped", false).status());
+        verify(server, times(1)).dispatchCommand(guestSender, "fp cmd Bot_1 say secret");
       } finally {
         manager.shutdown();
       }

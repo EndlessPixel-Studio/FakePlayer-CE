@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -24,16 +25,27 @@ public final class ScriptCommandPolicy {
   private final boolean scriptAllowFpCmd;
   private final List<Rule> scriptRules;
   private final List<Rule> fpCmdRules;
+  private final FpCmdBlacklist fpCmdBlacklist;
 
   public ScriptCommandPolicy(
       boolean fpCmdEnabled,
       boolean scriptAllowFpCmd,
       @NotNull Map<String, Boolean> scriptCommands,
       @NotNull Map<String, Boolean> fpCmdCommands) {
+    this(fpCmdEnabled, scriptAllowFpCmd, scriptCommands, fpCmdCommands, FpCmdBlacklist.EMPTY);
+  }
+
+  public ScriptCommandPolicy(
+      boolean fpCmdEnabled,
+      boolean scriptAllowFpCmd,
+      @NotNull Map<String, Boolean> scriptCommands,
+      @NotNull Map<String, Boolean> fpCmdCommands,
+      @Nullable FpCmdBlacklist fpCmdBlacklist) {
     this.fpCmdEnabled = fpCmdEnabled;
     this.scriptAllowFpCmd = scriptAllowFpCmd;
     this.scriptRules = compile(scriptCommands);
     this.fpCmdRules = compile(fpCmdCommands);
+    this.fpCmdBlacklist = fpCmdBlacklist == null ? FpCmdBlacklist.EMPTY : fpCmdBlacklist;
   }
 
   public static @NotNull ScriptCommandPolicy defaults() {
@@ -53,10 +65,15 @@ public final class ScriptCommandPolicy {
    * the parser).
    *
    * <p>{@code fp}/{@code fakeplayer} are always allowed except {@code fp cmd}/{@code fakeplayer
-   * cmd}, which depend on {@code script-allow-fp-cmd}, {@code fp-cmd-enabled} and the target
-   * command's {@code fp-cmd-commands} rule.
+   * cmd}, which depend on {@code script-allow-fp-cmd}, {@code fp-cmd-enabled}, the target command's
+   * {@code fp-cmd-commands} rule and {@code fp-cmd-blacklist}.
    */
   public boolean isScriptLineAllowed(@Nullable String commandLine) {
+    return isScriptLineAllowed(null, commandLine);
+  }
+
+  /** sender 为 null 的解析期预检只应用无权限组条件的黑名单规则, 带组条件的规则由运行时与 /fp cmd 按真实 sender 校验。 */
+  public boolean isScriptLineAllowed(@Nullable CommandSender sender, @Nullable String commandLine) {
     var tokens = tokenize(commandLine);
     if (tokens.isEmpty()) {
       return false;
@@ -66,11 +83,18 @@ public final class ScriptCommandPolicy {
         if (!fpCmdEnabled || !scriptAllowFpCmd) {
           return false;
         }
+        if (tokens.size() > 2 && fpCmdBlacklist.isFakePlayerBannedLower(sender, tokens.get(2))) {
+          return false;
+        }
         if (tokens.size() <= 3) {
           // Missing target command: let /fp cmd report its normal syntax error.
           return true;
         }
-        return isAllowed(tokens.subList(3, tokens.size()), fpCmdRules, true);
+        var targetTokens = tokens.subList(3, tokens.size());
+        if (fpCmdBlacklist.isCommandBannedFor(sender, tokens.get(2), targetTokens)) {
+          return false;
+        }
+        return isAllowed(targetTokens, fpCmdRules, true);
       }
       return true;
     }
@@ -81,6 +105,18 @@ public final class ScriptCommandPolicy {
   public boolean isFpCmdAllowed(@Nullable String commandLine) {
     var tokens = tokenize(commandLine);
     return !tokens.isEmpty() && isAllowed(tokens, fpCmdRules, true);
+  }
+
+  /** 假人本身是否被 fp-cmd-blacklist.fakeplayers 禁止作为 /fp cmd 目标。 */
+  public boolean isFpCmdFakePlayerBlacklisted(
+      @Nullable CommandSender sender, @Nullable String fakeName) {
+    return fpCmdBlacklist.isFakePlayerBanned(sender, fakeName);
+  }
+
+  /** 是否命中 fp-cmd-blacklist.rules 中针对该假人的命令前缀。 */
+  public boolean isFpCmdBlacklisted(
+      @Nullable CommandSender sender, @Nullable String fakeName, @Nullable String commandLine) {
+    return fpCmdBlacklist.isCommandBanned(sender, fakeName, commandLine);
   }
 
   private static boolean isAllowed(

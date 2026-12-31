@@ -197,7 +197,7 @@
       addAi('提示词 / Prompts', 'turn-prompt', '说一句话。', 'string', '每轮请求追加的用户提示，{name} 可用。');
       addAi('提示词 / Prompts', 'private-format', '<gray>[{name} -> 你] {message}</gray>', 'string', '私聊消息格式，支持 MiniMessage。', '可使用 {name} 和 {message} 占位符。');
 
-      addScript('基础', 'version', 1, 'int', '脚本命令策略配置模板版本，由插件升级配置时自动维护。', '不要手动修改；缺少配置项时会自动补齐并生成 .bak 备份。');
+      addScript('基础', 'version', 3, 'int', '脚本命令策略配置模板版本，由插件升级配置时自动维护。', '不要手动修改；缺少配置项时会自动补齐并生成 .bak 备份。');
       addScript('脚本策略 / Script policy', 'fp-cmd-enabled', true, 'bool', '是否允许使用 /fp cmd（手动执行与脚本内调用都受控）。', '设为 false 后所有 /fp cmd 调用都会被拒绝；修改后执行 /fp reload。');
       addScript('脚本策略 / Script policy', 'script-allow-fp-cmd', false, 'bool', '.fpfunction 中是否允许调用 /fp cmd。', '默认关闭，避免脚本通过 fp cmd 绕过 script-commands 白名单；sleep、fp、fakeplayer 的其他子命令不受影响。');
       addScript('脚本策略 / Script policy', 'script-commands.scoreboard', false, 'bool', '.fpfunction 是否可直接调用 scoreboard 命令。', '只写命令前缀时控制整条命令；可通过更长的前缀单独放行子命令。');
@@ -220,6 +220,11 @@
       addScript('脚本策略 / Script policy', 'fp-cmd-commands.stop', false, 'bool', '/fp cmd 是否允许假人执行 stop 命令。');
       addScript('脚本策略 / Script policy', 'fp-cmd-commands.ban', false, 'bool', '/fp cmd 是否允许假人执行 ban 命令。');
       addScript('脚本策略 / Script policy', 'fp-cmd-commands.kick', false, 'bool', '/fp cmd 是否允许假人执行 kick 命令。');
+      addScript('黑名单 / Blacklist', 'fp-cmd-blacklist.group-permission-prefix', 'group.', 'string', '权限组名对应的权限节点前缀（LuckPerms 默认就是 group.）。', '判断的是执行 /fp cmd 的调用者 sender 是否拥有 <前缀><组名> 权限节点；在组列表中写 "perm:完整节点" 可跳过前缀直接使用指定权限节点。');
+      addScript('黑名单 / Blacklist', 'fp-cmd-blacklist.only-groups', [], 'list', '全局组作用域：非空时，黑名单规则只对属于这些组之一的调用者生效。', '检查的是调用者 sender 而不是假人；与单条规则的组条件为「且」关系。控制台默认拥有所有权限节点，因此也会命中 only-groups。');
+      addScript('黑名单 / Blacklist', 'fp-cmd-blacklist.except-groups', [], 'list', '全局豁免组：列在其中的调用者不受 fp-cmd-blacklist 任何规则限制。', '豁免优先级最高：同时命中 only-groups 与 except-groups 时按豁免处理；单条规则里也可单独配置 only-groups / except-groups。');
+      addScript('黑名单 / Blacklist', 'fp-cmd-blacklist.fakeplayers', [], 'list', '禁止被 /fp cmd 调用的假人名称或通配符列表；默认对所有调用方生效，也可写成含 only-groups / except-groups 的条目只对某些组生效。', '不区分大小写，* 匹配任意长度、? 匹配单个字符；条目可写 "Bot_*" 字符串，或写 map：pattern: "Bot_*" 加 only-groups / except-groups。修改后执行 /fp reload。');
+      addScript('黑名单 / Blacklist', 'fp-cmd-blacklist.rules', {}, 'map', '按假人禁止执行特定命令的黑名单规则：键为假人名或通配符（"*" 表示所有假人），值为命令前缀列表，或含 commands / only-groups / except-groups 的 map。', '命令前缀不区分大小写、忽略开头斜杠和 minecraft: 前缀；gamemode 禁止整条命令，"gamemode creative" 只禁止创造模式。写成 map 时 commands 可写列表或单个字符串，让这一条命令限制只对某些组生效或豁免某些组。');
 
       const groupDocs = {
         '基础': '配置模板自身的元信息。插件升级配置时会用它判断需要补齐哪些键。',
@@ -298,7 +303,8 @@
         'auto-reply': '自动接话参数：概率、冷却、消息长度过滤。比 continuous 更省 token。',
         'learning': '语料学习总开关与各阈值。默认关闭；开启前请确认允许把玩家聊天内容发送给模型 API。',
         'script-commands': '规则键可以是完整命令或子命令前缀（空格分隔，例如 scoreboard 或 scoreboard players），最长匹配优先；未列出的命令在 .fpfunction 中默认拒绝。可以继续添加任意命令键并设为 true / false。',
-        'fp-cmd-commands': '规则格式与 script-commands 相同，控制 /fp cmd（含脚本内调用）允许假人执行的命令；未列出的命令默认允许（保持旧行为），设为 false 可禁用。'
+        'fp-cmd-commands': '规则格式与 script-commands 相同，控制 /fp cmd（含脚本内调用）允许假人执行的命令；未列出的命令默认允许（保持旧行为），设为 false 可禁用。',
+        'fp-cmd-blacklist': '黑名单在白名单规则之后额外拦截：fakeplayers 整体禁止指定假人被 /fp cmd 调用，rules 按假人通配符禁止命令前缀。默认对 OP、控制台和脚本内调用一律生效；也可用全局或单条的 only-groups / except-groups 按调用者权限组限定生效或豁免（检查调用者 sender 的权限节点）。'
       };
 
       const extraDetails = {
@@ -431,7 +437,12 @@
         'script-commands.function': { tip: '函数内容不在 .fpfunction 审计范围内，启用等于信任该函数里的全部命令。' },
         'script-commands.execute': { tip: 'execute ... run 可执行任意命令，启用 execute 等于允许绕过其他单独命令开关。' },
         'fp-cmd-commands.function': { tip: '函数内容无法审计，启用等于允许函数里的全部命令。' },
-        'fp-cmd-commands.execute': { tip: 'execute ... run 可执行任意命令，启用后其他单独命令开关可被绕过。' }
+        'fp-cmd-commands.execute': { tip: 'execute ... run 可执行任意命令，启用后其他单独命令开关可被绕过。' },
+        'fp-cmd-blacklist.group-permission-prefix': { tip: 'LuckPerms 的非默认组自带 group.<组名> 权限节点，无需安装额外依赖；不是 LuckPerms 默认前缀时可改成自定义前缀。', related: '/fp reload' },
+        'fp-cmd-blacklist.only-groups': { tip: '只限制被限制的调用者组，未列出的组照常使用 /fp cmd；只想豁免个别组时请留空 [] 并改用 except-groups。', related: '/fp reload' },
+        'fp-cmd-blacklist.except-groups': { tip: '适合配置管理员豁免：例如 except-groups: ["admin"] 让所有 admin 组调用者不受黑名单约束。也可写 "perm:你的权限节点"。', related: '/fp reload' },
+        'fp-cmd-blacklist.fakeplayers': { tip: '名单中的假人即使权限足够、命令在白名单中也不能被 /fp cmd 调用；支持 * 与 ? 通配符。单条限制某组时写 - pattern: "Bot_*" 加 only-groups / except-groups。', related: '/fp reload' },
+        'fp-cmd-blacklist.rules': { tip: 'YAML 键 "*" 必须写成带引号的 "*"；子命令可写多个词，如 gamemode creative。值为 map 时可加 only-groups / except-groups；放行 execute 或 function 仍可能间接执行被禁命令。', related: '/fp reload' }
       };
 
       Object.keys(extraDetails).forEach(function (path) {

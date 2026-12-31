@@ -53,9 +53,29 @@ public class CmdCommand extends AbstractCommand {
       return;
     }
 
-    if (!policy.isFpCmdAllowed(stringifyCommand(command))) {
+    var commandLine = stringifyCommand(command);
+    if (!policy.isFpCmdAllowed(commandLine)) {
       LangUtils.send(
           sender, translatable("fakeplayer.command.cmd.error.command-disabled", RED, text(name)));
+      return;
+    }
+
+    if (policy.isFpCmdFakePlayerBlacklisted(sender, fake.getName())) {
+      LangUtils.send(
+          sender,
+          translatable(
+              "fakeplayer.command.cmd.error.fakeplayer-blacklisted", RED, text(fake.getName())));
+      return;
+    }
+
+    if (policy.isFpCmdBlacklisted(sender, fake.getName(), commandLine)) {
+      LangUtils.send(
+          sender,
+          translatable(
+              "fakeplayer.command.cmd.error.command-blacklisted",
+              RED,
+              text(name),
+              text(fake.getName())));
       return;
     }
 
@@ -75,7 +95,7 @@ public class CmdCommand extends AbstractCommand {
 
     LangUtils.send(sender, translatable("fakeplayer.command.generic.success", GRAY));
 
-    log.info("%s issued server command: %s".formatted(fake.getName(), stringifyCommand(command)));
+    log.info("%s issued server command: %s".formatted(fake.getName(), commandLine));
   }
 
   private static @NotNull String stringifyCommand(@NotNull CommandResult command) {

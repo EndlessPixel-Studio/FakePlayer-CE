@@ -15,10 +15,12 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 ### English
 - **Added cross-proxy fake-player count sync ([#231](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/231)).** The same jar works on Velocity / BungeeCord; `proxy-sync.enabled` aggregates counts into pings and broadcasts totals to placeholders and `/info`. `config.yml` reaches 55.
 - **Added HTTP fake-player blocklists.** `http-admin.blocked-players` blocks fake players for all keys and the legacy token, merged with each key's own `blocked-players`. Blocked targets return 403, full `/status` omits them, batch endpoints skip them, and reload applies changes.
+- **Added `/fp cmd` blacklists in `script.yml`.** Block fake players or command prefixes (`*`/`?` supported) via `fp-cmd-blacklist.fakeplayers` and `rules`, with optional caller group `only-groups`/`except-groups` scoping; `script.yml` reaches version 3.
 
 ### 中文
 - **新增跨代理假人数量同步（[#231](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/231)）。** 同一个 jar 可直接放入 Velocity / BungeeCord 代理的 `plugins/`；后端启用 `proxy-sync.enabled` 后，代理汇总全网人数写入 Ping 并广播回子服，提供 `fakeplayer_network_total` / `fakeplayer_network_online` 占位符与 HTTP `/info` 字段；`config.yml` 升至 55。
 - **新增 HTTP 假人访问黑名单。** `http-admin.blocked-players` 全局作用于所有 Key 与旧 token，各 `http-admin.keys` 项还可单独配置 `blocked-players` 并取并集。命中目标返回 403，全量 `/status` 会过滤，`/kickall`、`/killall`、`/sayall` 自动跳过；重载生效。
+- **在 `script.yml` 新增 `/fp cmd` 黑名单。** `fp-cmd-blacklist.fakeplayers` 与 `rules` 支持按假人/通配符及命令前缀拦截，并可用 `only-groups`/`except-groups` 按调用者权限组限定生效或豁免；`script.yml` 升至版本 3。
 
 ## fp.build27 - 2026-12-26
 

@@ -6,7 +6,7 @@
 
 # DO NOT EDIT
 # 不要修改
-version: 1
+version: 3
 
 # 是否允许使用 /fp cmd（包括手动执行与脚本内调用，默认开启）
 # Whether /fp cmd can be used at all, both manually and inside scripts (enabled by default)
@@ -55,3 +55,45 @@ fp-cmd-commands:
   stop: false
   ban: false
   kick: false
+
+# /fp cmd 黑名单：可禁止指定假人作为执行者、或禁止某假人执行特定命令。
+# 默认对所有调用方（含 OP / 控制台）生效；也可通过 only-groups / except-groups 让规则只对某些权限组的调用者生效或对其豁免。
+# 手动执行与脚本内 fp cmd（需 script-allow-fp-cmd: true）都会检查；修改后执行 /fp reload。
+# /fp cmd blacklist: block fake players from being targeted, or block specific commands for them.
+# By default applies to every caller (including OP/console); use only-groups / except-groups to scope rules by caller group.
+fp-cmd-blacklist:
+  # 权限组名对应的权限节点前缀（LuckPerms 默认就是 group.<组名>，直接写组名即可，无需安装额外依赖）。
+  # 组列表里也支持写 "perm:完整权限节点" 直接指定任意权限节点（不拼前缀）。
+  # Permission node prefix for group names (LuckPerms default is "group."); use "perm:<node>" in any group list for an explicit node.
+  group-permission-prefix: "group."
+  # 全局默认组作用域（检查的是「执行 /fp cmd 的调用者 sender」的权限组，不是假人的组）：
+  # only-groups 非空时，黑名单规则只对属于这些组之一的调用者生效；except-groups 中的组始终豁免黑名单。
+  # 全局与单条规则的组条件是「且」关系：全局放行 && 单条规则放行，该规则才对该调用者生效（任何一层 except-groups 命中即豁免）。
+  # 注意：组判断用标准 Bukkit hasPermission(<前缀><组名>)，LuckPerms 的非默认组自带 group.<组名> 节点；控制台默认拥有所有权限节点。
+  # Global group scope on the CALLER (sender) of /fp cmd: only-groups narrows who is restricted, except-groups exempts listed groups.
+  # Global and per-rule scopes combine with AND (both must allow the caller; except-groups in either scope exempts them).
+  only-groups: []
+  except-groups: []
+  # 禁止被 /fp cmd 调用的假人名称或通配符（不区分大小写，* 匹配任意长度，? 匹配单个字符）。
+  # 既支持直接写名字符串，也支持写含 pattern / only-groups / except-groups 的条目让单条限制只对某些组生效。
+  # Names or glob patterns; items may also be maps with pattern / only-groups / except-groups.
+  # 例 / Example: ["Bot_*", "ProtectedDummy"]
+  fakeplayers: []
+  # 按假人禁止执行的命令前缀列表：键为假人名或通配符（"*" 表示所有假人，YAML 键须加引号）。
+  # 值可写命令前缀列表（对所有人生效），或写含 commands / only-groups / except-groups 的 map 让这一条命令限制只对某些组生效或豁免某些组。
+  # Key = fake player name/glob ("*" = all). Value = list of command prefixes, OR a map with commands / only-groups / except-groups.
+  rules: {}
+  # 示例 / Examples（取消注释并删除上面的 fakeplayers: [] 与 rules: {} 后生效 / uncomment and remove the two empty lines above）：
+  # fakeplayers:
+  #   - "ProtectedDummy"
+  #   - pattern: "Bot_*"          # 只有 default 组的调用者不能用 /fp cmd 调用 Bot_*，VIP 与管理员不受影响
+  #     only-groups: ["default"]
+  #     except-groups: ["vip", "admin"]
+  # rules:
+  #   "Bot_*":
+  #     commands: ["gamemode creative", "tp"]
+  #     only-groups: ["default", "vip"]    # 这条命令限制只对 default 和 vip 组的调用者生效
+  #     except-groups: ["vip"]             # 但 vip 组又被豁免（实际只对 default 组生效）
+  #   "*":
+  #     commands: ["stop"]
+  #     except-groups: ["admin"]           # 禁止所有人通过假人执行 stop，但 admin 组调用者不受此条限制
