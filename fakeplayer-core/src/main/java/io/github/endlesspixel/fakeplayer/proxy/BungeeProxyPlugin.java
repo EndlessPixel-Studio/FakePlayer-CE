@@ -30,7 +30,8 @@ public final class BungeeProxyPlugin extends Plugin {
     getProxy().getPluginManager().registerListener(this, new Events());
     getProxy()
         .getScheduler()
-        .schedule(this, this::broadcastAndPrune, BROADCAST_SECONDS, BROADCAST_SECONDS, TimeUnit.SECONDS);
+        .schedule(
+            this, this::broadcastAndPrune, BROADCAST_SECONDS, BROADCAST_SECONDS, TimeUnit.SECONDS);
     getLogger().info("Proxy sync enabled on channel " + ProxySyncProtocol.CHANNEL);
   }
 

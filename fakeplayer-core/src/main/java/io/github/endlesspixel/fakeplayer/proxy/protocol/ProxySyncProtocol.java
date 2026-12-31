@@ -26,13 +26,21 @@ public final class ProxySyncProtocol {
   private ProxySyncProtocol() {}
 
   public static byte[] encode(Report report) {
-    return (REPORT_PREFIX + sanitize(report.server()) + "|" + report.fakePlayers() + "|"
+    return (REPORT_PREFIX
+            + sanitize(report.server())
+            + "|"
+            + report.fakePlayers()
+            + "|"
             + report.realPlayers())
         .getBytes(StandardCharsets.UTF_8);
   }
 
   public static byte[] encode(Totals totals) {
-    return (TOTAL_PREFIX + totals.fakePlayers() + "|" + totals.realPlayers() + "|"
+    return (TOTAL_PREFIX
+            + totals.fakePlayers()
+            + "|"
+            + totals.realPlayers()
+            + "|"
             + totals.onlinePlayers())
         .getBytes(StandardCharsets.UTF_8);
   }

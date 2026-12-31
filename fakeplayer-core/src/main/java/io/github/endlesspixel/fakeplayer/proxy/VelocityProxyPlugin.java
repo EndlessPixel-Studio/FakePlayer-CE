@@ -2,9 +2,9 @@ package io.github.endlesspixel.fakeplayer.proxy;
 
 import com.google.inject.Inject;
 import com.velocitypowered.api.event.Subscribe;
-import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.event.connection.PluginMessageEvent;
 import com.velocitypowered.api.event.proxy.ProxyPingEvent;
+import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.ServerConnection;
 import com.velocitypowered.api.proxy.messages.MinecraftChannelIdentifier;
@@ -17,7 +17,10 @@ import java.util.logging.Logger;
  *
  * <p>只引用 Velocity API 与纯 Java 协议类, 代理端加载时不会触发 Bukkit 相关类。
  */
-@Plugin(id = "fakeplayer-ce", name = "FakePlayer-CE", authors = {"EndlessPixel"})
+@Plugin(
+    id = "fakeplayer-ce",
+    name = "FakePlayer-CE",
+    authors = {"EndlessPixel"})
 public final class VelocityProxyPlugin {
 
   private static final long STALE_MILLIS = 30_000L;
@@ -71,8 +74,11 @@ public final class VelocityProxyPlugin {
         return;
       }
       var serverName =
-          connection.getServerInfo() == null ? report.server() : connection.getServerInfo().getName();
-      aggregator.update(new ProxySyncProtocol.Report(serverName, report.fakePlayers(), report.realPlayers()),
+          connection.getServerInfo() == null
+              ? report.server()
+              : connection.getServerInfo().getName();
+      aggregator.update(
+          new ProxySyncProtocol.Report(serverName, report.fakePlayers(), report.realPlayers()),
           System.currentTimeMillis());
       broadcast();
     }
@@ -85,7 +91,10 @@ public final class VelocityProxyPlugin {
         return;
       }
       var players = ping.getPlayers();
-      var max = players == null ? totals.onlinePlayers() : Math.max(players.getMax(), totals.onlinePlayers());
+      var max =
+          players == null
+              ? totals.onlinePlayers()
+              : Math.max(players.getMax(), totals.onlinePlayers());
       event.setPing(
           ping.asBuilder().onlinePlayers(totals.onlinePlayers()).maximumPlayers(max).build());
     }
