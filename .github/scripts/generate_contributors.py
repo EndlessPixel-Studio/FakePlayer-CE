@@ -162,8 +162,6 @@ def collect() -> dict:
             }
         )
 
-    total = sum(c.get("contributions", 0) for c in contributors)
-
     stats_entries = []
     weekly_map: dict[int, list[int]] = {}
     for item in stats_raw:
@@ -177,6 +175,9 @@ def collect() -> dict:
             {
                 "login": author.get("login"),
                 "id": author.get("id"),
+                "type": author.get("type", "User"),
+                "avatar_url": author.get("avatar_url"),
+                "html_url": author.get("html_url"),
                 "total": item.get("total", 0),
                 "additions": additions,
                 "deletions": deletions,
@@ -207,13 +208,25 @@ def collect() -> dict:
     def is_bot(c: dict) -> bool:
         return c.get("type") == "Bot" or c["login"].endswith("[bot]")
 
-    humans = [c for c in contributors if not is_bot(c)]
-    bots = [c for c in contributors if is_bot(c)]
+    # /contributors 只覆盖默认分支, /stats/contributors 还包含 PR / 历史分支的作者;
+    # 合并去重后以 stats 的提交数作为统一榜单口径, 同时保留默认分支提交数供核对。
+    merged: dict[str, dict] = {c["login"]: c for c in contributors if c.get("login")}
+    for s in stats_entries:
+        if s["login"] and s["login"] not in merged:
+            merged[s["login"]] = s
+    ordered = sorted(
+        merged.values(),
+        key=lambda c: (-stats_by_login.get(c["login"], {}).get("total", 0), c["login"]),
+    )
+    total = sum(stats_by_login.get(c["login"], {}).get("total", 0) for c in ordered)
+
+    humans = [c for c in ordered if not is_bot(c)]
+    bots = [c for c in ordered if is_bot(c)]
     entries = []
-    for rank, c in enumerate(contributors, 1):
+    for rank, c in enumerate(ordered, 1):
         login = c["login"]
-        count = c.get("contributions", 0)
         s = stats_by_login.get(login, {})
+        count = s.get("total", 0)
         entries.append(
             {
                 "rank": rank,
@@ -224,9 +237,12 @@ def collect() -> dict:
                 "avatar_url": c.get("avatar_url"),
                 "html_url": c.get("html_url"),
                 "contributions": count,
+                "default_branch_commits": next(
+                    (x.get("contributions", 0) for x in contributors if x["login"] == login), 0
+                ),
                 "share_percent": round(count * 100 / total, 1) if total else 0.0,
                 "commits_last_30d": recent_by_login.get(login, 0),
-                "stats_commits": s.get("total", 0),
+                "stats_commits": count,
                 "additions": s.get("additions", 0),
                 "deletions": s.get("deletions", 0),
                 "active_weeks": s.get("active_weeks", 0),
@@ -247,6 +263,7 @@ def collect() -> dict:
             "humans": len(humans),
             "bots": len(bots),
             "total_contributions": total,
+            "default_branch_contributors": len(contributors),
             "stars": repo_data.get("stargazers_count", 0),
             "forks": repo_data.get("forks_count", 0),
             "open_issues": repo_data.get("open_issues_count", 0),

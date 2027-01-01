@@ -139,7 +139,10 @@
     var others = ((data && data.stats_contributors) || []).filter(function (c) {
       return c.login && !known[c.login];
     });
-    if (!others.length) return;
+    if (!others.length) {
+      extraEl.style.display = 'none';
+      return;
+    }
     extraEl.appendChild(el('h3', 'stats/contributors 中的其他作者'));
     extraEl.appendChild(el('p', '这些作者有提交记录，但不在默认分支 contributors 列表中。', 'contrib-extra-hint'));
     var list = el('ul', null, 'contrib-extra-list');
