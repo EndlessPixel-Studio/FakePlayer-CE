@@ -10,7 +10,7 @@
 
 # DO NOT EDIT
 # 不要修改
-version: 55
+version: 56
 
 
 # ============================================================
@@ -387,6 +387,12 @@ proxy-sync:
   enabled: false
   # 上报周期 (秒) / Report interval in seconds
   interval: 5
+  # 是否允许代理端 /fpbatch run 在本服远程执行 /fp 命令 (需要同时配置 secret)
+  # Allow proxy-side /fpbatch run to execute /fp commands remotely (requires the same secret)
+  batch-commands: false
+  # 与代理端 plugins/FakePlayer-CE/proxy.properties 中的 secret 保持一致
+  # Must match secret in proxy plugins/FakePlayer-CE/proxy.properties
+  secret: ""
 
 
 # ============================================================

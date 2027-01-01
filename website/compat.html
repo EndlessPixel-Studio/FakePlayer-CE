@@ -117,6 +117,7 @@
             <span class="tag optional">同一 jar · 默认关闭</span>
           </div>
           <p>主插件 jar 同时是 Velocity / BungeeCord 代理插件，放进代理的 <code>plugins/</code> 即可，无需额外 jar。在各后端 <code>config.yml</code> 启用 <code>proxy-sync.enabled</code> 后，代理汇总全网假人数写入服务器列表 Ping 并广播回子服，可用 <code>fakeplayer_network_total</code> / <code>fakeplayer_network_online</code> 占位符或 HTTP <code>/info</code> 读取；未启用时统计保持单服口径。</p>
+          <p>代理端还提供 <code>/fpbatch</code>（别名 <code>/proxyfp</code>，权限 <code>fakeplayer.proxy.batch</code>）批量管理各子服假人：<code>/fpbatch list [server|all]</code> 查看名单，<code>/fpbatch run &lt;server|all&gt; &lt;fp 子命令...&gt;</code> 远程执行并逐服汇总。远程执行默认关闭，需要把代理端 <code>plugins/FakePlayer-CE/proxy.properties</code> 自动生成的 <code>secret</code> 填入各后端 <code>proxy-sync.secret</code>，并在后端开启 <code>proxy-sync.batch-commands</code>；请求使用 HMAC-SHA256 签名，未配置密钥或未开启开关时会明确返回错误。</p>
         </article>
       </div>
     </section>

@@ -375,6 +375,12 @@ public class FakeplayerConfig extends PluginConfig {
   /** 代理同步上报周期 (秒) */
   private int proxySyncInterval;
 
+  /** 是否允许代理端批量管理命令在本服执行 */
+  private boolean proxySyncBatchCommands;
+
+  /** 与代理端共用的批量管理签名密钥 */
+  private String proxySyncSecret;
+
   /** 是否启用 HTTP 远程管理接口 */
   private boolean httpAdminEnabled;
 
@@ -718,6 +724,8 @@ public class FakeplayerConfig extends PluginConfig {
     this.httpAdminPort = file.getInt("http-admin.port", 3253);
     this.proxySyncEnabled = file.getBoolean("proxy-sync.enabled", false);
     this.proxySyncInterval = Math.max(1, file.getInt("proxy-sync.interval", 5));
+    this.proxySyncBatchCommands = file.getBoolean("proxy-sync.batch-commands", false);
+    this.proxySyncSecret = file.getString("proxy-sync.secret", "").trim();
 
     this.httpAdminToken = file.getString("http-admin.token", "");
     this.httpAdminKeys = parseHttpAdminKeys(file.getMapList("http-admin.keys"));

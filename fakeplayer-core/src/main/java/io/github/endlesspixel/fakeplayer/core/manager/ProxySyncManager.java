@@ -8,6 +8,7 @@ import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
+import java.util.ArrayList;
 import java.util.logging.Level;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -49,6 +50,13 @@ public class ProxySyncManager implements PluginMessageListener {
     }
     var periodTicks = Math.max(1L, config.getProxySyncInterval()) * 20L;
     task = Schedulers.globalTimer(main, 20L, periodTicks, this::report);
+    if (config.isProxySyncBatchCommands()
+        && (config.getProxySyncSecret() == null || config.getProxySyncSecret().isBlank())) {
+      main.getLogger()
+          .warning(
+              "proxy-sync.batch-commands is enabled but proxy-sync.secret is empty; "
+                  + "remote batch commands will be rejected");
+    }
     main.getLogger().info("Proxy sync enabled on channel " + ProxySyncProtocol.CHANNEL);
   }
 
@@ -86,6 +94,70 @@ public class ProxySyncManager implements PluginMessageListener {
     var received = ProxySyncProtocol.decodeTotals(message);
     if (received != null) {
       totals = received;
+      return;
+    }
+    var secret = config.getProxySyncSecret();
+    if (secret == null || secret.isBlank()) {
+      return;
+    }
+    var request = ProxySyncProtocol.decodeExec(message, secret);
+    if (request != null) {
+      handleExec(request, secret);
+    }
+  }
+
+  private void handleExec(ProxySyncProtocol.ExecRequest request, String secret) {
+    var main = Main.getInstance();
+    if (!config.isProxySyncBatchCommands()) {
+      reply(request.requestId(), ProxySyncProtocol.ResultStatus.DISABLED, secret);
+      return;
+    }
+    if (!main.isEnabled()) {
+      reply(request.requestId(), ProxySyncProtocol.ResultStatus.ERROR, secret);
+      return;
+    }
+    Schedulers.global(
+        main,
+        () -> {
+          var status = ProxySyncProtocol.ResultStatus.ERROR;
+          try {
+            var ok =
+                Bukkit.getServer()
+                    .dispatchCommand(
+                        Bukkit.getServer().getConsoleSender(), "fp " + request.command());
+            status = ok ? ProxySyncProtocol.ResultStatus.OK : ProxySyncProtocol.ResultStatus.FAILED;
+          } catch (Exception e) {
+            main.getLogger().log(Level.WARNING, "Failed to execute proxy batch command", e);
+          }
+          reply(request.requestId(), status, secret);
+        });
+  }
+
+  private void reply(String requestId, ProxySyncProtocol.ResultStatus status, String secret) {
+    var main = Main.getInstance();
+    var payload =
+        ProxySyncProtocol.encodeResult(new ProxySyncProtocol.Result(requestId, status), secret);
+    if (payload == null) {
+      return;
+    }
+    Player relay = null;
+    var online = Bukkit.getOnlinePlayers();
+    for (var player : online) {
+      if (this.manager.isNotFake(player)) {
+        relay = player;
+        break;
+      }
+    }
+    if (relay == null && !online.isEmpty()) {
+      relay = online.iterator().next();
+    }
+    if (relay == null) {
+      return;
+    }
+    try {
+      relay.sendPluginMessage(main, ProxySyncProtocol.CHANNEL, payload);
+    } catch (RuntimeException e) {
+      main.getLogger().log(Level.FINE, "Failed to send proxy batch result", e);
     }
   }
 
@@ -105,11 +177,28 @@ public class ProxySyncManager implements PluginMessageListener {
           }
         }
       }
-      var payload =
-          ProxySyncProtocol.encode(new ProxySyncProtocol.Report(serverName(), fakes, reals));
+      var server = serverName();
+      var payload = ProxySyncProtocol.encode(new ProxySyncProtocol.Report(server, fakes, reals));
+      var names = new ArrayList<String>();
+      for (var fake : this.manager.getAll()) {
+        if (fake != null) {
+          names.add(fake.getName());
+        }
+      }
+      for (var fake : main.getPacketFakeplayerManager().getAll()) {
+        if (fake != null) {
+          names.add(fake.name());
+        }
+      }
+      names.sort(String.CASE_INSENSITIVE_ORDER);
+      var rosterPayload =
+          ProxySyncProtocol.encodeRoster(new ProxySyncProtocol.Roster(server, names));
       // BungeeCord / Velocity 都接受经由在线玩家转发的插件消息; 无真人在线时跳过, 下个周期再试
       if (relay != null) {
         relay.sendPluginMessage(main, ProxySyncProtocol.CHANNEL, payload);
+        if (rosterPayload != null) {
+          relay.sendPluginMessage(main, ProxySyncProtocol.CHANNEL, rosterPayload);
+        }
       }
     } catch (Exception e) {
       main.getLogger().log(Level.FINE, "Failed to report fake player counts to proxy", e);

@@ -1,13 +1,22 @@
 package io.github.endlesspixel.fakeplayer.proxy;
 
+import io.github.endlesspixel.fakeplayer.proxy.batch.ProxyBatchConfig;
+import io.github.endlesspixel.fakeplayer.proxy.batch.ProxyBatchMessages;
+import io.github.endlesspixel.fakeplayer.proxy.batch.ProxyBatchProcessor;
 import io.github.endlesspixel.fakeplayer.proxy.protocol.ProxySyncProtocol;
+import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
+import net.md_5.bungee.api.CommandSender;
 import net.md_5.bungee.api.ServerPing;
+import net.md_5.bungee.api.connection.ProxiedPlayer;
 import net.md_5.bungee.api.connection.Server;
 import net.md_5.bungee.api.event.PluginMessageEvent;
 import net.md_5.bungee.api.event.ProxyPingEvent;
+import net.md_5.bungee.api.plugin.Command;
 import net.md_5.bungee.api.plugin.Listener;
 import net.md_5.bungee.api.plugin.Plugin;
+import net.md_5.bungee.api.plugin.TabExecutor;
 import net.md_5.bungee.event.EventHandler;
 
 /**
@@ -21,10 +30,23 @@ public final class BungeeProxyPlugin extends Plugin {
   private static final long BROADCAST_SECONDS = 5L;
 
   private final ProxySyncProtocol.Aggregator aggregator = new ProxySyncProtocol.Aggregator();
+  private ProxyBatchProcessor batchProcessor;
 
   @Override
   public void onEnable() {
     getProxy().registerChannel(ProxySyncProtocol.CHANNEL);
+    var config = ProxyBatchConfig.loadOrCreate(getDataFolder().toPath(), getLogger());
+    this.batchProcessor =
+        new ProxyBatchProcessor(
+            aggregator,
+            config.secret(),
+            (server, payload) -> {
+              var target = getProxy().getServerInfo(server);
+              if (target != null) {
+                target.sendData(ProxySyncProtocol.CHANNEL, payload);
+              }
+            });
+    getProxy().getPluginManager().registerCommand(this, new BatchCommand());
     getProxy().getPluginManager().registerListener(this, new Events());
     getProxy()
         .getScheduler()
@@ -36,6 +58,8 @@ public final class BungeeProxyPlugin extends Plugin {
   @Override
   public void onDisable() {
     getProxy().unregisterChannel(ProxySyncProtocol.CHANNEL);
+    getProxy().getPluginManager().unregisterCommands(this);
+    getProxy().getPluginManager().unregisterListeners(this);
     aggregator.clear();
   }
 
@@ -61,15 +85,26 @@ public final class BungeeProxyPlugin extends Plugin {
         return;
       }
       event.setCancelled(true);
-      var report = ProxySyncProtocol.decodeReport(event.getData());
-      if (report == null) {
+      var data = event.getData();
+      var report = ProxySyncProtocol.decodeReport(data);
+      var name =
+          server.getInfo() == null
+              ? report == null ? "" : report.server()
+              : server.getInfo().getName();
+      if (report != null) {
+        aggregator.update(
+            new ProxySyncProtocol.Report(name, report.fakePlayers(), report.realPlayers()),
+            System.currentTimeMillis());
+        broadcast();
         return;
       }
-      var name = server.getInfo() == null ? report.server() : server.getInfo().getName();
-      aggregator.update(
-          new ProxySyncProtocol.Report(name, report.fakePlayers(), report.realPlayers()),
-          System.currentTimeMillis());
-      broadcast();
+      var processor = batchProcessor;
+      if (processor == null) {
+        return;
+      }
+      if (!processor.handleRoster(name, data)) {
+        processor.handleResult(name, data);
+      }
     }
 
     @EventHandler
@@ -89,6 +124,46 @@ public final class BungeeProxyPlugin extends Plugin {
               totals.onlinePlayers(),
               players.getSample()));
       event.setResponse(ping);
+    }
+  }
+
+  private final class BatchCommand extends Command implements TabExecutor {
+
+    private BatchCommand() {
+      super("fpbatch", "fakeplayer.proxy.batch", "proxyfp");
+    }
+
+    @Override
+    public void execute(CommandSender sender, String[] args) {
+      var processor = batchProcessor;
+      if (processor == null) {
+        return;
+      }
+      var locale = sender instanceof ProxiedPlayer player ? player.getLocale() : Locale.ENGLISH;
+      var requestId =
+          processor.handleCommand(
+              args,
+              sender::sendMessage,
+              ProxyBatchMessages.forLocale(locale),
+              getProxy().getServers().keySet());
+      if (requestId != null) {
+        getProxy()
+            .getScheduler()
+            .schedule(
+                BungeeProxyPlugin.this,
+                () -> processor.expire(requestId),
+                ProxyBatchProcessor.RESULT_TIMEOUT_SECONDS,
+                TimeUnit.SECONDS);
+      }
+    }
+
+    @Override
+    public Iterable<String> onTabComplete(CommandSender sender, String[] args) {
+      var processor = batchProcessor;
+      if (processor == null) {
+        return List.of();
+      }
+      return processor.suggest(args, getProxy().getServers().keySet());
     }
   }
 }

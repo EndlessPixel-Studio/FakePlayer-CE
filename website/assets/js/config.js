@@ -13,7 +13,7 @@
         scriptItems.push({ group, path, v, t, d, n: n || '' });
       }
 
-      add('基础', 'version', 55, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
+      add('基础', 'version', 56, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
       add('语言 / Language', 'i18n.locale', 'zh', 'string', '插件消息与命令帮助使用的语言。', '可选：en、zh、zh_cn、zh_tw、zh_hk、ja、pt_br、ru、pl、es、tr、fr、de。大小写不敏感，连字符也会被接受。');
       add('数量限制 / Limits', 'server-limit', 1000, 'int', '整台服务器同时存在的假人总数上限。');
       add('数量限制 / Limits', 'player-limit', 1, 'int', '每个玩家默认可召唤的假人数量上限。');
@@ -70,6 +70,8 @@
       add('性能保护 / TPS protection', 'tps-adaptive.min-count', 1, 'int', '动态上限的最低值。');
       add('代理同步 / Proxy sync', 'proxy-sync.enabled', false, 'bool', '是否启用跨代理 / 跨服假人数量同步。', '把同一个 jar 放进 Velocity / BungeeCord 代理的 plugins/ 目录; 未启用时统计保持单服口径。');
       add('代理同步 / Proxy sync', 'proxy-sync.interval', 5, 'int', '向代理上报本服假人数量的周期，单位秒。');
+      add('代理同步 / Proxy sync', 'proxy-sync.batch-commands', false, 'bool', '是否允许代理端通过 /fpbatch run 在本服远程执行 /fp 命令。', '默认关闭；需要同时把本项 secret 与代理端 plugins/FakePlayer-CE/proxy.properties 中的 secret 设为一致，否则请求会被拒绝。');
+      add('代理同步 / Proxy sync', 'proxy-sync.secret', '', 'password', '代理端批量管理命令的共享签名密钥。', '与代理端自动生成的 proxy.properties 中的 secret 保持一致；留空时批量命令不可用。');
       add('自动调度 / Auto schedule', 'auto-schedule.enabled', false, 'bool', '是否启用时段 / 负载自动调度。', '只管理创建者为 AutoSchedule 的假人，不影响玩家手动召唤的假人；默认关闭。');
       add('自动调度 / Auto schedule', 'auto-schedule.interval', 30, 'int', '调度周期，单位秒。');
       add('自动调度 / Auto schedule', 'auto-schedule.batch-size', 2, 'int', '每周期最多增减的假人数量。', '0 表示不限制；小批量逐步增减可以避免瞬间生成或移除大量实体。');
@@ -272,6 +274,8 @@
         'tps-adaptive': '动态假人上限的一组参数，低 TPS 时自动降低每位玩家的额度。',
         'proxy-sync': '跨代理假人数量同步。把同一个 jar 放进 Velocity / BungeeCord 代理的 plugins/ 目录即可启用代理端, 无需额外 jar。',
         'proxy-sync.enabled': '后端是否向代理上报假人数量并接收全网总数, 默认关闭。启用后提供 fakeplayer_network_total / fakeplayer_network_online 占位符与 HTTP /info 网络字段。',
+        'proxy-sync.batch-commands': '是否允许代理端 /fpbatch run 向本服下发 /fp 命令。默认关闭，且必须配置与代理端相同的 secret；代理端命令为 /fpbatch list [server|all] 与 /fpbatch run <server|all> <fp 子命令>。',
+        'proxy-sync.secret': '代理端批量管理的共享密钥。首次启用代理端时会在 plugins/FakePlayer-CE/proxy.properties 自动生成，把该值复制到这里即可；留空时所有远程执行请求都会被忽略。',
         'auto-schedule': '时段 / 负载自动调度的总开关与规则。只管理创建者为 AutoSchedule 的假人；profiles 缺失时使用内置 lowcost/balanced/pro，显式留空则不生成假人。',
         'auto-schedule.profiles': '档位表：每个档位有 count（基础数量）、per-player（每名在线真人额外增加的数量，向下取整）和 max（上限，0 为不限）。',
         'auto-schedule.profiles.lowcost': '低负载档位示例：固定 2 个左右，最多 10 个。',
