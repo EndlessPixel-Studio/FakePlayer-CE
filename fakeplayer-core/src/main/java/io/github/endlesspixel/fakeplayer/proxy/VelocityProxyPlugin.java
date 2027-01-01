@@ -1,16 +1,27 @@
 package io.github.endlesspixel.fakeplayer.proxy;
 
 import com.google.inject.Inject;
+import com.velocitypowered.api.command.SimpleCommand;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.connection.PluginMessageEvent;
 import com.velocitypowered.api.event.proxy.ProxyPingEvent;
 import com.velocitypowered.api.plugin.Plugin;
+import com.velocitypowered.api.plugin.annotation.DataDirectory;
+import com.velocitypowered.api.proxy.ConsoleCommandSource;
+import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.ServerConnection;
 import com.velocitypowered.api.proxy.messages.MinecraftChannelIdentifier;
 import com.velocitypowered.api.proxy.server.ServerPing;
+import io.github.endlesspixel.fakeplayer.proxy.batch.ProxyBatchConfig;
+import io.github.endlesspixel.fakeplayer.proxy.batch.ProxyBatchMessages;
+import io.github.endlesspixel.fakeplayer.proxy.batch.ProxyBatchProcessor;
 import io.github.endlesspixel.fakeplayer.proxy.protocol.ProxySyncProtocol;
+import java.nio.file.Path;
 import java.time.Duration;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.TimeUnit;
 import java.util.logging.Logger;
 
 /**
@@ -32,20 +43,74 @@ public final class VelocityProxyPlugin {
   private final ProxySyncProtocol.Aggregator aggregator = new ProxySyncProtocol.Aggregator();
   private final MinecraftChannelIdentifier channel =
       MinecraftChannelIdentifier.from(ProxySyncProtocol.CHANNEL);
+  private final ProxyBatchProcessor batchProcessor;
 
   @Inject
-  public VelocityProxyPlugin(ProxyServer server, Logger logger) {
+  public VelocityProxyPlugin(ProxyServer server, Logger logger, @DataDirectory Path dataDirectory) {
     this.server = server;
     this.logger = logger;
+    var config = ProxyBatchConfig.loadOrCreate(dataDirectory, logger);
+    this.batchProcessor =
+        new ProxyBatchProcessor(
+            aggregator,
+            config.secret(),
+            (name, payload) ->
+                server
+                    .getServer(name)
+                    .ifPresent(target -> target.sendPluginMessage(channel, payload)));
 
     server.getChannelRegistrar().register(channel);
     server.getEventManager().register(this, new Events());
+    registerBatchCommand();
     server
         .getScheduler()
         .buildTask(this, this::broadcastAndPrune)
         .repeat(Duration.ofSeconds(BROADCAST_SECONDS))
         .schedule();
     logger.info("Proxy sync enabled on channel " + ProxySyncProtocol.CHANNEL);
+  }
+
+  private List<String> serverNames() {
+    return server.getAllServers().stream().map(target -> target.getServerInfo().getName()).toList();
+  }
+
+  private void registerBatchCommand() {
+    var commandManager = server.getCommandManager();
+    commandManager.register(
+        commandManager.metaBuilder("fpbatch").aliases("proxyfp").plugin(this).build(),
+        new SimpleCommand() {
+          @Override
+          public void execute(Invocation invocation) {
+            var source = invocation.source();
+            var locale =
+                source instanceof Player player ? player.getEffectiveLocale() : Locale.ENGLISH;
+            var requestId =
+                batchProcessor.handleCommand(
+                    invocation.arguments(),
+                    source::sendPlainMessage,
+                    ProxyBatchMessages.forLocale(locale),
+                    serverNames());
+            if (requestId != null) {
+              server
+                  .getScheduler()
+                  .buildTask(VelocityProxyPlugin.this, () -> batchProcessor.expire(requestId))
+                  .delay(ProxyBatchProcessor.RESULT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+                  .schedule();
+            }
+          }
+
+          @Override
+          public boolean hasPermission(Invocation invocation) {
+            var source = invocation.source();
+            return source instanceof ConsoleCommandSource
+                || source.hasPermission("fakeplayer.proxy.batch");
+          }
+
+          @Override
+          public List<String> suggest(Invocation invocation) {
+            return batchProcessor.suggest(invocation.arguments(), serverNames());
+          }
+        });
   }
 
   private void broadcastAndPrune() {
@@ -70,18 +135,22 @@ public final class VelocityProxyPlugin {
         return;
       }
       event.setResult(PluginMessageEvent.ForwardResult.handled());
-      var report = ProxySyncProtocol.decodeReport(event.getData());
-      if (report == null) {
-        return;
-      }
+      var data = event.getData();
+      var report = ProxySyncProtocol.decodeReport(data);
       var serverName =
           connection.getServerInfo() == null
-              ? report.server()
+              ? report == null ? "" : report.server()
               : connection.getServerInfo().getName();
-      aggregator.update(
-          new ProxySyncProtocol.Report(serverName, report.fakePlayers(), report.realPlayers()),
-          System.currentTimeMillis());
-      broadcast();
+      if (report != null) {
+        aggregator.update(
+            new ProxySyncProtocol.Report(serverName, report.fakePlayers(), report.realPlayers()),
+            System.currentTimeMillis());
+        broadcast();
+        return;
+      }
+      if (!batchProcessor.handleRoster(serverName, data)) {
+        batchProcessor.handleResult(serverName, data);
+      }
     }
 
     @Subscribe
