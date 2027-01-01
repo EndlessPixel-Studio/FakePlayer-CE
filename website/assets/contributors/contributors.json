@@ -1,13 +1,13 @@
 {
-  "generated_at": "2027-01-01T00:01:20+00:00",
+  "generated_at": "2027-01-01T00:02:19+00:00",
   "repo": "EndlessPixel-Studio/FakePlayer-CE",
   "source": "https://api.github.com/repos/EndlessPixel-Studio/FakePlayer-CE/contributors",
   "stats_source": "https://api.github.com/repos/EndlessPixel-Studio/FakePlayer-CE/stats/contributors",
   "stats_summary": {
     "authors": 20,
-    "total_commits": 1022,
-    "total_additions": 209637,
-    "total_deletions": 123375,
+    "total_commits": 1023,
+    "total_additions": 210478,
+    "total_deletions": 123682,
     "active_weeks": 57,
     "first_week": 1690070400,
     "last_week": 1798329600
@@ -351,9 +351,9 @@
     ],
     [
       1798329600,
-      26,
-      15838,
-      4956
+      27,
+      16679,
+      5263
     ]
   ],
   "stats_contributors": [
@@ -363,9 +363,9 @@
       "type": "User",
       "avatar_url": "https://avatars.githubusercontent.com/u/181631300?v=4",
       "html_url": "https://github.com/EndlessPixel",
-      "total": 554,
-      "additions": 133466,
-      "deletions": 80441,
+      "total": 555,
+      "additions": 134307,
+      "deletions": 80748,
       "active_weeks": 19,
       "first_week": 1781395200,
       "last_week": 1798329600,
@@ -480,9 +480,9 @@
         ],
         [
           1798329600,
-          15,
-          14737,
-          4693
+          16,
+          15578,
+          5000
         ]
       ]
     },
@@ -1322,22 +1322,22 @@
     "contributors": 20,
     "humans": 18,
     "bots": 2,
-    "total_contributions": 1022,
+    "total_contributions": 1023,
     "default_branch_contributors": 12,
     "stars": 68,
     "forks": 12,
     "open_issues": 1,
-    "commits_last_30d": 212,
+    "commits_last_30d": 213,
     "active_authors_last_30d": 7,
     "created_at": "2026-09-11T08:47:08Z",
-    "pushed_at": "2026-12-31T23:58:02Z",
+    "pushed_at": "2027-01-01T00:01:55Z",
     "default_branch": "master",
     "license": "Apache-2.0"
   },
   "recent_activity": [
     {
       "login": "EndlessPixel",
-      "commits": 124
+      "commits": 125
     },
     {
       "login": "MCForgeTitle123",
@@ -1365,6 +1365,14 @@
     }
   ],
   "recent_commits": [
+    {
+      "sha": "e699707",
+      "login": "EndlessPixel",
+      "name": "EndlessPixel",
+      "date": "2027-01-01T00:01:52Z",
+      "message": "feat(contributors): 合并两个 API 的去重作者，统一按 20 人榜单展示",
+      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/e699707540e6e42f5aad94c83dd1a3727ed5fae2"
+    },
     {
       "sha": "3873415",
       "login": "github-actions[bot]",
@@ -1436,14 +1444,6 @@
       "date": "2026-12-31T23:48:08Z",
       "message": "chore(contributors): 每日更新贡献者数据",
       "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/3f7b42f7a0b2b97096382d0afa95216f671d664f"
-    },
-    {
-      "sha": "5a9cecd",
-      "login": "EndlessPixel",
-      "name": "EndlessPixel",
-      "date": "2026-12-31T23:47:29Z",
-      "message": "chore(contributors): 图表固定展示到 #16 贡献者槽位",
-      "html_url": "https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/5a9cecd7d9b793133e07254bd6b676dc35a1e20e"
     }
   ],
   "contributors": [
@@ -1455,13 +1455,13 @@
       "is_bot": false,
       "avatar_url": "https://avatars.githubusercontent.com/u/181631300?v=4",
       "html_url": "https://github.com/EndlessPixel",
-      "contributions": 554,
+      "contributions": 555,
       "default_branch_commits": 611,
-      "share_percent": 54.2,
-      "commits_last_30d": 124,
-      "stats_commits": 554,
-      "additions": 133466,
-      "deletions": 80441,
+      "share_percent": 54.3,
+      "commits_last_30d": 125,
+      "stats_commits": 555,
+      "additions": 134307,
+      "deletions": 80748,
       "active_weeks": 19
     },
     {
@@ -1474,7 +1474,7 @@
       "html_url": "https://github.com/tanyaofei",
       "contributions": 292,
       "default_branch_commits": 300,
-      "share_percent": 28.6,
+      "share_percent": 28.5,
       "commits_last_30d": 0,
       "stats_commits": 292,
       "additions": 36499,
