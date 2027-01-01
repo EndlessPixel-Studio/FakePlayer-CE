@@ -55,7 +55,32 @@
   ];
 
   const current = document.body.dataset.page || '';
-  const externalAttrs = ' target="_blank" rel="noopener noreferrer"';
+
+  // 只用 DOM API 构建导航与页脚: 文本走 textContent, href 经协议白名单校验, 不拼接 HTML 字符串
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text != null) node.textContent = text;
+    return node;
+  }
+
+  function safeHref(href) {
+    const value = String(href || '').trim();
+    if (/^(?:javascript|data|vbscript):/i.test(value)) return '#';
+    return value || '#';
+  }
+
+  function anchor(href, label, className, external, active) {
+    const a = el('a', className, label);
+    a.setAttribute('href', safeHref(href));
+    if (external) {
+      a.setAttribute('target', '_blank');
+      a.setAttribute('rel', 'noopener noreferrer');
+    }
+    if (active) a.setAttribute('aria-current', 'page');
+    return a;
+  }
+
   const hrefOf = (item) => (item.external ? item.href : SUB + item.href);
 
   let nav = document.getElementById('site-nav');
@@ -67,57 +92,58 @@
 
   const activeGroup = groups.find((g) => g.items.some((i) => i.id === current));
 
-  const groupsHtml = groups
-    .map(function (group) {
-      const isActiveGroup = activeGroup && group.id === activeGroup.id;
-      const links = group.items
-        .map(function (item) {
-          const active = item.id === current;
-          const attrs =
-            (item.external ? externalAttrs : '') + (active ? ' aria-current="page"' : '');
-          return (
-            '<a class="nav-drop-link' +
-            (active ? ' active' : '') +
-            '" href="' +
-            hrefOf(item) +
-            '"' +
-            attrs +
-            '>' +
-            '<span>' +
-            item.label +
-            '</span>' +
-            (item.hint ? '<small>' + item.hint + '</small>' : '') +
-            '</a>'
-          );
-        })
-        .join('');
-      return (
-        '<div class="nav-group' +
-        (isActiveGroup ? ' is-active' : '') +
-        '">' +
-        '<button type="button" class="nav-group-btn" aria-expanded="false" aria-haspopup="true">' +
-        group.label +
-        '<span class="nav-caret" aria-hidden="true"></span>' +
-        '</button>' +
-        '<div class="nav-dropdown">' +
-        links +
-        '</div>' +
-        '</div>'
-      );
-    })
-    .join('');
+  const navBar = el('nav', 'nav');
+  navBar.setAttribute('aria-label', '主导航');
 
-  nav.innerHTML =
-    '<nav class="nav" aria-label="主导航">' +
-    '<a class="brand" href="' + SUB + 'index.html">' +
-    '<img src="' + SUB + 'assets/logo.png" alt="FakePlayer CE">' +
-    '<span>FakePlayer CE</span>' +
-    '</a>' +
-    '<button type="button" class="nav-toggle" aria-label="切换导航菜单" aria-expanded="false">' +
-    '<span></span><span></span><span></span>' +
-    '</button>' +
-    '<div class="nav-groups">' + groupsHtml + '</div>' +
-    '</nav>';
+  const brand = anchor(SUB + 'index.html', null, 'brand');
+  const brandImg = document.createElement('img');
+  brandImg.src = SUB + 'assets/logo.png';
+  brandImg.alt = 'FakePlayer CE';
+  brand.appendChild(brandImg);
+  brand.appendChild(el('span', null, 'FakePlayer CE'));
+  navBar.appendChild(brand);
+
+  const toggle = el('button', 'nav-toggle');
+  toggle.setAttribute('type', 'button');
+  toggle.setAttribute('aria-label', '切换导航菜单');
+  toggle.setAttribute('aria-expanded', 'false');
+  for (let i = 0; i < 3; i++) toggle.appendChild(document.createElement('span'));
+  navBar.appendChild(toggle);
+
+  const navGroupsEl = el('div', 'nav-groups');
+  groups.forEach(function (group) {
+    const isActiveGroup = activeGroup && group.id === activeGroup.id;
+    const groupEl = el('div', 'nav-group' + (isActiveGroup ? ' is-active' : ''));
+    const btn = el('button', 'nav-group-btn', group.label);
+    btn.setAttribute('type', 'button');
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-haspopup', 'true');
+    const caret = el('span', 'nav-caret');
+    caret.setAttribute('aria-hidden', 'true');
+    btn.appendChild(caret);
+    groupEl.appendChild(btn);
+
+    const dropdown = el('div', 'nav-dropdown');
+    group.items.forEach(function (item) {
+      const active = item.id === current;
+      const a = anchor(
+        hrefOf(item),
+        null,
+        'nav-drop-link' + (active ? ' active' : ''),
+        item.external,
+        active
+      );
+      a.appendChild(el('span', null, item.label));
+      if (item.hint) a.appendChild(el('small', null, item.hint));
+      dropdown.appendChild(a);
+    });
+    groupEl.appendChild(dropdown);
+    navGroupsEl.appendChild(groupEl);
+  });
+  navBar.appendChild(navGroupsEl);
+
+  while (nav.firstChild) nav.removeChild(nav.firstChild);
+  nav.appendChild(navBar);
 
   // 展开/收起: 点击切换, 悬停预览, ESC 与点击外部关闭, 同时只允许一个分组展开
   var navGroups = nav.querySelector('.nav-groups');
@@ -198,13 +224,15 @@
   }
   footer.id = 'site-footer';
 
-  const siteLink = (href, label) => '<a href="' + SUB + href + '">' + label + '</a>';
-  const docLink = (href, label) =>
-    '<a href="' + DOC + href + '" target="_blank" rel="noopener noreferrer">' + label + '</a>';
-  const extLink = (href, label) =>
-    '<a href="' + href + '" target="_blank" rel="noopener noreferrer">' + label + '</a>';
-  const column = (title, links) =>
-    '<div class="footer-col"><h4>' + title + '</h4>' + links.join('') + '</div>';
+  const siteLink = (href, label) => anchor(SUB + href, label);
+  const docLink = (href, label) => anchor(DOC + href, label, null, true);
+  const extLink = (href, label) => anchor(href, label, null, true);
+  const column = (title, links) => {
+    const col = el('div', 'footer-col');
+    col.appendChild(el('h4', null, title));
+    links.forEach((link) => col.appendChild(link));
+    return col;
+  };
 
   const footerColumns = [
     column('入门', [
@@ -232,24 +260,32 @@
       extLink('https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues', 'Issues'),
       extLink('https://hangar.papermc.io/EndlessPixel/FakePlayer-CE', 'Hangar'),
     ]),
-  ].join('');
+  ];
 
-  footer.innerHTML =
-    '<div class="footer-inner">' +
-    '<div class="footer-brand">' +
-    '<a class="brand" href="' + SUB + 'index.html">' +
-    '<img src="' + SUB + 'assets/logo.png" alt="FakePlayer CE">' +
-    '<span>FakePlayer CE</span>' +
-    '</a>' +
-    '<p>社区维护的 Minecraft 服务端假人插件，单 Jar 覆盖 1.20.1 ~ 26.4.1。</p>' +
-    '<span class="footer-license">Apache-2.0 · Community Edition</span>' +
-    '</div>' +
-    '<div class="footer-cols">' + footerColumns + '</div>' +
-    '</div>' +
-    '<div class="footer-bottom">' +
-    '<span>© EndlessPixel Studio · FakePlayer CE</span>' +
-    '<a href="#" class="footer-top">返回顶部 ↑</a>' +
-    '</div>';
+  const footerInner = el('div', 'footer-inner');
+  const footerBrand = el('div', 'footer-brand');
+  const fBrandLink = anchor(SUB + 'index.html', null, 'brand');
+  const fBrandImg = document.createElement('img');
+  fBrandImg.src = SUB + 'assets/logo.png';
+  fBrandImg.alt = 'FakePlayer CE';
+  fBrandLink.appendChild(fBrandImg);
+  fBrandLink.appendChild(el('span', null, 'FakePlayer CE'));
+  footerBrand.appendChild(fBrandLink);
+  footerBrand.appendChild(el('p', null, '社区维护的 Minecraft 服务端假人插件，单 Jar 覆盖 1.20.1 ~ 26.4.1。'));
+  footerBrand.appendChild(el('span', 'footer-license', 'Apache-2.0 · Community Edition'));
+  footerInner.appendChild(footerBrand);
+
+  const footerCols = el('div', 'footer-cols');
+  footerColumns.forEach((col) => footerCols.appendChild(col));
+  footerInner.appendChild(footerCols);
+
+  const footerBottom = el('div', 'footer-bottom');
+  footerBottom.appendChild(el('span', null, '© EndlessPixel Studio · FakePlayer CE'));
+  footerBottom.appendChild(anchor('#', '返回顶部 ↑', 'footer-top'));
+
+  while (footer.firstChild) footer.removeChild(footer.firstChild);
+  footer.appendChild(footerInner);
+  footer.appendChild(footerBottom);
 
   if (!document.getElementById('fp-highlight-script')) {
     var script = document.createElement('script');
