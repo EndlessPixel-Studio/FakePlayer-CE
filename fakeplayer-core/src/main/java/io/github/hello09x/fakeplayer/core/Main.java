@@ -12,6 +12,7 @@ import io.github.endlesspixel.fakeplayer.core.aichat.AiChatCorpusStore;
 import io.github.endlesspixel.fakeplayer.core.aichat.AiChatHistoryStore;
 import io.github.endlesspixel.fakeplayer.core.database.DatabaseModule;
 import io.github.endlesspixel.fakeplayer.core.http.HttpAdminService;
+import io.github.endlesspixel.fakeplayer.core.http.HttpEventBridgeListener;
 import io.github.endlesspixel.fakeplayer.core.manager.ProxySyncManager;
 import io.github.endlesspixel.fakeplayer.core.util.library.LibraryManager;
 import io.github.hello09x.devtools.command.CommandModule;
@@ -109,8 +110,9 @@ public final class Main extends JavaPlugin {
         && (bootConfig.isPersistData() || bootConfig.isRestoreOnStart())) {
       getLogger()
           .warning(
-              "Leaf Linear v2 read-only mode is enabled: fake player data will not be saved. "
-                  + "Disable persist-data / restore-on-start or turn off -DLeaf.linear-v2-read-only.");
+              "Leaf Linear v2 read-only mode is enabled: fake player data will not be saved."
+                  + " Disable persist-data / restore-on-start or turn off"
+                  + " -DLeaf.linear-v2-read-only.");
     }
     fakeplayerManager = injector.getInstance(FakeplayerManager.class);
     packetFakeplayerManager = injector.getInstance(PacketFakeplayerManager.class);
@@ -143,6 +145,7 @@ public final class Main extends JavaPlugin {
       manager.registerEvents(injector.getInstance(SpawnTeleportGuard.class), this);
       manager.registerEvents(injector.getInstance(EconomyListener.class), this);
       manager.registerEvents(injector.getInstance(PacketOnlyListener.class), this);
+      manager.registerEvents(injector.getInstance(HttpEventBridgeListener.class), this);
     }
 
     // 平台专属事件监听器 (聊天 / 投掷物): 按 Paper / Spigot 分别注册

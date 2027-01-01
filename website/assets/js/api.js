@@ -33,6 +33,9 @@
     { group: '移动', name: '潜行', path: '/sneak', desc: '设置或切换假人的潜行状态。', params: [['name', true, '假人名称'], ['state', false, 'true / false；省略则切换']], resp200: '{\n  "status": "success"\n}', err400: '假人不存在或 state 不是布尔值。' },
     { group: '移动', name: '疾跑', path: '/sprint', desc: '设置或切换假人的疾跑状态。', params: [['name', true, '假人名称'], ['state', false, 'true / false；省略则切换']], resp200: '{\n  "status": "success"\n}', err400: '假人不存在或 state 不是布尔值。' },
 
+    // 事件
+    { group: '事件', name: '实时事件流', path: '/events', desc: 'Server-Sent Events（SSE）长连接，实时推送假人生成/死亡/移除/发言、动作开始结束、TPS 低阈值告警与自动调度场景切换。默认关闭。', params: [['types', false, '逗号分隔的事件类型：spawn,death,remove,chat,action,tps,schedule；省略或 all/* 表示全部'], ['token', false, '仅 GET /events 支持用 ?token= 传递令牌（便于浏览器 EventSource），日志自动脱敏；也支持 Authorization: Bearer 请求头']], resp200: 'event: spawn\ndata: {"time":1767225600000,"name":"Bot_1","uuid":"…","world":"world","x":0.5,"y":64.0,"z":0.5,"owner":"Steve"}\n\nevent: chat\ndata: {"time":1767225601000,"name":"Bot_1","uuid":"…","message":"hello"}', err400: 'types 包含未知事件类型或 method 不是 GET。' },
+
     // 管理
     { group: '管理', name: '脚本列表', path: '/script/list', desc: '列出 script 目录下的 .fpfunction 脚本名称（不含扩展名）。', params: [], resp200: '{\n  "status": "success",\n  "count": 2,\n  "scripts": [\n    "demo",\n    "miner"\n  ]\n}', err400: '服务异常时返回 failure。' },
     { group: '管理', name: '执行脚本', path: '/script/run', desc: '以控制台身份执行 script 目录下的 .fpfunction 脚本，遵守 script.yml 的命令策略。', params: [['name', true, '脚本名称，可带或不带 .fpfunction']], resp200: '{\n  "status": "success",\n  "name": "demo",\n  "started": true\n}', err400: '缺少 name、脚本解析失败或命令被脚本策略禁用。' },
@@ -43,7 +46,7 @@
     { group: '管理', name: '全员广播', path: '/sayall', desc: '让全部假人发送同一条聊天消息。', params: [['message', true, '聊天内容']], resp200: '{\n  "status": "success",\n  "count": 3\n}', err400: '缺少 message。' },
   ];
 
-  const GROUP_ORDER = ['查询', '生命周期', '聊天', '动作', '移动', '管理'];
+  const GROUP_ORDER = ['查询', '生命周期', '聊天', '动作', '移动', '管理', '事件'];
 
   // 供 api-nav.js 复用端点数据；单页版（#endpointList）不存在时只当数据源
   window.FP_API_ENDPOINTS = endpoints;

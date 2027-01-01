@@ -19,6 +19,7 @@ import com.google.inject.Provider;
 import io.github.endlesspixel.fakeplayer.core.autoschedule.AutoSchedulePlanner;
 import io.github.endlesspixel.fakeplayer.core.autoschedule.AutoScheduleProfile;
 import io.github.endlesspixel.fakeplayer.core.autoschedule.AutoScheduleScene;
+import io.github.endlesspixel.fakeplayer.core.http.HttpEventManager;
 import io.github.hello09x.fakeplayer.api.platform.PlatformScheduler;
 import io.github.hello09x.fakeplayer.api.platform.TaskHandle;
 import io.github.hello09x.fakeplayer.core.Main;
@@ -26,6 +27,7 @@ import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.i18n.LangUtils;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
 import io.github.hello09x.fakeplayer.core.platform.Platforms;
+import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import java.lang.reflect.Field;
 import java.time.Clock;
 import java.time.DayOfWeek;
@@ -290,6 +292,59 @@ class AutoScheduleAndTpsLimitRegressionTest {
       scenes2.put("quiet", scene("quiet"));
       when(config.getAutoScheduleScenes()).thenReturn(scenes2);
       assertEquals(List.of("auto", "quiet"), auto.availableScenes());
+    }
+  }
+
+  @Test
+  void autoSchedulePublishesSceneSwitchOncePerChange() {
+    try (var bukkit = mockStatic(Bukkit.class);
+        var schedulers = mockStatic(Schedulers.class)) {
+      var server = mock(Server.class);
+      bukkit.when(Bukkit::getServer).thenReturn(server);
+      bukkit.when(Bukkit::getOnlinePlayers).thenReturn(List.of());
+      when(server.getTPS()).thenReturn(new double[] {19.5D});
+      schedulers
+          .when(() -> Schedulers.global(any(), any(Runnable.class)))
+          .thenAnswer(
+              inv -> {
+                inv.getArgument(1, Runnable.class).run();
+                return mock(TaskHandle.class);
+              });
+
+      var profile = new AutoScheduleProfile("balanced", 0, 0D, 0);
+      var planner =
+          new AutoSchedulePlanner(
+              Map.of("balanced", profile),
+              Map.of("peak", scene("peak"), "quiet", scene("quiet")),
+              "balanced");
+      var config = mock(FakeplayerConfig.class);
+      when(config.getAutoSchedulePlanner()).thenReturn(planner);
+      when(config.getAutoScheduleScene()).thenReturn("auto");
+      when(config.isAutoScheduleEnabled()).thenReturn(true);
+      when(config.getAutoScheduleInterval()).thenReturn(30);
+      when(config.getAutoScheduleBatchSize()).thenReturn(0);
+      when(config.getServerLimit()).thenReturn(100);
+      when(config.isTpsAdaptiveEnabled()).thenReturn(false);
+      when(config.getTpsAdaptiveMinCount()).thenReturn(0);
+      when(config.getAutoScheduleScenes())
+          .thenReturn(new LinkedHashMap<>(Map.of("peak", scene("peak"), "quiet", scene("quiet"))));
+
+      var mgr = mock(FakeplayerManager.class);
+      when(mgr.getAll(any(io.github.hello09x.fakeplayer.core.util.OfflineCreator.class)))
+          .thenReturn(List.of());
+      when(mgr.getSize()).thenReturn(0);
+      var tpsLimiter = mock(TpsAdaptiveLimitManager.class);
+      var events = mock(HttpEventManager.class);
+      var clock = Clock.fixed(Instant.parse("2026-01-05T12:00:00Z"), ZoneOffset.UTC);
+      var auto = new AutoScheduleManager(config, mockProvider(mgr), tpsLimiter, clock, events);
+
+      assertTrue(auto.setScene("peak"));
+      verify(events).publishSchedule("peak", "peak", "balanced", 0, 19.5D);
+      auto.trigger();
+      verify(events, times(1)).publishSchedule("peak", "peak", "balanced", 0, 19.5D);
+
+      assertTrue(auto.setScene("quiet"));
+      verify(events).publishSchedule("quiet", "quiet", "balanced", 0, 19.5D);
     }
   }
 

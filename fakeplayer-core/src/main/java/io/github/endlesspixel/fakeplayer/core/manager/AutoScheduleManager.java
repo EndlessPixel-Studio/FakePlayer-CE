@@ -6,6 +6,7 @@ import com.google.inject.Singleton;
 import io.github.endlesspixel.fakeplayer.core.autoschedule.AutoSchedulePlan;
 import io.github.endlesspixel.fakeplayer.core.autoschedule.AutoSchedulePlanner;
 import io.github.endlesspixel.fakeplayer.core.autoschedule.AutoScheduleProfile;
+import io.github.endlesspixel.fakeplayer.core.http.HttpEventManager;
 import io.github.hello09x.fakeplayer.api.platform.TaskHandle;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
@@ -18,6 +19,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.logging.Level;
@@ -44,20 +46,23 @@ public class AutoScheduleManager {
   private final Provider<FakeplayerManager> managerProvider;
   private final TpsAdaptiveLimitManager tpsLimiter;
   private final Clock clock;
+  private final @Nullable HttpEventManager events;
   private final AtomicInteger pendingSpawns = new AtomicInteger();
   private final Object taskLock = new Object();
+  private final Object scheduleEventLock = new Object();
 
   private volatile @Nullable String sceneOverride;
+  private @Nullable String lastPublishedSetting;
+  private @Nullable String lastPublishedScene;
   private volatile @Nullable List<String> cachedAvailableScenes;
   private volatile @Nullable Map<String, ?> cachedScenesSource;
   private @Nullable TaskHandle task;
 
-  @Inject
   public AutoScheduleManager(
       FakeplayerConfig config,
       Provider<FakeplayerManager> managerProvider,
       TpsAdaptiveLimitManager tpsLimiter) {
-    this(config, managerProvider, tpsLimiter, Clock.systemDefaultZone());
+    this(config, managerProvider, tpsLimiter, Clock.systemDefaultZone(), null);
   }
 
   AutoScheduleManager(
@@ -65,10 +70,29 @@ public class AutoScheduleManager {
       Provider<FakeplayerManager> managerProvider,
       TpsAdaptiveLimitManager tpsLimiter,
       Clock clock) {
+    this(config, managerProvider, tpsLimiter, clock, null);
+  }
+
+  @Inject
+  public AutoScheduleManager(
+      FakeplayerConfig config,
+      Provider<FakeplayerManager> managerProvider,
+      TpsAdaptiveLimitManager tpsLimiter,
+      HttpEventManager events) {
+    this(config, managerProvider, tpsLimiter, Clock.systemDefaultZone(), events);
+  }
+
+  AutoScheduleManager(
+      FakeplayerConfig config,
+      Provider<FakeplayerManager> managerProvider,
+      TpsAdaptiveLimitManager tpsLimiter,
+      Clock clock,
+      @Nullable HttpEventManager events) {
     this.config = config;
     this.managerProvider = managerProvider;
     this.tpsLimiter = tpsLimiter;
     this.clock = clock;
+    this.events = events;
   }
 
   public void start() {
@@ -82,6 +106,10 @@ public class AutoScheduleManager {
       this.sceneOverride = null;
       this.cachedAvailableScenes = null;
       this.cachedScenesSource = null;
+      synchronized (scheduleEventLock) {
+        this.lastPublishedSetting = null;
+        this.lastPublishedScene = null;
+      }
       this.reschedule();
     }
   }
@@ -212,11 +240,12 @@ public class AutoScheduleManager {
     var now = LocalDateTime.now(this.clock);
     var tps = this.currentTps();
     var online = this.countRealPlayers(manager);
+    var setting = this.currentSceneSetting();
     var plan =
         this.config
             .getAutoSchedulePlanner()
-            .resolve(
-                this.currentSceneSetting(), now.toLocalTime(), now.getDayOfWeek(), online, tps);
+            .resolve(setting, now.toLocalTime(), now.getDayOfWeek(), online, tps);
+    this.publishScheduleChangeIfNeeded(setting, plan, online, tps);
     var otherFakes = Math.max(0, manager.getSize() - autoFakes.size());
     var availableSlots = Math.max(0, this.config.getServerLimit() - otherFakes);
     var target = this.computeTarget(plan, online, availableSlots);
@@ -235,6 +264,24 @@ public class AutoScheduleManager {
       }
       this.remove(manager, autoFakes, count);
     }
+  }
+
+  private void publishScheduleChangeIfNeeded(
+      @NotNull String setting, @NotNull AutoSchedulePlan plan, int onlinePlayers, double tps) {
+    if (this.events == null) {
+      return;
+    }
+    synchronized (scheduleEventLock) {
+      if (Objects.equals(this.lastPublishedSetting, setting)
+          && Objects.equals(this.lastPublishedScene, plan.scene())) {
+        return;
+      }
+      this.lastPublishedSetting = setting;
+      this.lastPublishedScene = plan.scene();
+    }
+    var profile = plan.profile();
+    this.events.publishSchedule(
+        setting, plan.scene(), profile == null ? null : profile.name(), onlinePlayers, tps);
   }
 
   private int computeTarget(@NotNull AutoSchedulePlan plan, int onlinePlayers, int availableSlots) {

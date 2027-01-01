@@ -3,6 +3,7 @@ package io.github.hello09x.fakeplayer.core.manager.action;
 import com.google.common.base.Throwables;
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import io.github.endlesspixel.fakeplayer.core.http.HttpEventManager;
 import io.github.hello09x.fakeplayer.api.action.ActionRegistry;
 import io.github.hello09x.fakeplayer.api.spi.ActionSetting;
 import io.github.hello09x.fakeplayer.api.spi.ActionTicker;
@@ -37,14 +38,22 @@ public class ActionManager {
 
   private final FakeplayerConfig config;
 
+  private final @Nullable HttpEventManager events;
+
   /** 每 tick 的动作执行预算; tick 源可替换, 供单元测试使用 */
   ActionTickBudget budget = new ActionTickBudget(Bukkit::getCurrentTick);
 
-  @Inject
   public ActionManager(NMSBridge bridge, ActionRegistry registry, FakeplayerConfig config) {
+    this(bridge, registry, config, null);
+  }
+
+  @Inject
+  public ActionManager(
+      NMSBridge bridge, ActionRegistry registry, FakeplayerConfig config, HttpEventManager events) {
     this.bridge = bridge;
     this.registry = registry;
     this.config = config;
+    this.events = events;
     for (var type : ActionType.values()) {
       registry.register(
           type.name(),
@@ -127,8 +136,11 @@ public class ActionManager {
       @NotNull Player player, @NotNull ActionType action, @NotNull ActionSetting setting) {
     var managers =
         this.managers.computeIfAbsent(player.getUniqueId(), key -> new ConcurrentHashMap<>());
-    this.stopTicker(managers.get(action));
+    this.stopTicker(player, action.name(), managers.get(action));
     managers.put(action, bridge.createAction(player, action, setting));
+    if (isActive(setting)) {
+      this.emitAction(player, action.name(), "started");
+    }
   }
 
   /** 按名称设置动作，内置与第三方注册的动作都可用。 */
@@ -142,8 +154,11 @@ public class ActionManager {
     var tickers =
         this.customManagers.computeIfAbsent(player.getUniqueId(), key -> new ConcurrentHashMap<>());
     var actionKey = key(actionName);
-    this.stopTicker(tickers.get(actionKey));
+    this.stopTicker(player, actionKey, tickers.get(actionKey));
     tickers.put(actionKey, this.createCustom(player, actionName, setting));
+    if (isActive(setting)) {
+      this.emitAction(player, actionKey, "started");
+    }
   }
 
   /**
@@ -197,7 +212,8 @@ public class ActionManager {
       @NotNull Player player, @NotNull ActionType action, @NotNull ActionSetting setting) {
     var oneShot = setting.clone();
     oneShot.remains = 1;
-    bridge.createAction(player, action, oneShot).tick();
+    var ticker = bridge.createAction(player, action, oneShot);
+    this.executeOnce(player, action.name(), ticker, setting.maximum != 0);
   }
 
   /** 按名称立即执行一次动作，内置与第三方注册的动作都可用。 */
@@ -210,7 +226,29 @@ public class ActionManager {
     }
     var oneShot = setting.clone();
     oneShot.remains = 1;
-    this.createCustom(player, actionName, oneShot).tick();
+    var ticker = this.createCustom(player, actionName, oneShot);
+    this.executeOnce(player, key(actionName), ticker, setting.maximum != 0);
+  }
+
+  private void executeOnce(
+      @NotNull Player player,
+      @NotNull String actionName,
+      @NotNull ActionTicker ticker,
+      boolean track) {
+    if (track) {
+      this.emitAction(player, actionName, "started");
+    }
+    try {
+      ticker.tick();
+      if (track) {
+        this.emitAction(player, actionName, "finished");
+      }
+    } catch (RuntimeException | Error e) {
+      if (track) {
+        this.emitAction(player, actionName, "stopped");
+      }
+      throw e;
+    }
   }
 
   private @Nullable ActionType builtIn(@NotNull String name) {
@@ -244,7 +282,7 @@ public class ActionManager {
     var managers = this.managers.get(id);
     if (managers != null) {
       for (var entry : managers.entrySet()) {
-        this.stopTicker(entry.getValue());
+        this.stopTicker(player, entry.getKey().name(), entry.getValue());
       }
       managers.clear();
       if (managers.isEmpty()) {
@@ -255,7 +293,7 @@ public class ActionManager {
     var custom = this.customManagers.get(id);
     if (custom != null) {
       for (var entry : custom.entrySet()) {
-        this.stopTicker(entry.getValue());
+        this.stopTicker(player, entry.getKey(), entry.getValue());
       }
       custom.clear();
       if (custom.isEmpty()) {
@@ -265,7 +303,8 @@ public class ActionManager {
   }
 
   /** 替换/停止动作前先让旧动作收尾, 避免 GotoAction 等设置的临时状态残留 */
-  private void stopTicker(@Nullable ActionTicker ticker) {
+  private void stopTicker(
+      @Nullable Player player, @NotNull String actionName, @Nullable ActionTicker ticker) {
     if (ticker == null || ticker.getSetting().isStop()) {
       return;
     }
@@ -273,6 +312,29 @@ public class ActionManager {
       ticker.stop();
     } catch (Throwable e) {
       log.warning(Throwables.getStackTraceAsString(e));
+    } finally {
+      if (player != null) {
+        this.emitEnded(player, actionName, ticker, "stopped");
+      }
+    }
+  }
+
+  private void emitEnded(
+      @NotNull Player player,
+      @NotNull String actionName,
+      @NotNull ActionTicker ticker,
+      @NotNull String state) {
+    var setting = ticker.getSetting();
+    if (setting == null || setting.maximum == 0) {
+      return;
+    }
+    this.emitAction(player, actionName, state);
+  }
+
+  private void emitAction(
+      @NotNull Player player, @NotNull String actionName, @NotNull String state) {
+    if (this.events != null) {
+      this.events.publishAction(player, actionName, state);
     }
   }
 
@@ -300,10 +362,10 @@ public class ActionManager {
     // 超出预算的动作顺延到下一 tick; stop 不计预算, 保证动作能及时停下
     budget.setLimit(config.getActionPerTickLimit());
     if (tickers != null) {
-      this.tickMap(tickers);
+      this.tickMap(player, tickers);
     }
     if (custom != null) {
-      this.tickMap(custom);
+      this.tickMap(player, custom);
     }
     if (tickers != null && tickers.isEmpty()) {
       this.managers.remove(id, tickers);
@@ -321,33 +383,37 @@ public class ActionManager {
     this.managers.remove(id);
     this.customManagers.remove(id);
     if (tickers != null) {
-      for (var ticker : tickers.values()) {
-        this.stopTicker(ticker);
+      for (var entry : tickers.entrySet()) {
+        this.stopTicker(player, entry.getKey().name(), entry.getValue());
       }
     }
     if (custom != null) {
-      for (var ticker : custom.values()) {
-        this.stopTicker(ticker);
+      for (var entry : custom.entrySet()) {
+        this.stopTicker(player, entry.getKey(), entry.getValue());
       }
     }
   }
 
-  private void tickMap(@NotNull Map<?, ActionTicker> tickers) {
+  private void tickMap(@NotNull Player player, @NotNull Map<?, ActionTicker> tickers) {
     var iterator = tickers.entrySet().iterator();
     while (iterator.hasNext()) {
-      var ticker = iterator.next().getValue();
+      var entry = iterator.next();
+      var ticker = entry.getValue();
+      var actionName =
+          entry.getKey() instanceof ActionType type ? type.name() : String.valueOf(entry.getKey());
       if (!ticker.getSetting().isStop() && !budget.tryAcquire()) {
         continue;
       }
       try {
         if (ticker.tick()) {
+          this.emitEnded(player, actionName, ticker, "finished");
           iterator.remove();
         }
       } catch (Throwable e) {
         // 持续抛异常的动作若留在表里会每 tick 重试并刷整段堆栈, 停掉并移除避免日志洪泛
         log.warning(Throwables.getStackTraceAsString(e));
         iterator.remove();
-        this.stopTicker(ticker);
+        this.stopTicker(player, actionName, ticker);
       }
     }
   }

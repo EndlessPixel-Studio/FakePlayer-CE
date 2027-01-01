@@ -55,5 +55,10 @@ public interface Exchange {
   @NotNull
   OutputStream getResponseBody() throws IOException;
 
+  /** 底层连接是否仍然打开; SSE 长连接用于尽快发现客户端断开。 */
+  default boolean isConnectionOpen() {
+    return true;
+  }
+
   void close();
 }

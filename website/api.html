@@ -11,11 +11,11 @@
   <meta property="og:site_name" content="FakePlayer CE">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:title" content="HTTP API · FakePlayer CE">
-  <meta property="og:description" content="FakePlayer CE HTTP 管理接口文档索引：28 个端点、鉴权约定与安全建议。">
+  <meta property="og:description" content="FakePlayer CE HTTP 管理接口文档索引：29 个端点、鉴权约定与安全建议。">
   <meta property="og:url" content="https://fpce.endlesspixel.cn/website/api.html">
   <meta property="og:image" content="https://fpce.endlesspixel.cn/website/assets/logo.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="description" content="FakePlayer CE HTTP 管理接口文档索引：28 个端点、鉴权约定与安全建议。">
+  <meta name="description" content="FakePlayer CE HTTP 管理接口文档索引：29 个端点、鉴权约定与安全建议。">
   <link rel="stylesheet" href="assets/css/common.css">
   <link rel="stylesheet" href="assets/css/api.css">
 </head>
@@ -34,10 +34,10 @@
         <h1>FakePlayer CE HTTP 接口</h1>
         <p class="api-lead">
           可选的 HTTP 管理接口（默认关闭），用于 Web 面板与自动化脚本。全部端点共享同一套鉴权、限流与错误约定，
-          参数一律通过 query string 传递，GET 与 POST 行为一致。共 28 个端点，点击进入各自详情页。
+          参数一律通过 query string 传递，GET 与 POST 行为一致。共 29 个端点，点击进入各自详情页。
         </p>
         <div class="hero-stats">
-          <div><b>28</b><span>端点</span></div>
+          <div><b>29</b><span>端点</span></div>
           <div><b>6</b><span>分组</span></div>
           <div><b>Bearer</b><span>鉴权</span></div>
           <div><b>120/min</b><span>限流</span></div>
@@ -89,6 +89,11 @@
         </div>
 
         <div class="index-group">
+          <h3>事件 <span class="count">1</span></h3>
+          <a class="endpoint-link" href="api/events.html"><span class="method-badge">GET</span><code>/events</code><span class="ep-label">实时事件流</span></a>
+        </div>
+
+        <div class="index-group">
           <h3>管理 <span class="count">7</span></h3>
           <a class="endpoint-link" href="api/script-list.html"><span class="method-badge">GET</span><code>/script/list</code><span class="ep-label">脚本列表</span></a>
           <a class="endpoint-link" href="api/script-run.html"><span class="method-badge">GET</span><code>/script/run</code><span class="ep-label">执行脚本</span></a>
@@ -128,6 +133,10 @@
           <code>/sayall</code> 也会自动跳过；修改后执行 <code>/fp reload</code> 或 HTTP <code>/reload</code> 即可生效。</p>
         <p>POST 始终可用；GET 受 <code>allow-get</code> 控制。鉴权连续失败 10 次会临时锁定来源 IP 60 秒，
           每个 IP 每分钟默认最多 120 次请求。未知端点或被 <code>interface.*</code> 关闭的接口返回 <code>404</code>。</p>
+        <p><code>GET /events</code> 是基于 Server-Sent Events 的长连接，默认关闭（<code>http-admin.events.enabled</code>），
+          需要 <code>allow-get: true</code> 与 API Key 的 <code>events</code> 权限。浏览器 <code>EventSource</code> 无法设置
+          <code>Authorization</code> 头时，只有该接口的 GET 允许使用 <code>?token=&lt;token&gt;</code>，日志会自动脱敏。
+          详见 <a href="api/events.html">实时事件流</a>。</p>
       </section>
 
       <section class="overview-card" id="errors" data-toc="请求约定与错误码">

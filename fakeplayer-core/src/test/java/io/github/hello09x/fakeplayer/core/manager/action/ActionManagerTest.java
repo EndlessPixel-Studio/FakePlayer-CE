@@ -11,6 +11,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import io.github.endlesspixel.fakeplayer.core.http.HttpEventManager;
 import io.github.hello09x.fakeplayer.api.spi.ActionSetting;
 import io.github.hello09x.fakeplayer.api.spi.ActionTicker;
 import io.github.hello09x.fakeplayer.api.spi.ActionType;
@@ -154,6 +155,33 @@ class ActionManagerTest {
     manager.stop(player);
 
     verify(previous, times(1)).stop();
+  }
+
+  @Test
+  void actionLifecyclePublishesEvents() {
+    var events = mock(HttpEventManager.class);
+    var manager = new ActionManager(bridge, new ActionRegistryImpl(), config, events);
+    manager.budget = new ActionTickBudget(tick::get);
+    when(config.getActionPerTickLimit()).thenReturn(10);
+
+    var once = mock(ActionTicker.class);
+    when(once.getSetting()).thenReturn(ActionSetting.once());
+    when(once.tick()).thenReturn(true);
+    when(bridge.createAction(eq(player), eq(ActionType.JUMP), any(ActionSetting.class)))
+        .thenReturn(once);
+    manager.setAction(player, ActionType.JUMP, ActionSetting.once());
+    verify(events).publishAction(player, "JUMP", "started");
+    manager.tick(player);
+    verify(events).publishAction(player, "JUMP", "finished");
+
+    var recurring = mock(ActionTicker.class);
+    when(recurring.getSetting()).thenReturn(ActionSetting.interval(1));
+    when(bridge.createAction(eq(player), eq(ActionType.SAY), any(ActionSetting.class)))
+        .thenReturn(recurring);
+    manager.setAction(player, ActionType.SAY, ActionSetting.interval(1));
+    verify(events).publishAction(player, "SAY", "started");
+    manager.stop(player);
+    verify(events).publishAction(player, "SAY", "stopped");
   }
 
   @Test

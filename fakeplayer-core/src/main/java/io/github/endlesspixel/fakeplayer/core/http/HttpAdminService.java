@@ -24,6 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -41,6 +42,7 @@ public class HttpAdminService extends HttpSupport {
   private static final String R_STATUS = "/status";
   private static final String R_INFO = "/info";
   private static final String R_SYSINFO = "/sysinfo";
+  private static final String R_EVENTS = "/events";
   private static final String R_SPAWN = "/spawn";
   private static final String R_KICK = "/kick";
   private static final String R_KILL = "/kill";
@@ -87,6 +89,34 @@ public class HttpAdminService extends HttpSupport {
   private final HttpPlayerHandler playerHandlers;
   private final HttpActionHandler actionHandlers;
   private final SysInfoCommand sysInfoCommand;
+  private final HttpEventManager events;
+
+  public HttpAdminService(
+      FakeplayerManager manager,
+      FakeplayerConfig config,
+      ActionManager actionManager,
+      NMSBridge bridge,
+      FakeplayerList playerList,
+      FakeplayerPingSetter pingSetter,
+      PluginTranslator translator,
+      AiChatManager aiChatManager,
+      AiChatConfig aiChatConfig,
+      ScriptManager scriptManager,
+      SysInfoCommand sysInfoCommand) {
+    this(
+        manager,
+        config,
+        actionManager,
+        bridge,
+        playerList,
+        pingSetter,
+        translator,
+        aiChatManager,
+        aiChatConfig,
+        scriptManager,
+        sysInfoCommand,
+        new HttpEventManager(config));
+  }
 
   @Inject
   public HttpAdminService(
@@ -100,7 +130,8 @@ public class HttpAdminService extends HttpSupport {
       AiChatManager aiChatManager,
       AiChatConfig aiChatConfig,
       ScriptManager scriptManager,
-      SysInfoCommand sysInfoCommand) {
+      SysInfoCommand sysInfoCommand,
+      HttpEventManager events) {
     super(
         manager,
         config,
@@ -111,6 +142,7 @@ public class HttpAdminService extends HttpSupport {
         translator,
         aiChatManager,
         aiChatConfig);
+    this.events = events;
     this.playerHandlers =
         new HttpPlayerHandler(
             manager,
@@ -121,7 +153,8 @@ public class HttpAdminService extends HttpSupport {
             pingSetter,
             translator,
             aiChatManager,
-            aiChatConfig);
+            aiChatConfig,
+            events);
     this.actionHandlers =
         new HttpActionHandler(
             manager,
@@ -180,11 +213,13 @@ public class HttpAdminService extends HttpSupport {
             } catch (IOException e) {
               throw new UncheckedIOException(e);
             }
-          });
+          },
+          Math.min(64, Math.max(1, config.getHttpAdminEventsMaxConnections())) + 4);
     } catch (Exception e) {
       log.log(Level.SEVERE, "Failed to start HTTP admin server", e);
       return;
     }
+    events.start();
     log.info(
         "HTTP admin server started on "
             + config.getHttpAdminHost()
@@ -198,6 +233,7 @@ public class HttpAdminService extends HttpSupport {
     routes.put(R_STATUS, new Route(playerHandlers::handleStatus, "status"));
     routes.put(R_INFO, new Route(playerHandlers::handleInfo, "info"));
     routes.put(R_SYSINFO, new Route(this::handleSysinfo, "sysinfo"));
+    routes.put(R_EVENTS, new Route(this::handleEvents, "events"));
     routes.put(R_SPAWN, new Route(playerHandlers::handleSpawn, "spawn"));
     routes.put(R_KICK, new Route(playerHandlers::handleKick, "kick"));
     routes.put(R_KILL, new Route(playerHandlers::handleKill, "kill"));
@@ -238,13 +274,61 @@ public class HttpAdminService extends HttpSupport {
     }
   }
 
+  /** GET /events: Server-Sent Events 实时事件流。 */
+  private void handleEvents(Exchange ex) throws IOException {
+    if (!preflight(ex, config.isHttpAdminEventsEnabled())) {
+      return;
+    }
+    if (!"GET".equalsIgnoreCase(ex.getRequestMethod())) {
+      sendJson(ex, 405, "failure", "Method not allowed");
+      return;
+    }
+    Set<String> types;
+    try {
+      types = HttpEventManager.parseTypes(query(ex, "types"));
+    } catch (IllegalArgumentException e) {
+      sendJson(ex, 400, "failure", e.getMessage());
+      return;
+    }
+    var result = events.subscribe(ex.getApiKey(), types);
+    if (!result.ok()) {
+      sendJson(ex, result.status(), "failure", result.message());
+      return;
+    }
+    var subscriber = result.subscriber();
+    ex.addResponseHeader("Content-Type", "text/event-stream; charset=utf-8");
+    ex.addResponseHeader("Cache-Control", "no-cache");
+    ex.addResponseHeader("Connection", "keep-alive");
+    ex.addResponseHeader("X-Accel-Buffering", "no");
+    ex.sendResponseHeaders(200, -1);
+    logCall(ex, 200, "success", "SSE connected");
+    try {
+      events.stream(subscriber, ex, ex.getResponseBody());
+    } catch (IOException e) {
+      // 客户端断开是长连接的正常结束方式
+    } finally {
+      events.unsubscribe(subscriber);
+      try {
+        ex.close();
+      } catch (RuntimeException ignored) {
+      }
+    }
+  }
+
+  /** 先关闭 SSE 长连接再停 Undertow, 避免阻塞工作线程拖慢服务器关闭。 */
   public void stop() {
+    events.stop();
     UndertowSupport.stop();
     clients.clear();
   }
 
+  HttpEventManager events() {
+    return events;
+  }
+
   private void handleRequest(Exchange ex) throws IOException {
-    var route = routes.get(ex.getRequestURI().getPath());
+    var path = ex.getRequestURI().getPath();
+    var route = routes.get(path);
     if (route == null) {
       sendJsonNoQuery(ex, 404, "failure", "Not found");
       return;
@@ -282,6 +366,10 @@ public class HttpAdminService extends HttpSupport {
       return;
     }
     var apiKey = this.auth.authenticate(ex.getRequestHeader("Authorization"));
+    if (apiKey == null && R_EVENTS.equals(path) && "GET".equalsIgnoreCase(ex.getRequestMethod())) {
+      // EventSource 无法设置 Authorization 请求头, 仅 /events 的 GET 允许用 ?token= 传递
+      apiKey = this.auth.authenticateToken(query(ex, "token"));
+    }
     if (apiKey == null) {
       if (state.recordFailure(
           now, config.getHttpAdminAuthFailures(), config.getHttpAdminLockoutSeconds() * 1000L)) {

@@ -7,6 +7,7 @@ import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import dev.jorel.commandapi.executors.CommandArguments;
 import io.github.endlesspixel.fakeplayer.core.aichat.AiChatConfig;
+import io.github.endlesspixel.fakeplayer.core.http.HttpEventManager;
 import io.github.endlesspixel.fakeplayer.core.manager.AutoScheduleManager;
 import io.github.endlesspixel.fakeplayer.core.manager.ProxySyncManager;
 import io.github.endlesspixel.fakeplayer.core.manager.TpsAdaptiveLimitManager;
@@ -45,6 +46,8 @@ public class ReloadCommand extends AbstractCommand {
 
   private final ScriptConfig scriptConfig;
 
+  private final HttpEventManager events;
+
   @Inject
   public ReloadCommand(
       FakeplayerConfig config,
@@ -57,7 +60,8 @@ public class ReloadCommand extends AbstractCommand {
       EconomyService economyService,
       PacketFakeplayerManager packetFakeplayerManager,
       FakeplayerTabTeamManager tabTeamManager,
-      ScriptConfig scriptConfig) {
+      ScriptConfig scriptConfig,
+      HttpEventManager events) {
     this.config = config;
     this.translator = translator;
     this.pingSetter = pingSetter;
@@ -69,11 +73,13 @@ public class ReloadCommand extends AbstractCommand {
     this.packetFakeplayerManager = packetFakeplayerManager;
     this.tabTeamManager = tabTeamManager;
     this.scriptConfig = scriptConfig;
+    this.events = events;
   }
 
   /** Reloads every configuration-backed component; returns whether config.yml is out of date. */
   public boolean reloadAll() {
     config.reload();
+    events.reload();
     aiChatConfig.reload();
     scriptConfig.reload();
     economyService.reload();

@@ -34,6 +34,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.jetbrains.annotations.Nullable;
 
 /** 玩家生命周期与批量类 HTTP handler。 */
 final class HttpPlayerHandler extends HttpSupport {
@@ -45,6 +46,8 @@ final class HttpPlayerHandler extends HttpSupport {
 
   /** 最近一次全量 /status 的快照 */
   private volatile StatusSnapshot statusSnapshot;
+
+  private final @Nullable HttpEventManager events;
 
   private record StatusSnapshot(long at, int count, String body, Set<String> blocked) {}
 
@@ -58,6 +61,30 @@ final class HttpPlayerHandler extends HttpSupport {
       PluginTranslator translator,
       AiChatManager aiChatManager,
       AiChatConfig aiChatConfig) {
+    this(
+        manager,
+        config,
+        actionManager,
+        bridge,
+        playerList,
+        pingSetter,
+        translator,
+        aiChatManager,
+        aiChatConfig,
+        null);
+  }
+
+  HttpPlayerHandler(
+      FakeplayerManager manager,
+      FakeplayerConfig config,
+      ActionManager actionManager,
+      NMSBridge bridge,
+      FakeplayerList playerList,
+      FakeplayerPingSetter pingSetter,
+      PluginTranslator translator,
+      AiChatManager aiChatManager,
+      AiChatConfig aiChatConfig,
+      @Nullable HttpEventManager events) {
     super(
         manager,
         config,
@@ -68,6 +95,7 @@ final class HttpPlayerHandler extends HttpSupport {
         translator,
         aiChatManager,
         aiChatConfig);
+    this.events = events;
   }
 
   public void handleList(Exchange ex) throws IOException {
@@ -322,6 +350,9 @@ final class HttpPlayerHandler extends HttpSupport {
               () -> {
                 config.reload();
                 statusSnapshot = null;
+                if (events != null) {
+                  events.reload();
+                }
                 aiChatConfig.reload();
                 Main.getInjector().getInstance(ScriptConfig.class).reload();
                 Main.getInstance().getEconomyService().reload();

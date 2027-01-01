@@ -11,6 +11,7 @@ import static net.kyori.adventure.text.format.TextDecoration.UNDERLINED;
 
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import io.github.endlesspixel.fakeplayer.core.http.HttpEventManager;
 import io.github.hello09x.devtools.core.utils.ComponentUtils;
 import io.github.hello09x.devtools.core.utils.MetadataUtils;
 import io.github.hello09x.fakeplayer.core.Main;
@@ -47,17 +48,20 @@ public class FakeplayerListener implements Listener {
   private final UsedIdRepository usedIdRepository;
   private final FakeplayerProfileRepository profileRepository;
   private final FakeplayerConfig config;
+  private final HttpEventManager events;
 
   @Inject
   public FakeplayerListener(
       FakeplayerManager manager,
       UsedIdRepository usedIdRepository,
       FakeplayerProfileRepository profileRepository,
-      FakeplayerConfig config) {
+      FakeplayerConfig config,
+      HttpEventManager events) {
     this.manager = manager;
     this.usedIdRepository = usedIdRepository;
     this.profileRepository = profileRepository;
     this.config = config;
+    this.events = events;
   }
 
   /** 拒绝真实玩家使用假人用过的 ID 登陆 */
@@ -132,6 +136,11 @@ public class FakeplayerListener implements Listener {
     if (!player.isConnected()) {
       return;
     }
+    var deathMessage = event.deathMessage();
+    events.publishDeath(
+        player,
+        manager.getCreatorName(player),
+        deathMessage == null ? null : ComponentUtils.toString(deathMessage));
     if (!config.isKickOnDead()) {
       // 原版 doImmediateRespawn 由客户端自动发送重生包；假人没有客户端，需要服务端代为重生
       if (Boolean.TRUE.equals(player.getWorld().getGameRuleValue(GameRule.DO_IMMEDIATE_RESPAWN))) {
