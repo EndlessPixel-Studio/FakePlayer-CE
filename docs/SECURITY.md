@@ -9,8 +9,9 @@ supported, how to report a problem, and how to run the plugin safely.
 ## Supported versions
 
 Only the newest published build receives security fixes. Older builds are not patched — update
-to the latest `fp.buildN` from [GitHub Releases](https://github.com/EndlessPixel-Studio/FakePlayer-CE/releases)
-or [Hangar](https://hangar.papermc.io/EndlessPixel/FakePlayer-CE).
+to the latest `fp.buildN` from [GitHub Releases](https://github.com/EndlessPixel-Studio/FakePlayer-CE/releases),
+[Hangar](https://hangar.papermc.io/EndlessPixel/FakePlayer-CE), or
+[SpigotMC](https://www.spigotmc.org/resources/fakeplayer-ce.142257/).
 
 | Build | Supported |
 |---|---|

@@ -37,6 +37,13 @@
       items: [
         { id: 'contributors', label: '贡献者', href: 'contributors.html', hint: '贡献者榜单与数据' },
         {
+          id: 'spigotmc',
+          label: 'SpigotMC',
+          href: 'https://www.spigotmc.org/resources/fakeplayer-ce.142257/',
+          external: true,
+          hint: '在 SpigotMC 上下载',
+        },
+        {
           id: 'hangar',
           label: 'Hangar',
           href: 'https://hangar.papermc.io/EndlessPixel/FakePlayer-CE',
@@ -259,6 +266,7 @@
       extLink('https://github.com/EndlessPixel-Studio/FakePlayer-CE', 'GitHub'),
       extLink('https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues', 'Issues'),
       extLink('https://hangar.papermc.io/EndlessPixel/FakePlayer-CE', 'Hangar'),
+      extLink('https://www.spigotmc.org/resources/fakeplayer-ce.142257/', 'SpigotMC'),
     ]),
   ];
 

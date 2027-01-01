@@ -6,7 +6,7 @@ FakePlayer CE 会生成真实的服务器玩家，并提供可选的 HTTP 管理
 
 ## 支持范围
 
-只有最新发布的版本会收到安全修复，旧版本不再维护。请从 [GitHub Releases](https://github.com/EndlessPixel-Studio/FakePlayer-CE/releases) 或 [Hangar](https://hangar.papermc.io/EndlessPixel/FakePlayer-CE) 更新到最新的 `fp.buildN`。
+只有最新发布的版本会收到安全修复，旧版本不再维护。请从 [GitHub Releases](https://github.com/EndlessPixel-Studio/FakePlayer-CE/releases)、[Hangar](https://hangar.papermc.io/EndlessPixel/FakePlayer-CE) 或 [SpigotMC](https://www.spigotmc.org/resources/fakeplayer-ce.142257/) 更新到最新的 `fp.buildN`。
 
 | 版本 | 是否支持 |
 |---|---|

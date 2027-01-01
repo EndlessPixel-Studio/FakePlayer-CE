@@ -10,6 +10,7 @@
 [![License](https://img.shields.io/github/license/EndlessPixel-Studio/FakePlayer-CE)](LICENSE)
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.20.1%20~%2026.4.1-5fbb47)](https://github.com/EndlessPixel-Studio/FakePlayer-CE)
 [![Hangar](https://img.shields.io/badge/Hangar-FakePlayer--CE-1f7ae0)](https://hangar.papermc.io/EndlessPixel/FakePlayer-CE)
+[![SpigotMC](https://img.shields.io/badge/SpigotMC-FakePlayer--CE-f26b32)](https://www.spigotmc.org/resources/fakeplayer-ce.142257/)
 [![Website](https://img.shields.io/badge/Website-fpce.endlesspixel.cn-1f7ae0)](https://fpce.endlesspixel.cn)
 [![Built with JDK 25](https://img.shields.io/badge/Built%20with-JDK%2025-ED8B00?logo=openjdk&logoColor=white)](https://www.java.com)
 [![Platforms](https://img.shields.io/badge/Platforms-Paper%20%7C%20Spigot%20%7C%20Purpur-2d2d2d)](https://github.com/EndlessPixel-Studio/FakePlayer-CE)
@@ -44,6 +45,7 @@
 
 - **安定版**：[GitHub Releases](https://github.com/EndlessPixel-Studio/FakePlayer-CE/releases)（推奨）
 - **Hangar**：[hangar.papermc.io/EndlessPixel/FakePlayer-CE](https://hangar.papermc.io/EndlessPixel/FakePlayer-CE)
+- **SpigotMC**：[spigotmc.org/resources/fakeplayer-ce.142257](https://www.spigotmc.org/resources/fakeplayer-ce.142257/)
 - **最新ビルド**：[GitHub Actions](https://github.com/EndlessPixel-Studio/FakePlayer-CE/actions) → 成功した run → Artifacts → `fakeplayer-dist`
 - **MCDReforged（単一サーバーのみ）**：`fakeplayer-mcdr/` はソースのみ提供し、`fp-mcdr.buildN` はバージョン識別子でビルド済みダウンロードはありません。`cd fakeplayer-mcdr && zip -r ../fakeplayer_ce.mcdr mcdreforged.plugin.json fakeplayer_ce` でパッケージ化するか、`fakeplayer-mcdr/` ディレクトリごと MCDR の `plugins/` に配置してください。
 

@@ -6,7 +6,7 @@ FakePlayer CE はサーバー上に実在のプレイヤーを生成し、任意
 
 ## 対応バージョン
 
-セキュリティ修正が入るのは最新のリリースのみです。古いビルドは更新されません。[GitHub Releases](https://github.com/EndlessPixel-Studio/FakePlayer-CE/releases) または [Hangar](https://hangar.papermc.io/EndlessPixel/FakePlayer-CE) から最新の `fp.buildN` に更新してください。
+セキュリティ修正が入るのは最新のリリースのみです。古いビルドは更新されません。[GitHub Releases](https://github.com/EndlessPixel-Studio/FakePlayer-CE/releases)、[Hangar](https://hangar.papermc.io/EndlessPixel/FakePlayer-CE) または [SpigotMC](https://www.spigotmc.org/resources/fakeplayer-ce.142257/) から最新の `fp.buildN` に更新してください。
 
 | ビルド | 対応 |
 |---|---|
