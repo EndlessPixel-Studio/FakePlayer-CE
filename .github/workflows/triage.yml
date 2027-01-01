@@ -7,6 +7,11 @@ on:
 permissions:
   issues: write
 
+# 一次贴多个标签会触发多个 labeled 事件, 同一 issue 排队处理避免并发移除同一标签
+concurrency:
+  group: triage-issue-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
 jobs:
   triage:
     runs-on: ubuntu-latest
