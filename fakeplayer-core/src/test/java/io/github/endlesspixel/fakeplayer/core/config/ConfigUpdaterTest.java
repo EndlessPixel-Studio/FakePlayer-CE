@@ -76,6 +76,17 @@ class ConfigUpdaterTest {
     assertTrue(parsed.getBoolean("foo.baz.qux"));
   }
 
+  @Test
+  void shallowestAndExcludeDescendantsHandleNestedPaths() {
+    assertEquals(
+        java.util.List.of("a", "b.c"),
+        ConfigUpdater.shallowest(java.util.List.of("a", "a.b", "a.b.c", "b.c", "b.c.d")));
+    assertEquals(
+        java.util.List.of("a", "d"),
+        ConfigUpdater.excludeDescendants(
+            java.util.List.of("a", "a.b", "a.b.c", "d"), java.util.List.of("a")));
+  }
+
   private Plugin plugin(String template) throws Exception {
     var plugin = mock(Plugin.class);
     when(plugin.getDataFolder()).thenReturn(tempDir.toFile());

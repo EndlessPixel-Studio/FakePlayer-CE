@@ -10,6 +10,12 @@ import io.github.endlesspixel.fakeplayer.proxy.protocol.ProxySyncProtocol;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -221,6 +227,51 @@ class ProxyBatchProcessorTest {
         ProxySyncProtocol.encodeResult(
             new ProxySyncProtocol.Result("unknown", ProxySyncProtocol.ResultStatus.OK), SECRET);
     assertTrue(processor.handleResult("lobby", result));
+  }
+
+  @Test
+  void concurrentRunsRespectPendingLimit() throws Exception {
+    var concurrent = new ProxyBatchProcessor(aggregator, SECRET, (server, payload) -> {});
+    var busy = new AtomicInteger();
+    var accepted = new ConcurrentLinkedQueue<String>();
+    var threads = 16;
+    var perThread = 20;
+    var start = new CountDownLatch(1);
+    var pool = Executors.newFixedThreadPool(threads);
+    try {
+      var futures = new ArrayList<Future<?>>();
+      for (int t = 0; t < threads; t++) {
+        futures.add(
+            pool.submit(
+                () -> {
+                  start.await();
+                  for (int i = 0; i < perThread; i++) {
+                    var id =
+                        concurrent.handleCommand(
+                            new String[] {"run", "lobby", "list"},
+                            msg -> {
+                              if (msg.equals(messages.busy())) {
+                                busy.incrementAndGet();
+                              }
+                            },
+                            messages,
+                            List.of("lobby"));
+                    if (id != null) {
+                      accepted.add(id);
+                    }
+                  }
+                  return null;
+                }));
+      }
+      start.countDown();
+      for (var future : futures) {
+        future.get(30, TimeUnit.SECONDS);
+      }
+    } finally {
+      pool.shutdownNow();
+    }
+    assertEquals(64, accepted.size());
+    assertEquals(threads * perThread - 64, busy.get());
   }
 
   @Test
