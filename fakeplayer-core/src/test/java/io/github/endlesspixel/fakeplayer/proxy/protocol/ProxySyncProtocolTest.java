@@ -3,6 +3,7 @@ package io.github.endlesspixel.fakeplayer.proxy.protocol;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -68,6 +69,24 @@ class ProxySyncProtocolTest {
             ProxySyncProtocol.encodeRoster(new ProxySyncProtocol.Roster("lobby", List.of())));
     assertNotNull(empty);
     assertEquals(List.of(), empty.names());
+  }
+
+  @Test
+  void rosterRespectsUtf8ByteLimitForMultibyteNames() {
+    var names = new ArrayList<String>();
+    for (int i = 0; i < 200; i++) {
+      names.add("龙".repeat(29) + String.format("%03d", i));
+    }
+    var payload = ProxySyncProtocol.encodeRoster(new ProxySyncProtocol.Roster("大厅", names));
+    assertNotNull(payload);
+    assertTrue(payload.length <= 4096, "payload must fit the protocol byte limit");
+    var decoded = ProxySyncProtocol.decodeRoster(payload);
+    assertNotNull(decoded);
+    assertEquals("大厅", decoded.server());
+    assertTrue(decoded.names().size() > 1);
+    assertTrue(decoded.names().size() < names.size());
+    assertEquals(names.get(0), decoded.names().get(0));
+    assertTrue(decoded.names().stream().allMatch(name -> name.length() == 32));
   }
 
   @Test
