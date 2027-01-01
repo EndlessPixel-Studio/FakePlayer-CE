@@ -1,6 +1,7 @@
 package io.github.endlesspixel.fakeplayer.core.aichat;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -82,6 +83,33 @@ class AiChatCorpusStoreTest {
       assertEquals(2, reloaded.stats().summaries());
       assertTrue(reloaded.search("old fact", 5).contains("old fact"));
       assertTrue(reloaded.search("new fact", 5).contains("new fact"));
+    } finally {
+      reloaded.flush();
+    }
+  }
+
+  @Test
+  void evictedFingerprintsReleaseDedupeSlot() {
+    var config = config();
+    when(config.getLearningMaxEntries()).thenReturn(1);
+    var store = new AiChatCorpusStore(config);
+    try {
+      assertTrue(store.ingest("Alice", "first fact"));
+      store.applySummaries(store.drainRawForSummary());
+      assertTrue(store.ingest("Bob", "second fact"));
+      store.applySummaries(store.drainRawForSummary());
+      assertEquals(List.of("second fact"), store.search("second", 5));
+    } finally {
+      store.flush();
+    }
+
+    // 第一条摘要已因容量上限被淘汰, 它的指纹不应残留到磁盘重载后的去重集合
+    var reloaded = new AiChatCorpusStore(config);
+    try {
+      assertEquals(0, reloaded.stats().rawLines());
+      assertEquals(1, reloaded.stats().summaries());
+      assertTrue(reloaded.ingest("Alice", "first fact"));
+      assertFalse(reloaded.ingest("Alice", "first fact"));
     } finally {
       reloaded.flush();
     }
