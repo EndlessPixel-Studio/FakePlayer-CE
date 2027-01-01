@@ -8,7 +8,6 @@ import com.velocitypowered.api.event.proxy.ProxyPingEvent;
 import com.velocitypowered.api.plugin.Plugin;
 import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.ConsoleCommandSource;
-import com.velocitypowered.api.proxy.Player;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.ServerConnection;
 import com.velocitypowered.api.proxy.messages.MinecraftChannelIdentifier;
@@ -82,8 +81,7 @@ public final class VelocityProxyPlugin {
           @Override
           public void execute(Invocation invocation) {
             var source = invocation.source();
-            var locale =
-                source instanceof Player player ? player.getEffectiveLocale() : Locale.ENGLISH;
+            var locale = localeOf(source);
             var requestId =
                 batchProcessor.handleCommand(
                     invocation.arguments(),
@@ -111,6 +109,19 @@ public final class VelocityProxyPlugin {
             return batchProcessor.suggest(invocation.arguments(), serverNames());
           }
         });
+  }
+
+  private static Locale localeOf(com.velocitypowered.api.command.CommandSource source) {
+    // Avoid referencing Player directly: Velocity 4.x API classes pull Adventure 5 types that are
+    // intentionally excluded from the compile classpath, while player implementations expose the
+    // locale through this method at runtime.
+    try {
+      var method = source.getClass().getMethod("getEffectiveLocale");
+      var value = method.invoke(source);
+      return value instanceof Locale locale ? locale : Locale.ENGLISH;
+    } catch (ReflectiveOperationException | RuntimeException e) {
+      return Locale.ENGLISH;
+    }
   }
 
   private void broadcastAndPrune() {
