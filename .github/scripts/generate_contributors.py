@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate contributor graphics and JSON from the GitHub Contributors API.
 
-Daily CI runs this script and commits .github/contributors/*.svg and contributors.json.
+Daily CI runs this script and publishes the generated files to the orphan `contributors` branch.
 Only the Python standard library is used so no dependency installation is needed.
 """
 
@@ -23,8 +23,7 @@ from pathlib import Path
 API = "https://api.github.com"
 REPO = os.environ.get("GITHUB_REPOSITORY", "EndlessPixel-Studio/FakePlayer-CE")
 ROOT = Path(__file__).resolve().parent.parent.parent
-OUT = ROOT / ".github" / "contributors"
-SITE_OUT = ROOT / "website" / "assets" / "contributors"
+OUT = ROOT / os.environ.get("CONTRIBUTORS_OUT", "contributors-dist")
 PER_PAGE = 100
 MAX_PAGES = 10
 DISPLAY_SLOTS = 16
@@ -532,11 +531,9 @@ def main() -> None:
         {k: v for k, v in c.items() if k != "avatar_data"} for c in data["contributors"]
     ]
     payload = json.dumps(public, ensure_ascii=False, indent=2) + "\n"
-    svgs = {name: render_svg(data, name) for name in ("light", "dark")}
-    for target in (OUT, SITE_OUT):
-        write(target / "contributors.json", payload)
-        for name, svg in svgs.items():
-            write(target / f"contributors-{name}.svg", svg)
+    write(OUT / "contributors.json", payload)
+    for name in ("light", "dark"):
+        write(OUT / f"contributors-{name}.svg", render_svg(data, name))
     print(
         f"Generated {len(data['contributors'])} contributors, "
         f"{data['stats']['total_contributions']} contributions, "

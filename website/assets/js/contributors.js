@@ -200,7 +200,7 @@
     });
   });
 
-  fetch('assets/contributors/contributors.json')
+  fetch('https://raw.githubusercontent.com/EndlessPixel-Studio/FakePlayer-CE/contributors/contributors.json')
     .then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();

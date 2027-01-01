@@ -61,10 +61,10 @@
 
 <a href="https://github.com/EndlessPixel-Studio/FakePlayer-CE/graphs/contributors">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/EndlessPixel-Studio/FakePlayer-CE/master/.github/contributors/contributors-dark.svg" />
-   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/EndlessPixel-Studio/FakePlayer-CE/master/.github/contributors/contributors-light.svg" />
-   <img alt="FakePlayer-CE Contributors" src="https://raw.githubusercontent.com/EndlessPixel-Studio/FakePlayer-CE/master/.github/contributors/contributors-light.svg" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/EndlessPixel-Studio/FakePlayer-CE/contributors/contributors-dark.svg" />
+   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/EndlessPixel-Studio/FakePlayer-CE/contributors/contributors-light.svg" />
+   <img alt="FakePlayer-CE Contributors" src="https://raw.githubusercontent.com/EndlessPixel-Studio/FakePlayer-CE/contributors/contributors-light.svg" />
  </picture>
 </a>
 
-[貢獻者資料（JSON）](https://raw.githubusercontent.com/EndlessPixel-Studio/FakePlayer-CE/master/.github/contributors/contributors.json) · 由每日 CI 從 GitHub Contributors API 自動產生。
+[貢獻者資料（JSON）](https://raw.githubusercontent.com/EndlessPixel-Studio/FakePlayer-CE/contributors/contributors.json) · 由每日 CI 從 GitHub Contributors API 自動產生。

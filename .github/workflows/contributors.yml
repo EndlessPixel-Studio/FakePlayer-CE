@@ -1,6 +1,7 @@
 name: Contributors
 
-# 每天从 GitHub Contributors API 生成头像墙与统计数据, 替换第三方 contrib.rocks 图片。
+# 每天从 GitHub Contributors API 生成头像墙与统计数据, 发布到独立的空历史分支 contributors,
+# 避免每日自动提交污染 master。README 与官网直接引用该分支的 raw 地址。
 on:
   schedule:
     - cron: '17 3 * * *'
@@ -8,7 +9,6 @@ on:
 
 permissions:
   contents: write
-  actions: write
 
 concurrency:
   group: contributors
@@ -30,23 +30,23 @@ jobs:
           python3 -m py_compile .github/scripts/generate_contributors.py
           python3 .github/scripts/generate_contributors.py
 
-      - name: Commit changes
-        id: commit
+      - name: Publish to contributors branch
         run: |
-          if git diff --quiet -- .github/contributors website/assets/contributors; then
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch origin contributors; then
+            git checkout -B contributors origin/contributors
+            git rm -rf . -q
+          else
+            git checkout --orphan contributors
+            git rm -rf . -q
+          fi
+          mv contributors-dist/* .
+          rmdir contributors-dist
+          git add contributors-light.svg contributors-dark.svg contributors.json
+          if git diff --cached --quiet; then
             echo "贡献者数据无变化"
             exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add .github/contributors website/assets/contributors
           git commit -m "chore(contributors): 每日更新贡献者数据"
-          git push
-          echo "changed=true" >> "$GITHUB_OUTPUT"
-
-      # GITHUB_TOKEN 的 push 不会触发其他工作流, 这里显式触发 Pages 部署让官网数据同步更新
-      - name: Trigger Pages deploy
-        if: steps.commit.outputs.changed == 'true'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh workflow run pages.yml --ref master
+          git push origin contributors
