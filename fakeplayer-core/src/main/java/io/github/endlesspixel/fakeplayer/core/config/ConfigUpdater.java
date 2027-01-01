@@ -8,7 +8,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.bukkit.configuration.InvalidConfigurationException;
@@ -145,11 +147,11 @@ public final class ConfigUpdater {
   }
 
   /** 丢弃祖先已经缺失的路径, 只保留最浅的一层。 */
-  private static @NotNull List<String> shallowest(@NotNull List<String> paths) {
+  static @NotNull List<String> shallowest(@NotNull List<String> paths) {
+    var set = new HashSet<>(paths);
     var result = new ArrayList<String>();
     for (var path : paths) {
-      var covered = paths.stream().anyMatch(other -> !other.equals(path) && isUnder(path, other));
-      if (!covered) {
+      if (!hasAncestorIn(path, set)) {
         result.add(path);
       }
     }
@@ -157,20 +159,30 @@ public final class ConfigUpdater {
   }
 
   /** 一个路径的祖先已经被补进配置文件时, 它自身不再算作冲突。 */
-  private static @NotNull List<String> excludeDescendants(
+  static @NotNull List<String> excludeDescendants(
       @NotNull List<String> paths, @NotNull List<String> ancestors) {
+    if (ancestors.isEmpty()) {
+      return List.copyOf(paths);
+    }
+    var set = new HashSet<>(ancestors);
     var result = new ArrayList<String>();
     for (var path : paths) {
-      var covered = ancestors.stream().anyMatch(ancestor -> isUnder(path, ancestor));
-      if (!covered) {
+      if (!hasAncestorIn(path, set)) {
         result.add(path);
       }
     }
     return result;
   }
 
-  private static boolean isUnder(@NotNull String path, @NotNull String ancestor) {
-    return path.startsWith(ancestor + ".");
+  private static boolean hasAncestorIn(@NotNull String path, @NotNull Set<String> candidates) {
+    var dot = path.indexOf('.');
+    while (dot > 0) {
+      if (candidates.contains(path.substring(0, dot))) {
+        return true;
+      }
+      dot = path.indexOf('.', dot + 1);
+    }
+    return false;
   }
 
   /**
