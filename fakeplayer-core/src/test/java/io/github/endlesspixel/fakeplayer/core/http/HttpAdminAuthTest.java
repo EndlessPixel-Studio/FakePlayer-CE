@@ -75,6 +75,17 @@ class HttpAdminAuthTest {
   }
 
   @Test
+  void authenticateTokenMatchesNamedKeysAndLegacyToken() {
+    assertEquals("panel", auth.authenticateToken("panel-token").name());
+    assertEquals("admin", auth.authenticateToken("admin-token").name());
+    assertEquals("token", auth.authenticateToken("legacy-token").name());
+    assertNull(auth.authenticateToken(null));
+    assertNull(auth.authenticateToken(""));
+    assertNull(auth.authenticateToken("Bearer panel-token"));
+    assertNull(auth.authenticateToken("wrong"));
+  }
+
+  @Test
   void blankLegacyTokenIsIgnored() {
     var onlyNamed = new HttpAdminAuth("", List.of(PANEL_KEY));
     assertNull(onlyNamed.authenticate("Bearer "));

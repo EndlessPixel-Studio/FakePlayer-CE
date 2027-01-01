@@ -22,6 +22,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **Fixed message placeholders and apostrophes.** The five `/fp aichat` stats/model messages used `%s` placeholders that MessageFormat never substituted, and single quotes in bundled messages were dropped on render; they now use `{0}` placeholders and `''` escapes.
 - **Fixed five edge cases in scripts, proxy sync, tab sorting, HTTP reload and spawnjson.** Sleep failures release active guards, packet-only fakes no longer skew real-player counts, long groups keep unique tab teams, `/reload` refreshes proxy sync, and `spawnjson` rejects invalid lifespans.
 - **Fixed `spawnjson` accepting rotation values that overflow a float.** `yaw` and `pitch` values such as `1e39` are now rejected instead of turning into Infinity and sending an invalid rotation to the fake player.
+- **Added an HTTP Server-Sent Events stream at `GET /events` ([#301](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/301)).** Disabled by default, it pushes fake-player spawn/death/remove/chat, action start/finish/stop, low-TPS alerts and auto-schedule scene changes with `?types=` filtering, heartbeats, global/per-API-key connection limits, slow-client overflow handling, `/reload` connection cleanup, and the new `events` API-key scope; `?token=` is accepted only for `GET /events` and redacted from logs. `config.yml` reaches 57.
 
 ### 中文
 - **修复假人名单包含多字节字符时被代理拒收的问题。** `encodeRoster` 现在按 UTF-8 字节数而不是字符数截断，保证消息不超过 4096 字节协议上限，后端可以正常收到名单。
@@ -33,6 +34,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **修复消息占位符与撇号显示。** `/fp aichat` 的 5 条统计/模型消息误用 `%s` 占位符导致参数无法替换，内置消息中的单引号在渲染时也会被吞掉；现统一改为 `{0}` 占位符与 `''` 转义，并修正繁中死亡通知缺失的 `{1}`。
 - **修复脚本、代理同步、Tab 排序、HTTP 重载与 spawnjson 的边界问题。** sleep 调度失败会释放脚本活跃保护，存在 packet-only 假人时真实玩家统计正确，超长权限组保持独立 Tab 队伍，HTTP `/reload` 同步重载代理同步，`spawnjson` 拒绝小数或溢出的寿命值。
 - **修复 `spawnjson` 接受超出 float 范围的朝向值。** `yaw` / `pitch` 传入 `1e39` 这类数值时不再溢出为 Infinity 并发送非法朝向，现会直接返回参数错误。
+- **新增 HTTP `GET /events` Server-Sent Events 实时事件流（[#301](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/301)）。** 默认关闭，推送假人生成/死亡/移除/发言、动作开始/结束/停止、TPS 低阈值告警与自动调度场景切换；支持 `?types=` 过滤、心跳、全局与每 API Key 连接上限、慢客户端溢出处理、`/reload` 断开旧连接以及新的 `events` API Key scope；仅 `GET /events` 支持 `?token=` 且日志自动脱敏。`config.yml` 升至 57。
 
 ## fp.build27 - 2026-12-26
 

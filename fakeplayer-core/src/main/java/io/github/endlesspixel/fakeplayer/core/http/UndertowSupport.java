@@ -19,6 +19,14 @@ public final class UndertowSupport {
 
   public static synchronized void start(String host, int port, Consumer<Exchange> handler)
       throws Exception {
+    start(host, port, handler, 0);
+  }
+
+  /**
+   * @param minWorkerThreads 至少保留多少工作线程; SSE 长连接会占住阻塞工作线程, 需要为普通 HTTP 请求预留余量
+   */
+  public static synchronized void start(
+      String host, int port, Consumer<Exchange> handler, int minWorkerThreads) throws Exception {
     if (server != null) {
       return;
     }
@@ -52,6 +60,10 @@ public final class UndertowSupport {
 
     var built = undertow.getMethod("builder").invoke(null);
     built = findMethod(built, "addHttpListener").invoke(built, port, host);
+    if (minWorkerThreads > 0) {
+      var workers = Math.max(minWorkerThreads, Runtime.getRuntime().availableProcessors() * 8);
+      built = built.getClass().getMethod("setWorkerThreads", int.class).invoke(built, workers);
+    }
     var setOption = findMethod(built, "setServerOption");
     built = setOption.invoke(built, options.getField("MAX_ENTITY_SIZE").get(null), (long) 4096);
     built = setOption.invoke(built, options.getField("IDLE_TIMEOUT").get(null), 30_000);

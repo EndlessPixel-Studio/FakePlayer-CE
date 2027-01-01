@@ -13,7 +13,7 @@
         scriptItems.push({ group, path, v, t, d, n: n || '' });
       }
 
-      add('基础', 'version', 56, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
+      add('基础', 'version', 57, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
       add('语言 / Language', 'i18n.locale', 'zh', 'string', '插件消息与命令帮助使用的语言。', '可选：en、zh、zh_cn、zh_tw、zh_hk、ja、pt_br、ru、pl、es、tr、fr、de。大小写不敏感，连字符也会被接受。');
       add('数量限制 / Limits', 'server-limit', 1000, 'int', '整台服务器同时存在的假人总数上限。');
       add('数量限制 / Limits', 'player-limit', 1, 'int', '每个玩家默认可召唤的假人数量上限。');
@@ -146,6 +146,13 @@
       add('HTTP 管理 / HTTP admin', 'http-admin.rate-limit.requests-per-minute', 120, 'int', '每个来源 IP 每分钟允许的请求数。');
       add('HTTP 管理 / HTTP admin', 'http-admin.rate-limit.auth-failures', 10, 'int', '连续鉴权失败多少次后锁定来源 IP。', '0 表示不锁定。');
       add('HTTP 管理 / HTTP admin', 'http-admin.rate-limit.lockout-seconds', 60, 'int', '锁定时长，单位秒。');
+      add('HTTP 管理 / HTTP admin', 'http-admin.events.enabled', false, 'bool', '是否启用 GET /events Server-Sent Events 实时事件流。', '默认关闭；需要 http-admin.allow-get=true；接口 scope 为 events，可在 http-admin.keys 的 endpoints 中单独授权；仅 /events 的 GET 支持 ?token= 查询参数鉴权。');
+      add('HTTP 管理 / HTTP admin', 'http-admin.events.heartbeat-seconds', 15, 'int', 'SSE 心跳间隔秒数（1-25）。', '超过 25 秒会超过底层 30 秒空闲超时；心跳以注释帧 : heartbeat 发送。');
+      add('HTTP 管理 / HTTP admin', 'http-admin.events.max-connections', 16, 'int', 'SSE 同时允许的最大连接数（1-64）。', '超过上限返回 429；所有连接共享此上限。');
+      add('HTTP 管理 / HTTP admin', 'http-admin.events.max-connections-per-key', 4, 'int', '每个 API Key 最多同时保持的 SSE 连接数。', '超过返回 429；旧 token 也按同一个 key 身份计数。');
+      add('HTTP 管理 / HTTP admin', 'http-admin.events.queue-size', 256, 'int', '每个 SSE 连接的待发送事件队列上限。', '慢客户端队列满时丢弃低优先级事件并发送 event: overflow；高优先级事件会挤掉低优先级旧事件。');
+      add('HTTP 管理 / HTTP admin', 'http-admin.events.tps-threshold', 16.0, 'float', 'TPS 低阈值告警；低于该值时推送 tps 事件。', '0 表示关闭；每 5 秒采样一次。');
+      add('HTTP 管理 / HTTP admin', 'http-admin.events.tps-cooldown-seconds', 30, 'int', '两次 TPS 低阈值告警的最小间隔秒数。');
       [
         ['list', '列出在线假人'], ['status', '查询假人详细状态（位置、生命、背包、动作）'],
         ['info', '查询插件与服务端信息'], ['spawn', '生成假人'], ['kick', '移除假人'],
@@ -299,6 +306,14 @@
         'http-admin.cors': '跨域请求设置。默认关闭，浏览器面板需要跨域访问时才开启。',
         'http-admin.rate-limit': '限流与失败锁定。可以缓解暴力猜测令牌和误调用。',
         'http-admin.interface': '各 HTTP 端点的独立开关。关闭后对应路径无法访问。',
+        'http-admin.events': 'SSE 实时事件流。GET /events 推送假人生成/死亡/移除/发言、动作开始结束、TPS 低阈值告警与自动调度场景切换；默认关闭。',
+        'http-admin.events.enabled': 'GET /events 实时事件流开关，默认关闭；调用需要 events scope 与 allow-get=true。',
+        'http-admin.events.heartbeat-seconds': 'SSE 心跳间隔（秒），1-25。',
+        'http-admin.events.max-connections': 'SSE 同时连接总数上限（1-64）。',
+        'http-admin.events.max-connections-per-key': '每个 API Key 的 SSE 同时连接上限。',
+        'http-admin.events.queue-size': '每个 SSE 连接的待发送事件队列长度，满时丢弃低优先级事件并发送 overflow。',
+        'http-admin.events.tps-threshold': 'TPS 低阈值告警阈值，0 表示关闭。',
+        'http-admin.events.tps-cooldown-seconds': '两次 TPS 告警的最小间隔（秒）。',
         'http-admin.interface.sysinfo': 'GET /sysinfo 系统诊断接口开关，直接返回 /fp sysinfo 同源数据而不写文件。',
         'models': '多模型配置。每个子项可以单独指定 model、api、api-key、api-key-env，未填写的继承顶层默认值。',
         'models.default': '名为 default 的模型项。active-model 找不到指定名称时会回退到这里。',
@@ -399,6 +414,13 @@
         'http-admin.keys': { d: '多个具名 API Key，每个只能调用 endpoints 里列出的接口（与 interface.* 同名，* 表示全部），可选 blocked-players 只禁止该 Key 操作指定假人并与全局黑名单取并集。未列出的接口返回 403。', tip: '示例：- name: "panel"\n  token: "..."\n  endpoints: [list, status, info]\n  blocked-players: ["Bot_Guard"]。旧的 http-admin.token 仍保留全部权限；修改后需重启。' },
         'http-admin.allow-get': { tip: '关闭后只接受 POST，可降低误触和浏览器预取带来的副作用。令牌始终走请求头。' },
         'http-admin.allowed-hosts': { tip: '可缓解 DNS rebinding：恶意网页把域名解析到本机后借浏览器调用本地接口。' },
+        'http-admin.events.enabled': { d: '启用 GET /events Server-Sent Events 实时事件流，默认关闭。', tip: '需要开启 http-admin.allow-get；在 API Key 的 endpoints 里加入 events 才能用该 Key 订阅。', related: 'GET /events · /fp reload' },
+        'http-admin.events.heartbeat-seconds': { tip: '1-25 秒，默认 15。EventSource 无法设置请求头时可用 /events?token=<token>，仅该路径的 GET 支持。' },
+        'http-admin.events.max-connections': { tip: '服务端用独立阻塞工作线程承载每个 SSE 连接，不要设置过大。' },
+        'http-admin.events.max-connections-per-key': { tip: '防止单个 Key 占满全部事件流连接。' },
+        'http-admin.events.queue-size': { tip: '慢客户端队列满时会收到 event: overflow 并丢弃低优先级事件（chat/action 为低优先级，death/tps 为高优先级）。' },
+        'http-admin.events.tps-threshold': { tip: '默认 16.0；设为 0 关闭 TPS 事件。' },
+        'http-admin.events.tps-cooldown-seconds': { tip: '默认 30 秒，避免 TPS 持续偏低时刷屏。' },
         'http-admin.blocked-players': { d: '全局不允许通过 HTTP API 查询或操作的假人名称列表（大小写不敏感，写游戏内实际名称），对所有 Key 与旧 token 生效。', tip: '会与每个 API Key 自己的 blocked-players 取并集；命中接口返回 403；全量 /status 会省略它们；/kickall、/killall、/sayall 自动跳过。修改后执行 /fp reload 或 HTTP /reload 生效。' },
         'http-admin.cors.enabled': { tip: '关闭时不返回 Access-Control-* 头，浏览器会阻止跨域调用。面板需要跨域时才开启。' },
         'http-admin.cors.allowed-origins': { tip: '写具体来源比写 * 安全得多。' },

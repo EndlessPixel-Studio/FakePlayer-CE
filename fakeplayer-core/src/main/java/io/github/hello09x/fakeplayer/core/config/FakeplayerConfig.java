@@ -495,6 +495,27 @@ public class FakeplayerConfig extends PluginConfig {
   /** 鉴权失败锁定时长 (秒) */
   private int httpAdminLockoutSeconds;
 
+  /** 是否启用 GET /events Server-Sent Events 事件流 */
+  private boolean httpAdminEventsEnabled;
+
+  /** SSE 心跳间隔 (秒) */
+  private int httpAdminEventsHeartbeatSeconds;
+
+  /** SSE 同时连接上限 */
+  private int httpAdminEventsMaxConnections;
+
+  /** 每个 API Key 的 SSE 同时连接上限 */
+  private int httpAdminEventsMaxConnectionsPerKey;
+
+  /** 每个 SSE 连接的待发送事件队列上限 */
+  private int httpAdminEventsQueueSize;
+
+  /** TPS 低阈值告警阈值; <= 0 表示关闭 */
+  private double httpAdminEventsTpsThreshold;
+
+  /** 两次 TPS 告警的最小间隔 (秒) */
+  private int httpAdminEventsTpsCooldownSeconds;
+
   @Inject
   public FakeplayerConfig() {
     super(Main.getInstance());
@@ -769,6 +790,24 @@ public class FakeplayerConfig extends PluginConfig {
         Math.max(0, file.getInt("http-admin.rate-limit.auth-failures", 10));
     this.httpAdminLockoutSeconds =
         Math.max(1, file.getInt("http-admin.rate-limit.lockout-seconds", 60));
+    // 兼容 http-admin.events: false 的旧简写, 同时支持嵌套的 events.enabled
+    var eventsRaw = file.get("http-admin.events");
+    this.httpAdminEventsEnabled =
+        eventsRaw instanceof Boolean bool
+            ? bool
+            : file.getBoolean("http-admin.events.enabled", false);
+    this.httpAdminEventsHeartbeatSeconds =
+        Math.max(1, Math.min(25, file.getInt("http-admin.events.heartbeat-seconds", 15)));
+    this.httpAdminEventsMaxConnections =
+        Math.max(1, Math.min(64, file.getInt("http-admin.events.max-connections", 16)));
+    this.httpAdminEventsMaxConnectionsPerKey =
+        Math.max(1, file.getInt("http-admin.events.max-connections-per-key", 4));
+    this.httpAdminEventsQueueSize = Math.max(1, file.getInt("http-admin.events.queue-size", 256));
+    var eventsTpsThreshold = file.getDouble("http-admin.events.tps-threshold", 16.0);
+    this.httpAdminEventsTpsThreshold =
+        Double.isFinite(eventsTpsThreshold) && eventsTpsThreshold >= 0 ? eventsTpsThreshold : 16.0;
+    this.httpAdminEventsTpsCooldownSeconds =
+        Math.max(0, file.getInt("http-admin.events.tps-cooldown-seconds", 30));
     this.customPing = parseCustomPing(file.getString("custom-ping"));
     this.customPingDynamic = file.getBoolean("custom-ping-dynamic", false);
     this.customPingDynamicInterval = Math.max(20, file.getInt("custom-ping-dynamic-interval", 200));

@@ -36,11 +36,20 @@ public final class HttpAdminAuth {
     if (authorization == null || !authorization.regionMatches(true, 0, "Bearer ", 0, 7)) {
       return null;
     }
-    var provided = authorization.substring(7).trim();
-    if (provided.isEmpty()) {
+    return authenticateToken(authorization.substring(7).trim());
+  }
+
+  /**
+   * 直接校验裸令牌, 供浏览器 EventSource 使用的 {@code ?token=} 查询参数。
+   *
+   * @param token 裸令牌
+   * @return 命中的 Key; 令牌缺失或没有匹配时返回 {@code null}
+   */
+  public @Nullable HttpApiKey authenticateToken(@Nullable String token) {
+    if (token == null || token.isEmpty()) {
       return null;
     }
-    var providedBytes = provided.getBytes(StandardCharsets.UTF_8);
+    var providedBytes = token.getBytes(StandardCharsets.UTF_8);
     HttpApiKey matched = null;
     for (var key : this.keys) {
       if (MessageDigest.isEqual(key.token().getBytes(StandardCharsets.UTF_8), providedBytes)) {

@@ -265,6 +265,7 @@ class HttpHandlerBugFixTest {
     injectorField.set(main, injector);
 
     AtomicBoolean inGlobalTask = new AtomicBoolean(false);
+    var events = mock(HttpEventManager.class);
     try (MockedStatic<Schedulers> schedulers = mockStatic(Schedulers.class)) {
       schedulers
           .when(() -> Schedulers.callGlobal(any(), any(java.util.concurrent.Callable.class)))
@@ -287,13 +288,26 @@ class HttpHandlerBugFixTest {
               })
           .when(config)
           .reload();
+      var reloadHandler =
+          new HttpPlayerHandler(
+              manager,
+              config,
+              actionManager,
+              bridge,
+              mock(FakeplayerList.class),
+              pingSetter,
+              translator,
+              mock(AiChatManager.class),
+              aiChatConfig,
+              events);
       var ex = new CapturingExchange("http://localhost/reload");
-      playerHandler().handleReload(ex);
+      reloadHandler.handleReload(ex);
       assertEquals(200, ex.status, ex.bodyText());
       assertTrue(reloadInsideGlobal.get(), "config.reload() must run inside global scheduler");
     }
 
     verify(config).reload();
+    verify(events).reload();
     verify(aiChatConfig).reload();
     verify(scriptConfig).reload();
     verify(economy).reload();

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/png" href="../assets/logo.png">
+  <title>GET /events · FakePlayer CE HTTP API</title>
+  <meta name="description" content="FakePlayer CE HTTP 接口 GET /events：Server-Sent Events 实时事件流，推送假人生成、死亡、移除、发言、动作、TPS 告警与自动调度场景切换。">
+  <link rel="stylesheet" href="../assets/css/common.css">
+  <link rel="stylesheet" href="../assets/css/api.css">
+</head>
+
+<body data-page="api" data-endpoint="events.html">
+
+  <div class="api-shell">
+    <aside class="api-sidebar">
+      <input id="endpointFilter" type="search" placeholder="搜索端点 / 路径…" autocomplete="off">
+      <nav id="apiSidebarNav" class="sidebar-nav" aria-label="端点导航"></nav>
+    </aside>
+
+    <main class="api-main ep-page">
+      <header class="ep-header" id="overview" data-toc="概述">
+        <p class="api-kicker">事件</p>
+        <div class="ep-title-row">
+          <h1><span class="method-badge big">GET</span><code class="ep-bigpath">/events</code></h1>
+          <button type="button" class="page-copy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>复制本页链接</button>
+        </div>
+        <p class="ep-desc">Server-Sent Events（SSE）实时事件流，推送假人生成、死亡、移除、发言、动作开始/结束、TPS 低阈值告警与自动调度场景切换。默认关闭，需要配置 <code>http-admin.events.enabled: true</code>、<code>http-admin.allow-get: true</code>，并给 API Key 授予 <code>events</code> 权限。</p>
+        <p class="ep-url">基础地址 <code>http://127.0.0.1:3253</code> · 鉴权 <code>Authorization: Bearer &lt;token&gt;</code> 或仅本接口 GET 支持 <code>?token=&lt;token&gt;</code></p>
+      </header>
+
+      <section class="overview-card" id="params" data-toc="请求参数">
+        <h2><svg class="h2-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></svg>请求参数</h2>
+        <table class="api-table">
+          <thead><tr><th scope="col">名称</th><th scope="col">类型</th><th scope="col">属性</th><th scope="col">说明</th></tr></thead>
+          <tbody>
+            <tr><td><code>types</code></td><td>string</td><td>可选</td><td>逗号分隔的事件类型：<code>spawn</code>、<code>death</code>、<code>remove</code>、<code>chat</code>、<code>action</code>、<code>tps</code>、<code>schedule</code>；省略、<code>all</code> 或 <code>*</code> 表示全部。包含未知类型返回 400。</td></tr>
+            <tr><td><code>token</code></td><td>string</td><td>可选</td><td>仅 <code>GET /events</code> 支持用查询参数传递令牌，便于浏览器 <code>EventSource</code>；日志会自动脱敏。也支持 <code>Authorization: Bearer &lt;token&gt;</code>。</td></tr>
+          </tbody>
+        </table>
+        <p class="no-params">响应头为 <code>Content-Type: text/event-stream; charset=utf-8</code>、<code>Cache-Control: no-cache</code>；连接建立后立即收到 <code>: connected</code>，随后按 <code>http-admin.events.heartbeat-seconds</code>（默认 15 秒）发送 <code>: heartbeat</code> 注释帧。</p>
+      </section>
+
+      <section class="overview-card" id="config" data-toc="配置">
+        <h2>配置</h2>
+        <div class="code-wrap"><pre>http-admin:
+  allow-get: true
+  events:
+    enabled: true          # 默认关闭
+    heartbeat-seconds: 15  # 1-25
+    max-connections: 16    # 1-64，所有 SSE 连接共享
+    max-connections-per-key: 4
+    queue-size: 256        # 每连接队列上限，满时发送 overflow 并丢弃低优先级事件
+    tps-threshold: 16.0    # TPS 低于该值时推送 tps 事件，0 关闭
+    tps-cooldown-seconds: 30
+  keys:
+    - name: "panel"
+      token: "long-random-token-for-panel"
+      endpoints: [list, events]   # 用 events scope 授权事件流</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
+        <p>每条连接由独立工作线程服务；慢客户端队列满时优先丢弃 <code>chat</code>/<code>action</code> 等低优先级事件，优先保留 <code>death</code>/<code>tps</code> 等高优先级事件，并向客户端发送 <code>event: overflow</code>。服务端重载配置（<code>/fp reload</code> 或 HTTP <code>/reload</code>）或关闭时会断开全部旧 SSE 连接。</p>
+      </section>
+
+      <section class="overview-card" id="responses" data-toc="响应">
+        <h2><svg class="h2-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>响应</h2>
+        <div class="resp-block ok">
+          <div class="resp-head">
+            <span class="resp-code">200</span>
+            <span class="resp-title">SSE 事件流</span>
+            <span class="resp-lang">text/event-stream</span>
+            <button type="button" class="copy-btn" aria-label="复制">复制</button>
+          </div>
+          <p class="resp-note">每帧由 <code>event: &lt;type&gt;</code> 与 <code>data: &lt;json&gt;</code> 组成，JSON 中始终包含 <code>time</code>（毫秒时间戳）。事件示例：</p>
+          <div class="code-wrap"><pre>: connected
+
+event: spawn
+data: {"time":1767225600000,"name":"Bot_1","uuid":"…","world":"world","x":0.5,"y":64.0,"z":0.5,"owner":"Steve"}
+
+event: death
+data: {"time":1767225601000,"name":"Bot_1","uuid":"…","world":"world","x":0.5,"y":64.0,"z":0.5,"owner":"Steve","message":"Bot_1 fell from a high place"}
+
+event: remove
+data: {"time":1767225602000,"name":"Bot_1","uuid":"…","world":"world","x":0.5,"y":64.0,"z":0.5,"owner":"Steve","reason":"Kicked by admin"}
+
+event: chat
+data: {"time":1767225603000,"name":"Bot_1","uuid":"…","message":"hello"}
+
+event: action
+data: {"time":1767225604000,"name":"Bot_1","uuid":"…","action":"MINE","state":"started"}
+
+event: tps
+data: {"time":1767225605000,"tps":12.5,"threshold":16.0}
+
+event: schedule
+data: {"time":1767225606000,"setting":"auto","scene":"peak","profile":"pro","players":12,"tps":19.8}
+
+event: overflow
+data: {"time":1767225607000,"dropped":3}
+
+: heartbeat</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
+        </div>
+        <details class="err-panel">
+          <summary><span class="resp-code">4xx</span>错误响应<span class="ep-arrow" aria-hidden="true"></span></summary>
+          <div class="err-body">
+            <div class="resp-block err">
+              <h3>400 / 参数错误</h3>
+              <p class="resp-note"><code>types</code> 包含未知事件类型。</p>
+              <div class="code-wrap"><pre>{
+  "status": "failure",
+  "msg": "Unknown event type: foo (available: spawn, death, remove, chat, action, tps, schedule)"
+}</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
+            </div>
+            <div class="resp-block err">
+              <h3>401 / 未授权</h3>
+              <p class="resp-note">缺少或错误的令牌；仅 <code>GET /events</code> 支持 <code>?token=</code>，其他接口或其他方法仍须使用 <code>Authorization</code> 请求头。失败计入现有鉴权限流与锁定。</p>
+              <div class="code-wrap"><pre>{
+  "status": "failure",
+  "msg": "Unauthorized."
+}</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
+            </div>
+            <div class="resp-block err">
+              <h3>403 / 未启用或越权</h3>
+              <p class="resp-note">API Key 未包含 <code>events</code> scope，或 <code>http-admin.events.enabled</code> 为 false。</p>
+              <div class="code-wrap"><pre>{
+  "status": "failure",
+  "msg": "Interface disabled"
+}</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
+            </div>
+            <div class="resp-block err">
+              <h3>405 / 方法不允许</h3>
+              <p class="resp-note">本接口仅支持 GET（且需要 <code>http-admin.allow-get: true</code>）。</p>
+              <div class="code-wrap"><pre>{
+  "status": "failure",
+  "msg": "Method not allowed"
+}</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
+            </div>
+            <div class="resp-block err">
+              <h3>429 / 连接超限</h3>
+              <p class="resp-note">总 SSE 连接数达到 <code>max-connections</code>，或当前 API Key 达到 <code>max-connections-per-key</code>；也包括普通请求限流或鉴权失败锁定。</p>
+              <div class="code-wrap"><pre>{
+  "status": "failure",
+  "msg": "Too many event stream connections (limit 16)"
+}</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
+            </div>
+          </div>
+        </details>
+      </section>
+
+      <section class="overview-card" id="examples" data-toc="请求示例">
+        <h2><svg class="h2-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9l3 3-3 3"/><path d="M13 15h3"/><path d="M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>请求示例</h2>
+        <div class="code-wrap"><pre># 使用请求头只看关键事件
+curl -N -H "Authorization: Bearer &lt;token&gt;" \
+  "http://127.0.0.1:3253/events?types=spawn,death,remove,tps"</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
+        <div class="code-wrap"><pre>// 浏览器 EventSource 不能设置 Authorization 头，使用 ?token=
+const events = new EventSource("http://127.0.0.1:3253/events?token=&lt;token&gt;&amp;types=spawn,chat,tps");
+for (const type of ["spawn", "death", "remove", "chat", "action", "tps", "schedule", "overflow"]) {
+  events.addEventListener(type, (e) => console.log(type, JSON.parse(e.data)));
+}
+events.onerror = () => console.warn("SSE disconnected; EventSource will reconnect automatically");</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
+        <div class="code-wrap"><pre># Python（requests 流式读取）
+import json, requests
+
+with requests.get(
+    "http://127.0.0.1:3253/events?types=spawn,death",
+    headers={"Authorization": "Bearer &lt;token&gt;"},
+    stream=True,
+    timeout=(5, 60),
+) as resp:
+    event = None
+    for raw in resp.iter_lines(decode_unicode=True):
+        if raw.startswith("event: "):
+            event = raw[7:]
+        elif raw.startswith("data: "):
+            print(event, json.loads(raw[6:]))</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
+      </section>
+
+      <nav class="ep-pager" id="epPager" aria-label="上一页 / 下一页"></nav>
+    </main>
+
+    <aside class="api-toc" aria-label="本页目录">
+      <p class="toc-title">本页目录</p>
+      <nav id="apiTocNav"></nav>
+    </aside>
+  </div>
+
+  <footer id="site-footer"></footer>
+
+  <script src="../assets/js/nav.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/api-nav.js"></script>
+</body>
+
+</html>

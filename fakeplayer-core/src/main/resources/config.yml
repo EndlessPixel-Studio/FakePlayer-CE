@@ -10,7 +10,7 @@
 
 # DO NOT EDIT
 # 不要修改
-version: 56
+version: 57
 
 
 # ============================================================
@@ -790,3 +790,31 @@ http-admin:
     reload: true        # GET /reload       重载配置与语言        reload config and translations
     script: true        # GET /script/list /script/run            列出并执行脚本      list and run scripts
     batch: true         # GET /kickall /killall /sayall            批量操作 batch operations
+
+
+  # 实时事件 SSE 事件流 / Real-time SSE event stream
+  # GET /events, 默认关闭; EventSource 可用 ?token=<token> 或 Authorization 请求头鉴权
+  # 仅 /events 的 GET 允许通过查询参数传 token, 日志会自动脱敏
+  # GET /events, disabled by default. EventSource may use ?token=<token> or the Authorization header.
+  # Query-string tokens are accepted only for GET /events and are redacted from logs.
+  events:
+    # 是否启用事件流 / enable the event stream
+    enabled: false
+    # 心跳间隔 (秒), 1-25; 用于保活与检测断线
+    # Heartbeat interval in seconds, 1-25; keeps the stream alive and detects disconnects
+    heartbeat-seconds: 15
+    # 同时允许的最大 SSE 连接数 (1-64)
+    # Maximum concurrent SSE connections (1-64)
+    max-connections: 16
+    # 每个 API Key 最多同时保持的连接数
+    # Maximum concurrent SSE connections per API key
+    max-connections-per-key: 4
+    # 每个连接的待发送事件队列上限; 队列满时丢弃低优先级事件并发送 overflow 事件
+    # Pending event queue size per connection; overflow drops low-priority events and emits an overflow event
+    queue-size: 256
+    # TPS 低阈值告警; 低于该值推送 tps 事件, 0 表示关闭
+    # TPS alert threshold; emits a tps event below this value, 0 disables it
+    tps-threshold: 16.0
+    # 两次 TPS 告警的最小间隔 (秒)
+    # Minimum interval between TPS alerts in seconds
+    tps-cooldown-seconds: 30

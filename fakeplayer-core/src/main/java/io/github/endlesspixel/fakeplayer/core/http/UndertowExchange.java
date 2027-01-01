@@ -109,6 +109,11 @@ final class UndertowExchange implements Exchange {
   }
 
   @Override
+  public boolean isConnectionOpen() {
+    return this.exchange.getConnection().isOpen();
+  }
+
+  @Override
   public void close() {
     this.exchange.endExchange();
   }
