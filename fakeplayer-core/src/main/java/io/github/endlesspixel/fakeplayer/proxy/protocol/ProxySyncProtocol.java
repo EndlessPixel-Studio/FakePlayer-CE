@@ -73,6 +73,7 @@ public final class ProxySyncProtocol {
       return null;
     }
     var body = new StringBuilder(ROSTER_PREFIX).append(server).append('|');
+    var usedBytes = body.toString().getBytes(StandardCharsets.UTF_8).length;
     var added = 0;
     for (var raw : roster.names()) {
       if (added >= MAX_ROSTER_NAMES) {
@@ -82,14 +83,16 @@ public final class ProxySyncProtocol {
       if (name.isEmpty()) {
         continue;
       }
-      var extra = (added == 0 ? 0 : 1) + name.length();
-      if (body.length() + extra > MAX_MESSAGE_BYTES) {
+      // decodeRoster 按 UTF-8 字节数校验上限, 这里也必须按字节而不是字符计数, 否则多字节名称会让整份名单被拒收
+      var extra = (added == 0 ? 0 : 1) + name.getBytes(StandardCharsets.UTF_8).length;
+      if (usedBytes + extra > MAX_MESSAGE_BYTES) {
         break;
       }
       if (added > 0) {
         body.append(',');
       }
       body.append(name);
+      usedBytes += extra;
       added++;
     }
     return body.toString().getBytes(StandardCharsets.UTF_8);

@@ -13,6 +13,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 ## fp.build28 - (Not published | 未发布)
 
 ### English
+- **Fixed proxy roster messages being dropped when names contain multibyte characters.** `encodeRoster` now counts UTF-8 bytes instead of characters so the payload stays within the 4096-byte protocol limit and backends receive the roster.
 - **Added cross-proxy fake-player count sync ([#231](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/231)).** The same jar works on Velocity / BungeeCord; `proxy-sync.enabled` aggregates counts into pings and broadcasts totals to placeholders and `/info`. `config.yml` reaches 55.
 - **Added proxy-side batch fake-player management ([#293](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/293)).** `/fpbatch list [server|all]` lists fake players per backend server and `/fpbatch run <server|all> <fp command...>` executes `fp` subcommands remotely, reporting per-server results and a summary; commands are HMAC-SHA256 signed and disabled by default. `proxy-sync.secret` and `proxy-sync.batch-commands` are added, and `config.yml` reaches 56.
 - **Added HTTP fake-player blocklists.** `http-admin.blocked-players` blocks fake players for all keys and the legacy token, merged with each key's own `blocked-players`. Blocked targets return 403, full `/status` omits them, batch endpoints skip them, and reload applies changes.
@@ -23,6 +24,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **Fixed `spawnjson` accepting rotation values that overflow a float.** `yaw` and `pitch` values such as `1e39` are now rejected instead of turning into Infinity and sending an invalid rotation to the fake player.
 
 ### 中文
+- **修复假人名单包含多字节字符时被代理拒收的问题。** `encodeRoster` 现在按 UTF-8 字节数而不是字符数截断，保证消息不超过 4096 字节协议上限，后端可以正常收到名单。
 - **新增跨代理假人数量同步（[#231](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/231)）。** 同一个 jar 可直接放入 Velocity / BungeeCord 代理的 `plugins/`；后端启用 `proxy-sync.enabled` 后，代理汇总全网人数写入 Ping 并广播回子服，提供 `fakeplayer_network_total` / `fakeplayer_network_online` 占位符与 HTTP `/info` 字段；`config.yml` 升至 55。
 - **新增代理端批量管理假人（[#293](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/293)）。** 代理端新增 `/fpbatch list [子服|all]` 查看各子服假人名单，`/fpbatch run <子服|all> <fp 子命令...>` 远程批量执行并逐服汇总；请求使用 HMAC-SHA256 签名，默认关闭。新增 `proxy-sync.secret` 与 `proxy-sync.batch-commands` 配置项，`config.yml` 升至 56。
 - **新增 HTTP 假人访问黑名单。** `http-admin.blocked-players` 全局作用于所有 Key 与旧 token，各 `http-admin.keys` 项还可单独配置 `blocked-players` 并取并集。命中目标返回 403，全量 `/status` 会过滤，`/kickall`、`/killall`、`/sayall` 自动跳过；重载生效。
