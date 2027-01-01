@@ -1,7 +1,6 @@
 # AGENTS.md
 
-本文件给在本仓库工作的 AI agent / 贡献者提供快速指引。详细规则以
-[`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) 为准；本文只列出最容易踩坑的部分。
+本文件给在本仓库工作的 AI agent / 贡献者提供快速指引。详细规则以[`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) 为准；
 
 ## 1. 仓库定位
 
@@ -18,8 +17,6 @@ website/           静态站点（首页 / 安装指南 / FAQ / 配置讲解 / A
 docs/              四语 BUILD / CONTRIBUTING / CODE_OF_CONDUCT / SECURITY / fix-issues
 ```
 
-
-
 ## 2. 开发前必读
 
 按改动范围阅读：
@@ -32,8 +29,6 @@ docs/              四语 BUILD / CONTRIBUTING / CODE_OF_CONDUCT / SECURITY / fi
 
 不要重构大文件来“顺手清理”；优先在现有结构上做最小改动。
 
-
-
 ## 3. 构建与验证
 
 - 要求 **JDK 25**；`paper-api` 钉在 `1.21-R0.1-SNAPSHOT`，**禁止升级到 26.x**，新版本差异由 `versions/fakeplayer-v*` 处理。
@@ -45,8 +40,6 @@ docs/              四语 BUILD / CONTRIBUTING / CODE_OF_CONDUCT / SECURITY / fi
   `-Dnet.bytebuddy.experimental=true`。
 - 静态站点改动：用 `python3 -m http.server` 起本地预览，检查 HTML 解析、内联 JS `node --check`、
   所有本地链接存在，再开预览确认。
-
-
 
 ## 4. 硬性约束（改代码前逐条确认）
 
@@ -84,8 +77,6 @@ docs/              四语 BUILD / CONTRIBUTING / CODE_OF_CONDUCT / SECURITY / fi
 - 用户可见文本走翻译键，禁止硬编码。
 - Markdown 里引用 issue / commit 一律完整 URL。
 
-
-
 ## 5. CHANGELOG 与版本号
 
 - `CHANGELOG.md` 混合换行（旧段有 CRLF）：修改时用 Python `open(newline='')`，锚点要带
@@ -98,8 +89,6 @@ docs/              四语 BUILD / CONTRIBUTING / CODE_OF_CONDUCT / SECURITY / fi
 - `fakeplayer-mcdr/` 的版本由 `fakeplayer-mcdr/mcdreforged.plugin.json` 单独维护，格式 `fp-mcdr.buildN`，
   仅作版本标识、不提供预编译下载或独立 Release，用户需自行打包；与主插件 `fp.buildN` 发布错开。
   检查走 `.github/workflows/mcdr.yml`（Python 语法检查、单元测试、元数据校验）。
-
-
 
 ## 6. 静态站点（`website/`）
 
@@ -121,7 +110,7 @@ docs/              四语 BUILD / CONTRIBUTING / CODE_OF_CONDUCT / SECURITY / fi
 
 ## 7. Git / 提交
 
-- commit message：英文前缀 + 中文描述（`feat:` / `fix:` / `docs:` / `chore:` / `ci:`）。
+- commit message：英文前缀 + 英文或中文描述（`feat:` / `fix:` / `docs:` / `chore:` / `ci:`），推荐英文；issue / PR 与评审两种语言均可。
 - 修复引用 issue 放 commit body，用绝对 URL。
 - `master` 受 `CI running` 规则集保护：需 `Check` / `Build` 通过且推送或合并前与最新 `master` 同步，禁止强推与删除。小改动（文档、单个配置项、单文件修复、版本号）可直接进 `master`；跨多模块的大功能走分支 + PR，让 CI 先验证。
 - 不要改写已推送的历史或 force push。

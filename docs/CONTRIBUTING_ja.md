@@ -4,6 +4,8 @@
 
 時間を割いて貢献してくださりありがとうございます。この文書では、問題の報告方法、コードの構成、このリポジトリの慣例をまとめます。先に一読いただくとレビューの往復が減ります。
 
+**言語**: issue、PR、commit message、レビューは**英語または中国語**で歓迎します（保守者は両方に対応できます）。CHANGELOG の二言語表記、同梱ロケール、4 言語 README など複数言語に関わる慣例は、書ける言語だけを投稿してください。残りは保守者とコミュニティが補完します（詳細は各節）。
+
 ## 問題報告・機能要望
 
 - <https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues> で issue を作成してください。テンプレートがあれば利用してください。
@@ -49,9 +51,9 @@ fakeplayer-dist    すべてを単一の fakeplayer-fp.buildN.jar にまとめ�
 
 ### コミット
 
-- 英語のプレフィックス + 中国語の説明：`feat:`、`fix:`、`docs:`、`refactor:`、`ci:`、`chore:`。
+- 英語のプレフィックス + 英語または中国語の説明：`feat:`、`fix:`、`docs:`、`refactor:`、`ci:`、`chore:`（履歴を誰でも追えるよう英語を推奨します）。
 - 1 コミット 1 変更。コミットを分割するときは CHANGELOG の項目も分けます。
-- 本文で issue や上流コミットを参照してください（例：`借鉴 xiplugin/FakePlayerPlus@7546fea1`）。
+- 本文で issue や上流コミットを参照してください（例：`Port xiplugin/FakePlayerPlus@7546fea1` または `借鉴 xiplugin/FakePlayerPlus@7546fea1`）。
 
 ### プルリクエスト
 
@@ -60,7 +62,7 @@ fakeplayer-dist    すべてを単一の fakeplayer-fp.buildN.jar にまとめ�
 
 ### CHANGELOG
 
-- 英語と中国語の両方を維持し、項目数と順序を一致させます。
+- 英語と中国語の両方を維持し、項目数と順序を一致させます。英語のみで投稿する場合は英語項目だけを追加してください。中国語は保守者が同じ位置に補訳します。
 - サーバー管理者が認識できる変更のみを書きます（機能、修正、破壊的変更、設定・権限の変更）。ビルドスクリプト、CI、リファクタリング、デッドコード削除、リポジトリのファイルは対象外です。
 - 1 項目は 1〜2 文。実装の詳細はリリースノートに書きます。
 - issue / PR への参照は完全な URL を書き、`#123` のような裸番号は使いません。
@@ -69,11 +71,11 @@ fakeplayer-dist    すべてを単一の fakeplayer-fp.buildN.jar にまとめ�
 ### 設定
 
 - `fakeplayer-core/src/main/resources/config.yml` のキーや既定値を変更したら、先頭の `version:` を **+1** し、CHANGELOG にも 1 行追加します。コメントの文言だけを修正する場合は不要です。
-- ユーザーに見える文言は同梱のすべての `message/*.properties`（`message.properties`、`message_zh.properties`、`message_zh_TW.properties`、`message_zh_HK.properties`、`message_ja.properties`、`message_pt_BR.properties`、`message_ru.properties`、`message_pl.properties`、`message_es.properties`、`message_tr.properties`、`message_fr.properties`、`message_de.properties`）に追加し、UTF-8 の原文で書きます（`\uXXXX` エスケープは使いません）。言語コード `zh_cn` は `zh` の別名で、専用ファイルはありません。`./gradlew check` の `verifyMessageKeys` が全言語ファイルの key 集合の一致を検証し、`\uXXXX` エスケープを拒否します。メッセージは MessageFormat で解釈されます。プレースホルダは `{0}`、リテラルの単一引用符は `''` と書きます。
+- ユーザーに見える文言は同梱のすべての `message/*.properties`（`message.properties`、`message_zh.properties`、`message_zh_TW.properties`、`message_zh_HK.properties`、`message_ja.properties`、`message_pt_BR.properties`、`message_ru.properties`、`message_pl.properties`、`message_es.properties`、`message_tr.properties`、`message_fr.properties`、`message_de.properties`）に追加し、UTF-8 の原文で書きます（`\uXXXX` エスケープは使いません）。言語コード `zh_cn` は `zh` の別名で、専用ファイルはありません。全言語を翻訳する必要はありません：`message.properties` に英語を書き、訳せないロケールにはそのキーの英語を仮置きしてください。`verifyMessageKeys` は key 集合と `\uXXXX` の有無だけを検証し、翻訳は保守者・コミュニティが後で補います。`./gradlew check` の `verifyMessageKeys` が全言語ファイルの key 集合の一致を検証し、`\uXXXX` エスケープを拒否します。メッセージは MessageFormat で解釈されます。プレースホルダは `{0}`、リテラルの単一引用符は `''` と書きます。
 
 ### ドキュメント
 
-- `README.md`、`README_zh.md`、`README_zh_TW.md`、`README_ja.md` は構成を揃え、プロジェクト紹介・ダウンロードリンク・サイトへの導線だけを載せます。チュートリアルやコマンド / 設定 / API / FAQ の本文は書かず、`website/` を更新してください。ドキュメントリンクは `https://fpce.endlesspixel.cn/website/...` に統一し、ローカルの `website/*.html` パスは書かないでください。
+- `README.md`、`README_zh.md`、`README_zh_TW.md`、`README_ja.md` は構成を揃え、プロジェクト紹介・ダウンロードリンク・サイトへの導線だけを載せます。更新できる言語だけを章構成を揃えて編集してください。残りは保守者・コミュニティが同期します。チュートリアルやコマンド / 設定 / API / FAQ の本文は書かず、`website/` を更新してください。ドキュメントリンクは `https://fpce.endlesspixel.cn/website/...` に統一し、ローカルの `website/*.html` パスは書かないでください。
 - `docs/BUILD*.md` も同様です。
 - サイトのドキュメントは `website/` にあります。実行時の変更は必ず同期してください。HTTP Admin API → `website/api.html` と `website/api/*.html`、`config.yml` / `ai-chat.yml` / `script.yml` の設定項目 → `website/config.html`（`assets/js/config.js`）、コマンドと権限 → `website/commands.html`（`assets/js/commands-data.js`）、PlaceholderAPI → `website/placeholder.html`（`assets/js/placeholder-data.js`）、Java API とプラグイン互換 → `website/java-api.html` / `website/compat.html`。ユーザーに影響する変更は FAQ やトップページの紹介も更新してください。
 - サイトのコード例はコピーして使える状態を保ってください。JSON は有効にし、クエリパラメータのルートを同期し、共通スクリプトに特定ページの相対パスを直書きしないでください。
@@ -85,7 +87,7 @@ OP とコンソールは**任意の**偽プレイヤーを名前で操作でき�
 
 ### コードスタイル
 
-- 自明でない部分だけコメントします。何をするかではなく「なぜそうするか」を 1〜2 行で。使い方を列挙するクラス javadoc や全フィールドへのコメントは削除を求めます。
+- 自明でない部分だけコメントします。何をするかではなく「なぜそうするか」を 1〜2 行で。新しいコメントは英語を推奨します（既存の中国語コメントは翻訳不要です）。使い方を列挙するクラス javadoc や全フィールドへのコメントは削除を求めます。
 - 既存のヘルパー（`Schedulers`、`Reflections`、`ActionManager`）を優先してください。エンティティ操作はそのエンティティのスレッドで行います（Folia）。
 - ユーザー向けの文言は必ず翻訳キー経由にし、ハードコードしないでください。
 

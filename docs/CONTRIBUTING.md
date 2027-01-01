@@ -6,6 +6,11 @@ Thanks for taking the time to contribute. This document covers how to report pro
 codebase is organised, and the conventions this repository follows — reading it first will save
 you a round of review comments.
 
+**Language:** Issues, pull requests, commit messages and reviews are welcome in **English or
+Chinese** — maintainers handle both. Where a convention involves multiple languages (bilingual
+CHANGELOG, bundled locale files, four-language READMEs), write the language you know and leave
+the rest to maintainers and the community; the details are noted below.
+
 ## Reporting bugs and requesting features
 
 - Open an issue at <https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues>. If a template
@@ -66,9 +71,11 @@ are handled inside the version modules.
 
 ### Commits
 
-- English prefix + a description in Chinese: `feat:`, `fix:`, `docs:`, `refactor:`, `ci:`, `chore:`.
+- English prefix + an English (or Chinese) description: `feat:`, `fix:`, `docs:`, `refactor:`,
+  `ci:`, `chore:`. English descriptions are preferred so everyone can follow the history.
 - One commit per change. If you split a feature, split the CHANGELOG entry along with it.
-- Reference the issue or upstream commit in the body, e.g. `借鉴 xiplugin/FakePlayerPlus@7546fea1`.
+- Reference the issue or upstream commit in the body, e.g.
+  `Port xiplugin/FakePlayerPlus@7546fea1` or `借鉴 xiplugin/FakePlayerPlus@7546fea1`.
 
 ### Pull requests
 
@@ -81,6 +88,8 @@ are handled inside the version modules.
 ### CHANGELOG
 
 - `CHANGELOG.md` is bilingual: keep the English and Chinese lists the same length and order.
+  If you only write English, add just the English entry — maintainers will add the matching
+  Chinese entry without changing its position.
 - Only document changes a server owner can perceive (features, fixes, breaking changes, config or
   permission changes). Build scripts, CI, refactors, dead-code cleanup and repository files are
   not changelog material.
@@ -99,14 +108,20 @@ are handled inside the version modules.
   `message_ja.properties`, `message_pt_BR.properties`, `message_ru.properties`, `message_pl.properties`,
   `message_es.properties`, `message_tr.properties`, `message_fr.properties`, `message_de.properties`),
   written as UTF-8 text without `\uXXXX` escapes so the files stay readable on GitHub. Locale code
-  `zh_cn` is an alias of `zh` and has no separate file. `./gradlew check` runs `verifyMessageKeys`,
-  which fails when key sets differ or a bundle contains `\uXXXX` escapes. Messages are parsed with
-  MessageFormat: use `{0}` placeholders and write literal apostrophes as `''`.
+  `zh_cn` is an alias of `zh` and has no separate file. You do **not** need to translate into every
+  language: write the English text in `message.properties`, and if you cannot translate a locale,
+  copy the English text as a temporary placeholder for that key — `verifyMessageKeys` only checks
+  key parity and UTF-8 without `\uXXXX`, and maintainers/community will translate it later.
+  `./gradlew check` runs `verifyMessageKeys`, which fails when key sets differ or a bundle contains
+  `\uXXXX` escapes. Messages are parsed with MessageFormat: use `{0}` placeholders and write
+  literal apostrophes as `''`.
 
 ### Documentation
 
 - `README.md`, `README_zh.md`, `README_zh_TW.md` and `README_ja.md` are kept structurally
-  identical. They contain only the project intro, download links and website documentation links;
+  identical. Update only the language(s) you can write while keeping the section structure aligned;
+  maintainers/community will sync the remaining ones. They contain only the project intro, download
+  links and website documentation links;
   do not add tutorials or command / config / API / FAQ sections there — update `website/` instead.
   Documentation links point to `https://fpce.endlesspixel.cn/website/...`, never to local `website/*.html` paths.
 - `docs/BUILD*.md` follows the same rule.
@@ -124,7 +139,9 @@ follow this rule (`sender.isOp() ? manager.get(name) : manager.get(sender, name)
 ### Code style
 
 - Comment only what is not obvious — a short line explaining *why* something is done that way.
-  Class-level javadoc listing every usage, or a comment on every field, will be asked for removal.
+  New comments in English are preferred; existing Chinese comments are fine and do not need
+  translating. Class-level javadoc listing every usage, or a comment on every field, will be asked
+  for removal.
 - Prefer the existing helpers (`Schedulers`, `Reflections`, `ActionManager`) over ad-hoc calls;
   entity work must run on the entity's own thread (Folia).
 - User-facing text goes through the translation keys, never as a hard-coded string.

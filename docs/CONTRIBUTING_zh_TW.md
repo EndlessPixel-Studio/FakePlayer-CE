@@ -4,6 +4,8 @@
 
 感謝願意花時間貢獻。本文說明如何回報問題、程式碼如何組織，以及本倉庫既有的慣例——先讀一遍能少走不少冤枉路。
 
+**語言**：issue、PR、commit message 與審查都歡迎使用**中文或英文**，維護者都能處理。涉及多語言的慣例（CHANGELOG 雙語、多語言文案、四語 README）只需撰寫自己擅長的語言，其餘由維護者與社群補齊，詳見下文。
+
 ## 回報問題與功能需求
 
 - 在 <https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues> 提 issue，有範本就用範本。
@@ -48,7 +50,7 @@ fakeplayer-dist    把所有東西打包成單一 fakeplayer-fp.buildN.jar
 
 ### 提交
 
-- 英文前綴 + 中文描述：`feat:`、`fix:`、`docs:`、`refactor:`、`ci:`、`chore:`。
+- 英文前綴 + 中文或英文描述：`feat:`、`fix:`、`docs:`、`refactor:`、`ci:`、`chore:`（推薦英文，方便海外貢獻者閱讀歷史）。
 - 一個提交做一件事。拆分提交時，CHANGELOG 條目也要跟著拆。
 - 在 body 裡引用 issue 或上游提交，例如 `借鑑 xiplugin/FakePlayerPlus@7546fea1`。
 
@@ -59,7 +61,7 @@ fakeplayer-dist    把所有東西打包成單一 fakeplayer-fp.buildN.jar
 
 ### CHANGELOG
 
-- 中英雙語，條目數量與順序必須一致。
+- 中英雙語，條目數量與順序必須一致；只寫英文的貢獻者只需新增英文條目，中文由維護者按原位置補譯。
 - 只寫服主能感知的變化（功能、修正、破壞性變更、設定或權限變更）。建置腳本、CI、重構、死碼清理、倉庫檔案都不寫。
 - 一條一兩句話；實作細節放在 Release notes 裡。
 - issue / PR 引用一律寫完整 URL，不要裸寫 `#123`。
@@ -68,11 +70,11 @@ fakeplayer-dist    把所有東西打包成單一 fakeplayer-fp.buildN.jar
 ### 設定
 
 - 改動 `fakeplayer-core/src/main/resources/config.yml` 的鍵或預設值時**必須把頂部 `version:` +1**，並在 CHANGELOG 提一句；僅修正註解措辭不需要。
-- 新增使用者可見文案要補齊全部內建 `message/*.properties`（`message.properties`、`message_zh.properties`、`message_zh_TW.properties`、`message_zh_HK.properties`、`message_ja.properties`、`message_pt_BR.properties`、`message_ru.properties`、`message_pl.properties`、`message_es.properties`、`message_tr.properties`、`message_fr.properties`、`message_de.properties`），直接寫 UTF-8 原文（不要 `\uXXXX` 轉義，確保在 GitHub 上可直接閱讀）；語言代碼 `zh_cn` 是 `zh` 的別名，沒有獨立檔案。`./gradlew check` 會透過 `verifyMessageKeys` 檢查所有語言檔案的 key 集合一致，並拒絕 `\uXXXX` 轉義。訊息按 MessageFormat 解析：佔位符用 `{0}`（不要 `%s`），字面單引號寫 `''`。
+- 新增使用者可見文案要補齊全部內建 `message/*.properties`（`message.properties`、`message_zh.properties`、`message_zh_TW.properties`、`message_zh_HK.properties`、`message_ja.properties`、`message_pt_BR.properties`、`message_ru.properties`、`message_pl.properties`、`message_es.properties`、`message_tr.properties`、`message_fr.properties`、`message_de.properties`），直接寫 UTF-8 原文（不要 `\uXXXX` 轉義，確保在 GitHub 上可直接閱讀）；語言代碼 `zh_cn` 是 `zh` 的別名，沒有獨立檔案。不需要自己翻譯所有語言：在 `message.properties` 寫英文原文，不會某種語言時把該 key 的英文原文暫時填進去即可，`verifyMessageKeys` 只檢查 key 集合一致與 UTF-8 無 `\uXXXX`，翻譯由維護者與社群後續補齊。`./gradlew check` 會透過 `verifyMessageKeys` 檢查所有語言檔案的 key 集合一致，並拒絕 `\uXXXX` 轉義。訊息按 MessageFormat 解析：佔位符用 `{0}`（不要 `%s`），字面單引號寫 `''`。
 
 ### 文件
 
-- `README.md`、`README_zh.md`、`README_zh_TW.md`、`README_ja.md` 結構保持一致，只保留專案簡介、下載連結與官網文件入口；不要再寫教學或指令 / 設定 / API / FAQ 正文，改動請同步到 `website/`。文件連結統一寫 `https://fpce.endlesspixel.cn/website/...`，不要寫本機 `website/*.html` 路徑。
+- `README.md`、`README_zh.md`、`README_zh_TW.md`、`README_ja.md` 結構保持一致，只保留專案簡介、下載連結與官網文件入口；只需更新自己擅長的語言並保持章節結構對齊，其餘語言由維護者與社群同步。不要再寫教學或指令 / 設定 / API / FAQ 正文，改動請同步到 `website/`。文件連結統一寫 `https://fpce.endlesspixel.cn/website/...`，不要寫本機 `website/*.html` 路徑。
 - `docs/BUILD*.md` 同理。
 - 官網文件在 `website/`，執行期變更必須同步：HTTP 管理 API → `website/api.html` 與 `website/api/*.html`；`config.yml` / `ai-chat.yml` / `script.yml` 設定項 → `website/config.html`（`assets/js/config.js`）；指令與權限 → `website/commands.html`（`assets/js/commands-data.js`）；PlaceholderAPI → `website/placeholder.html`（`assets/js/placeholder-data.js`）；Java API 與外掛相容 → `website/java-api.html`、`website/compat.html`。影響使用者的變更也要同步 FAQ 或首頁特色說明。
 - 官網範例程式碼必須可直接複製：JSON 要合法，查詢參數路由要同步，共用指令稿不要寫死某一頁的相對路徑。
@@ -84,7 +86,7 @@ op 與主控台可以依名稱操作**任意**假人；一般玩家只能操作�
 
 ### 程式風格
 
-- 只註解不顯然的部分——用一兩行說明「為什麼這樣做」。列舉用法的類別開頭 javadoc、替每個欄位掛註解，都會被要求刪掉。
+- 只註解不顯然的部分——用一兩行說明「為什麼這樣做」。新註解推薦英文（既有中文註解無須翻譯）。列舉用法的類別開頭 javadoc、替每個欄位掛註解，都會被要求刪掉。
 - 優先使用既有工具（`Schedulers`、`Reflections`、`ActionManager`）；實體操作必須在實體所屬執行緒執行（Folia）。
 - 面向使用者的文字走翻譯鍵，不要硬寫字串。
 
