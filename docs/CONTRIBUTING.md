@@ -72,9 +72,15 @@ are handled inside the version modules.
 
 ### Pull requests
 
-- Small changes (docs, a config key, a single-file fix, version bump) can go straight to `master`.
+- `master` is protected by the `CI running` repository ruleset: `Check` and `Build` must pass, the
+  branch must be up to date with `master` before pushing or merging, and force pushes or branch
+  deletions are blocked.
+- Small changes (docs, a config key, a single-file fix, version bump) can still be pushed directly
+  to `master` by maintainers once those checks pass; pull requests are preferred so CI can verify
+  the full diff first.
 - Larger features or changes touching many modules go through a branch and a pull request, so CI
-  can verify the full build first.
+  can verify the full build first. If `master` advances while your PR is open, update the PR branch
+  before merging.
 
 ### CHANGELOG
 

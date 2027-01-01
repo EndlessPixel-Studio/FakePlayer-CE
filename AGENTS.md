@@ -123,5 +123,5 @@ docs/              四语 BUILD / CONTRIBUTING / CODE_OF_CONDUCT / SECURITY / fi
 
 - commit message：英文前缀 + 中文描述（`feat:` / `fix:` / `docs:` / `chore:` / `ci:`）。
 - 修复引用 issue 放 commit body，用绝对 URL。
-- 小改动（文档、单个配置项、单文件修复、版本号）可直接进 `master`；跨多模块的大功能走分支 + PR，让 CI 先验证。
+- `master` 受 `CI running` 规则集保护：需 `Check` / `Build` 通过且推送或合并前与最新 `master` 同步，禁止强推与删除。小改动（文档、单个配置项、单文件修复、版本号）可直接进 `master`；跨多模块的大功能走分支 + PR，让 CI 先验证。
 - 不要改写已推送的历史或 force push。
