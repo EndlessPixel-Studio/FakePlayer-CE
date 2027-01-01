@@ -84,8 +84,8 @@ public record SpawnJsonRequest(
     if ((x == null) != (y == null) || (y == null) != (z == null)) {
       throw new Invalid("fakeplayer.command.spawn.json.error.coordinates");
     }
-    var yaw = number(root, "yaw");
-    var pitch = number(root, "pitch");
+    var yaw = floatNumber(root, "yaw");
+    var pitch = floatNumber(root, "pitch");
 
     Long lifespan = null;
     var lifespanEl = root.get("lifespan_seconds");
@@ -100,16 +100,7 @@ public record SpawnJsonRequest(
       lifespan = value.longValue();
     }
 
-    return new SpawnJsonRequest(
-        name,
-        uuid,
-        world,
-        x,
-        y,
-        z,
-        yaw == null ? null : yaw.floatValue(),
-        pitch == null ? null : pitch.floatValue(),
-        lifespan);
+    return new SpawnJsonRequest(name, uuid, world, x, y, z, yaw, pitch, lifespan);
   }
 
   private static @Nullable String text(@NotNull JsonObject root, @NotNull String key) {
@@ -121,6 +112,19 @@ public record SpawnJsonRequest(
       throw new Invalid("fakeplayer.command.spawn.json.error.type", key, "string");
     }
     return el.getAsString();
+  }
+
+  private static @Nullable Float floatNumber(@NotNull JsonObject root, @NotNull String key) {
+    var value = number(root, key);
+    if (value == null) {
+      return null;
+    }
+    var result = value.floatValue();
+    if (!Float.isFinite(result)) {
+      // 超出 float 范围的有限 double 会变成 Infinity, 发给客户端会让假人被踢下线
+      throw new Invalid("fakeplayer.command.spawn.json.error.type", key, "finite number");
+    }
+    return result;
   }
 
   private static @Nullable Double number(@NotNull JsonObject root, @NotNull String key) {
