@@ -229,13 +229,33 @@ public class AiChatCorpusStore {
 
   private void trimLocked() {
     while (this.summaries.size() > config.getLearningMaxEntries()) {
-      this.summaries.remove(0);
+      forgetFingerprintLocked(this.summaries.remove(0).fingerprint());
     }
     var budget = config.getLearningMaxChars();
     var chars = this.summaries.stream().mapToInt(entry -> entry.text().length()).sum();
     while (chars > budget && !this.summaries.isEmpty()) {
-      chars -= this.summaries.remove(0).text().length();
+      var removed = this.summaries.remove(0);
+      chars -= removed.text().length();
+      forgetFingerprintLocked(removed.fingerprint());
     }
+  }
+
+  /** 条目被容量淘汰后, 若队列与语料里都不再引用它的指纹, 一并移除, 避免去重集合无界增长。 */
+  private void forgetFingerprintLocked(@NotNull String fingerprint) {
+    if (fingerprint.isEmpty()) {
+      return;
+    }
+    for (var entry : this.raw) {
+      if (fingerprint.equals(entry.fingerprint())) {
+        return;
+      }
+    }
+    for (var entry : this.summaries) {
+      if (fingerprint.equals(entry.fingerprint())) {
+        return;
+      }
+    }
+    this.fingerprints.remove(fingerprint);
   }
 
   private void loadLocked() {
