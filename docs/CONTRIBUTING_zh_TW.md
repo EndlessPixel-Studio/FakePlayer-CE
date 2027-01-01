@@ -54,9 +54,8 @@ fakeplayer-dist    把所有東西打包成單一 fakeplayer-fp.buildN.jar
 
 ### PR
 
-- `master` 受 `CI running` 倉庫規則集保護：`Check` 與 `Build` 必須通過、推送或合併前需與最新 `master` 保持同步，並禁止強推與刪除分支。
-- 小改動（文件、加一個設定項、單檔修正、版本號預置）維護者仍可直接推 `master`，但必須通過上述檢查；更推薦走 PR，方便 CI 先驗證完整差異。
-- 較大的功能或跨模組改動走分支 + PR，讓 CI 先跑完整建置。PR 期間若 `master` 有新提交，合併前先同步 PR 分支。
+- `master` 受 `CI running` 倉庫規則集保護：`Check` 與 `Build` 必須通過、合併前需與最新 `master` 保持同步，並禁止強推與刪除分支。
+- 所有改動請走分支 + PR，讓 CI 先驗證完整建置；PR 期間若 `master` 有新提交，合併前先同步 PR 分支。
 
 ### CHANGELOG
 
