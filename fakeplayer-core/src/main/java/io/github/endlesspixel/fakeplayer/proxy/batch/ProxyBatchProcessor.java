@@ -217,12 +217,20 @@ public final class ProxyBatchProcessor {
       reply.send(messages.invalidCommand());
       return null;
     }
-    if (pending.size() >= MAX_PENDING) {
+    PendingBatch batch;
+    // 与 handleResult/expire 同一把锁, 保证并发 /fpbatch run 时 MAX_PENDING 真正生效
+    synchronized (this) {
+      if (pending.size() >= MAX_PENDING) {
+        batch = null;
+      } else {
+        batch = new PendingBatch(requestId, reply, messages, targets);
+        pending.put(requestId, batch);
+      }
+    }
+    if (batch == null) {
       reply.send(messages.busy());
       return null;
     }
-    var batch = new PendingBatch(requestId, reply, messages, targets);
-    pending.put(requestId, batch);
     for (var target : targets) {
       try {
         transport.send(target, payload);
