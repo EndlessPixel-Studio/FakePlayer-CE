@@ -66,7 +66,7 @@
     { code: 500, label: '内部异常', json: '{\n  "status": "failure",\n  "msg": "Internal error."\n}' },
   ];
 
-  const escapeHtml = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const escapeHtml = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const slugOf = (item) => 'ep-' + item.path.replace(/^\//, '').replace(/\//g, '-');
   const sidebarNav = document.getElementById('sidebarNav');
   const list = document.getElementById('endpointList');
@@ -162,7 +162,7 @@
     let html = '';
     GROUP_ORDER.forEach((group) => {
       const items = endpoints.filter((e) => e.group === group);
-      html += '<section class="ep-section" id="group-' + group + '" data-group="' + escapeHtml(group) + '">' +
+      html += '<section class="ep-section" id="group-' + escapeHtml(group) + '" data-group="' + escapeHtml(group) + '">' +
         '<h2 class="group-title">' + escapeHtml(group) + '</h2>' +
         items.map(cardHtml).join('') +
         '</section>';
@@ -176,7 +176,7 @@
       '<a href="#general-status">通用错误响应</a>' +
       '<a href="#general-security">安全建议</a>';
     GROUP_ORDER.forEach((group) => {
-      html += '<a class="toc-group" href="#group-' + group + '">' + escapeHtml(group) + '</a>';
+      html += '<a class="toc-group" href="#group-' + escapeHtml(group) + '">' + escapeHtml(group) + '</a>';
       endpoints.filter((e) => e.group === group).forEach((item) => {
         html += '<a class="toc-ep" href="#' + slugOf(item) + '" data-toc="' + slugOf(item) + '">' +
           '<code>' + escapeHtml(item.path) + '</code></a>';

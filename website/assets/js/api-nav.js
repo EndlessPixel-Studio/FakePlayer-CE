@@ -11,18 +11,33 @@
   // 1) 侧栏：搜索 + 分组端点导航
   const sidebarNav = document.getElementById('apiSidebarNav');
   if (sidebarNav && endpoints.length) {
-    let html = '<a class="side-item side-home" href="' + PREFIX + 'api.html">API 索引</a>';
+    while (sidebarNav.firstChild) sidebarNav.removeChild(sidebarNav.firstChild);
+    const home = document.createElement('a');
+    home.className = 'side-item side-home';
+    home.href = PREFIX + 'api.html';
+    home.textContent = 'API 索引';
+    sidebarNav.appendChild(home);
     groups.forEach((group) => {
-      html += '<p class="nav-group">' + group + '</p>';
+      const title = document.createElement('p');
+      title.className = 'nav-group';
+      title.textContent = group;
+      sidebarNav.appendChild(title);
       endpoints.filter((e) => e.group === group).forEach((item) => {
         const slug = slugOf(item);
-        html += '<a class="side-item' + (slug === current ? ' active' : '') + '" href="' +
-          PREFIX + 'api/' + slug + '">' +
-          '<span class="method-badge">' + (item.method || 'GET') + '</span>' +
-          '<span class="side-name">' + item.name + '</span></a>';
+        const link = document.createElement('a');
+        link.className = 'side-item' + (slug === current ? ' active' : '');
+        link.href = PREFIX + 'api/' + slug;
+        const badge = document.createElement('span');
+        badge.className = 'method-badge';
+        badge.textContent = item.method || 'GET';
+        const name = document.createElement('span');
+        name.className = 'side-name';
+        name.textContent = item.name;
+        link.appendChild(badge);
+        link.appendChild(name);
+        sidebarNav.appendChild(link);
       });
     });
-    sidebarNav.innerHTML = html;
 
     const filter = document.getElementById('endpointFilter');
     if (filter) {
@@ -50,18 +65,50 @@
   const main = document.querySelector('.api-main');
   if (tocNav && main) {
     const sections = main.querySelectorAll('#overview, section[id]');
-    tocNav.innerHTML = Array.from(sections).map((s) =>
-      '<a href="#' + s.id + '">' + (s.dataset.toc || s.id) + '</a>').join('');
+    while (tocNav.firstChild) tocNav.removeChild(tocNav.firstChild);
+    Array.from(sections).forEach((s) => {
+      const link = document.createElement('a');
+      link.href = '#' + s.id;
+      link.textContent = s.dataset.toc || s.id;
+      tocNav.appendChild(link);
+    });
 
     // 详情页追加“相关”元信息区
     if (current) {
       const meta = document.createElement('div');
       meta.className = 'toc-meta';
-      meta.innerHTML =
-        '<p class="toc-title">相关</p>' +
-        '<div><span>鉴权</span><code>Bearer</code></div>' +
-        '<div><span>限流</span><code>10 次/60s</code></div>' +
-        '<button type="button" class="page-copy toc-copy"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>复制本页链接</button>';
+      const title = document.createElement('p');
+      title.className = 'toc-title';
+      title.textContent = '相关';
+      meta.appendChild(title);
+      [['鉴权', 'Bearer'], ['限流', '10 次/60s']].forEach(([label, value]) => {
+        const row = document.createElement('div');
+        const span = document.createElement('span');
+        span.textContent = label;
+        const code = document.createElement('code');
+        code.textContent = value;
+        row.appendChild(span);
+        row.appendChild(code);
+        meta.appendChild(row);
+      });
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.className = 'page-copy toc-copy';
+      const ns = 'http://www.w3.org/2000/svg';
+      const svg = document.createElementNS(ns, 'svg');
+      [['width', '12'], ['height', '12'], ['viewBox', '0 0 24 24'], ['fill', 'none'],
+        ['stroke', 'currentColor'], ['stroke-width', '2'], ['stroke-linecap', 'round'],
+        ['stroke-linejoin', 'round'], ['aria-hidden', 'true']].forEach(([k, v]) => svg.setAttribute(k, v));
+      const rect = document.createElementNS(ns, 'rect');
+      [['width', '14'], ['height', '14'], ['x', '8'], ['y', '8'], ['rx', '2'], ['ry', '2']]
+        .forEach(([k, v]) => rect.setAttribute(k, v));
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', 'M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2');
+      svg.appendChild(rect);
+      svg.appendChild(path);
+      copyBtn.appendChild(svg);
+      copyBtn.appendChild(document.createTextNode('复制本页链接'));
+      meta.appendChild(copyBtn);
       tocNav.parentElement.appendChild(meta);
     }
 
@@ -91,9 +138,19 @@
     if (index !== -1) {
       const prev = endpoints[index - 1];
       const next = endpoints[index + 1];
-      pager.innerHTML =
-        (prev ? '<a href="' + PREFIX + 'api/' + slugOf(prev) + '">← ' + prev.name + '</a>' : '') +
-        (next ? '<a href="' + PREFIX + 'api/' + slugOf(next) + '">' + next.name + ' →</a>' : '');
+      while (pager.firstChild) pager.removeChild(pager.firstChild);
+      if (prev) {
+        const link = document.createElement('a');
+        link.href = PREFIX + 'api/' + slugOf(prev);
+        link.textContent = '← ' + prev.name;
+        pager.appendChild(link);
+      }
+      if (next) {
+        const link = document.createElement('a');
+        link.href = PREFIX + 'api/' + slugOf(next);
+        link.textContent = next.name + ' →';
+        pager.appendChild(link);
+      }
     }
   }
 

@@ -4,7 +4,7 @@
   if (!placeholders.length) return;
 
   const escapeHtml = (v) =>
-    String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const allTokens = (p) => [p.token].concat(p.aliases || []);
   const tokenText = (p) => allTokens(p).join(' / ');
 

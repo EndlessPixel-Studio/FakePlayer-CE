@@ -10,7 +10,7 @@
     return commands.find((c) => c.slug === value) || commands[0];
   };
 
-  const escapeHtml = (v) => String(v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const escapeHtml = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const sidebarNav = document.getElementById('commandSidebarNav');
   const page = document.getElementById('commandPage');
   const tocNav = document.getElementById('commandTocNav');
