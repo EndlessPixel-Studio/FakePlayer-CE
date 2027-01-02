@@ -13,7 +13,7 @@
         scriptItems.push({ group, path, v, t, d, n: n || '' });
       }
 
-      add('基础', 'version', 58, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
+      add('基础', 'version', 59, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
       add('语言 / Language', 'i18n.locale', 'zh', 'string', '插件消息与命令帮助使用的语言。', '可选：en、zh、zh_cn、zh_tw、zh_hk、ja、pt_br、ru、pl、es、tr、fr、de。大小写不敏感，连字符也会被接受。');
       add('数量限制 / Limits', 'server-limit', 1000, 'int', '整台服务器同时存在的假人总数上限。');
       add('数量限制 / Limits', 'player-limit', 1, 'int', '每个玩家默认可召唤的假人数量上限。');
@@ -61,7 +61,8 @@
       add('移除与死亡 / Removal', 'kick-on-dead', true, 'bool', '假人死亡时是否直接踢出。', '设为 false 后可以用 /fp respawn 重生。');
       add('移除与死亡 / Removal', 'death-message', false, 'bool', '是否广播假人的死亡消息。', '仅在 kick-on-dead 为 true 时生效。');
       add('移除与死亡 / Removal', 'advancements', true, 'bool', '假人是否像真实玩家一样达成并播报成就。', '关闭后不会授予任何进度，也不会写入进度存档。');
-      add('兼容性 / Compatibility', 'prevent-kicking', 'ON_SPAWNING', 'enum', '防止假人被其它插件或 /kick 踢出。', '可选 NEVER、ON_SPAWNING、ALWAYS。登录插件在下 1 tick 踢人时用 ALWAYS。');
+      add('兼容性 / Compatibility', 'prevent-kicking.mode', 'ON_SPAWNING', 'string', '防止假人被其它插件或 /kick 踢出。', '可选 NEVER、ON_SPAWNING、ALWAYS。登录插件在下 1 tick 踢人时用 ALWAYS；旧版 prevent-kicking: ON_SPAWNING 标量写法仍兼容。');
+      add('兼容性 / Compatibility', 'prevent-kicking.ignore-reasons', [], 'list', '按踢出原因关键字忽略（不区分大小写的子串匹配），命中时取消本次踢出。', '适合屏蔽 failed to inject into a channel、login timeout、登录超时等第三方误踢；留空表示不启用；假人插件自身移除原因始终优先。');
       add('兼容性 / Compatibility', 'forced-execution', false, 'bool', '在不支持的 MC 版本上强制运行，忽略 NMSBridge 版本检查。', '可能导致 NMS 不兼容崩溃，仅用于测试新版本。');
       add('兼容性 / Compatibility', 'share-fakeplayer', false, 'bool', '是否允许不同玩家共享同一个假人。', '开启后同一名称始终对应同一 UUID；关闭时绑定会保留到 /fp rename 等操作解绑。');
       add('性能保护 / TPS protection', 'tps-adaptive.enabled', false, 'bool', '按最近 1 分钟平均 TPS 动态调整每位玩家的假人上限。');
@@ -327,6 +328,7 @@
         'auto-login': '自动登录父节点。下面同时包含命令模板登录和随机密码设置。',
         'auto-login.command': '命令模板登录。适用于没有 API 自动免登录兼容的登录插件。',
         'auto-login.random-password': '随机密码生成规则，只在使用命令模板登录时有效。',
+        'prevent-kicking': '防止假人被其他插件踢出的父节点，包含 mode 与 ignore-reasons。',
         'http-admin': 'HTTP 管理接口父节点。启用前请先配置 token、监听地址和白名单。',
         'http-admin.cors': '跨域请求设置。默认关闭，浏览器面板需要跨域访问时才开启。',
         'http-admin.rate-limit': '限流与失败锁定。可以缓解暴力猜测令牌和误调用。',
@@ -389,7 +391,9 @@
         'kick-on-dead': { tip: '默认 true，死亡即退出。设为 false 后可用 /fp respawn 让假人重生。', related: '/fp respawn' },
         'death-message': { tip: '广播死亡消息会让在线玩家看到假人死亡，调试时可能有点吵。' },
         'advancements': { tip: '关闭后假人不会推进任何进度，也不会写入 advancement 存档，可明显减少无意义数据。' },
-        'prevent-kicking': { d: '防止其他插件或 /kick 把假人踢掉。NEVER 不处理，ON_SPAWNING 只在生成时防护，ALWAYS 始终防护。', tip: 'PacketEvents 报 failed to inject 或登录插件下一 tick 踢人时，用 ALWAYS。' },
+        'prevent-kicking': { d: '防止其他插件或 /kick 把假人踢掉。可配置 mode 与 ignore-reasons；旧版标量写法仍兼容。', tip: 'PacketEvents 注入失败或登录超时等误踢可加入 ignore-reasons；真正需要拦截所有踢出时用 mode: ALWAYS。' },
+        'prevent-kicking.mode': { d: 'NEVER 不处理，ON_SPAWNING 只在生成时防护，ALWAYS 始终防护。', tip: '登录插件下一 tick 踢人时用 ALWAYS。' },
+        'prevent-kicking.ignore-reasons': { d: '踢出原因关键字列表（不区分大小写子串匹配），命中即忽略本次踢出。', tip: '仅对假人生效；假人插件自身的移除原因前缀优先级更高；NEVER 模式下不生效。' },
         'forced-execution': { tip: '仅用于在新版本发布后测试。生产环境强制运行可能直接崩溃。' },
         'share-fakeplayer': { d: '开启后同一名称始终映射到同一 UUID，不同玩家可轮流控制同一个假人。', tip: '关闭时名称与 UUID 会长期绑定，直到 /fp rename 等操作释放名称。', related: '/fp rename' },
         'tps-adaptive.enabled': { tip: '适合假人多、主线程压力大的服务器；低 TPS 时会自动下调每人上限。' },

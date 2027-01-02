@@ -323,6 +323,9 @@ public class FakeplayerConfig extends PluginConfig {
   /** 防止踢出 */
   private PreventKicking preventKicking;
 
+  /** 按踢出原因关键字忽略 (小写, 已去除空白项) */
+  private List<String> preventKickingIgnoreReasons = List.of();
+
   /** invsee 实现方式 */
   private InvseeImplement invseeImplement;
 
@@ -711,6 +714,7 @@ public class FakeplayerConfig extends PluginConfig {
     this.updateIgnoreSslErrors = file.getBoolean("update-ignore-ssl-errors", false);
     this.namePattern = getNamePattern(file);
     this.preventKicking = this.getPreventKicking(file);
+    this.preventKickingIgnoreReasons = this.getPreventKickingIgnoreReasons(file);
     this.nameTemplate = getNameTemplate(file);
     this.namePrefix = file.getString("name-prefix", "");
     this.nameSuffix = file.getString("name-suffix", "");
@@ -1100,8 +1104,37 @@ public class FakeplayerConfig extends PluginConfig {
       return PreventKicking.ON_SPAWNING;
     }
 
-    return ConfigUtils.getEnum(
-        file, "prevent-kicking", PreventKicking.class, PreventKicking.ON_SPAWNING);
+    if (file.isConfigurationSection("prevent-kicking")) {
+      return ConfigUtils.getEnum(
+          file, "prevent-kicking.mode", PreventKicking.class, PreventKicking.ON_SPAWNING);
+    }
+    // 兼容旧版 prevent-kicking: ON_SPAWNING 标量写法
+    var legacy = file.getString("prevent-kicking");
+    if (legacy != null && !legacy.isBlank()) {
+      try {
+        return PreventKicking.valueOf(legacy.trim().toUpperCase(Locale.ROOT));
+      } catch (IllegalArgumentException e) {
+        log.warning("Invalid prevent-kicking mode '" + legacy + "', using ON_SPAWNING");
+      }
+    }
+    return PreventKicking.ON_SPAWNING;
+  }
+
+  private @NotNull List<String> getPreventKickingIgnoreReasons(@NotNull FileConfiguration file) {
+    if (!file.isConfigurationSection("prevent-kicking")) {
+      return List.of();
+    }
+    var raw = file.getStringList("prevent-kicking.ignore-reasons");
+    if (raw.isEmpty()) {
+      return List.of();
+    }
+    return raw.stream()
+        .filter(Objects::nonNull)
+        .map(String::trim)
+        .filter(value -> !value.isEmpty())
+        .map(value -> value.toLowerCase(Locale.ROOT))
+        .distinct()
+        .toList();
   }
 
   /** 解析 name-style 一次, 颜色与装饰共用 (原先两个方法各拆一遍同样的字符串) */
