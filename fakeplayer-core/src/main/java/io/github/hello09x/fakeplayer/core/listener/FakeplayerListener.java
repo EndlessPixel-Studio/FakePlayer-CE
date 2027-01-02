@@ -16,11 +16,14 @@ import io.github.hello09x.devtools.core.utils.ComponentUtils;
 import io.github.hello09x.devtools.core.utils.MetadataUtils;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
+import io.github.hello09x.fakeplayer.core.config.PreventKicking;
 import io.github.hello09x.fakeplayer.core.constant.MetadataKeys;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
 import io.github.hello09x.fakeplayer.core.repository.FakeplayerProfileRepository;
 import io.github.hello09x.fakeplayer.core.repository.UsedIdRepository;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
+import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.logging.Logger;
 import org.bukkit.Bukkit;
@@ -38,6 +41,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.server.PluginDisableEvent;
 import org.bukkit.metadata.MetadataValue;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 @Singleton
 public class FakeplayerListener implements Listener {
@@ -101,12 +105,25 @@ public class FakeplayerListener implements Listener {
       return;
     }
 
-    if (ComponentUtils.toString(event.reason())
-        .startsWith(FakeplayerManager.REMOVAL_REASON_PREFIX)) {
+    var reason = ComponentUtils.toString(event.reason());
+    if (reason.startsWith(FakeplayerManager.REMOVAL_REASON_PREFIX)) {
       return;
     }
 
-    switch (config.getPreventKicking()) {
+    var mode = config.getPreventKicking();
+    if (mode == PreventKicking.NEVER) {
+      return;
+    }
+    if (matchesIgnoreReason(reason, config.getPreventKickingIgnoreReasons())) {
+      event.setCancelled(true);
+      log.fine(
+          String.format(
+              "Ignored kick of fake player '%s' due to configured reason keyword: %s",
+              player.getName(), reason));
+      return;
+    }
+
+    switch (mode) {
       case ON_SPAWNING -> {
         if (spawning) {
           event.setCancelled(true);
@@ -123,6 +140,23 @@ public class FakeplayerListener implements Listener {
                 "Canceled kicking fake player '%s' due to your configuration", player.getName()));
       }
     }
+  }
+
+  static boolean matchesIgnoreReason(@Nullable String reason, @Nullable List<String> keywords) {
+    if (reason == null || reason.isEmpty() || keywords == null || keywords.isEmpty()) {
+      return false;
+    }
+    var lower = reason.toLowerCase(Locale.ROOT);
+    for (var keyword : keywords) {
+      if (keyword == null) {
+        continue;
+      }
+      var normalized = keyword.trim().toLowerCase(Locale.ROOT);
+      if (!normalized.isEmpty() && lower.contains(normalized)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /** 死亡退出游戏 */
