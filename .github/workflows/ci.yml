@@ -52,8 +52,6 @@ jobs:
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    outputs:
-      cache-hit: ${{ steps.gradle-cache.outputs.cache-hit }}
     steps:
       - uses: actions/checkout@v7
 
@@ -65,31 +63,17 @@ jobs:
           java-version: '25'
           distribution: 'temurin'
 
-      - name: Cache Paperweight
-        uses: actions/cache@v6
-        with:
-          path: |
-            ~/.gradle/caches/paperweight
-            **/build/paperweight
-          key: ${{ runner.os }}-paperweight-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
-          restore-keys: |
-            ${{ runner.os }}-paperweight-
-
       # 格式由 format.yml 负责 (任意分支 push + PR 都会跑), 这里只构建,
       # 不再重复执行 spotlessCheck。
       - name: Setup Gradle
-        id: gradle-cache
         uses: gradle/actions/setup-gradle@v6
         with:
           # 默认行为: 默认分支 push 才写缓存, PR 只读 (等于省掉一次 post save)
+          # wrapper 发行包由 setup-gradle 单独缓存; paperweight 缓存在
+          # ~/.gradle/caches/paperweight-userdev, 随 caches 一起缓存。
           gradle-home-cache-includes: |
             caches
-            wrapper
             notifications
-          # paperweight 的 Minecraft jar 已经有独立的 cache 步骤, 不再跟着
-          # Gradle Home 一起存一遍 (否则每次 push 要多传几百 MB)。
-          gradle-home-cache-excludes: |
-            caches/paperweight
 
       - name: Build
         run: ./gradlew :fakeplayer-dist:shadowJar --build-cache --parallel --console=plain -Dorg.gradle.workers.max=4
