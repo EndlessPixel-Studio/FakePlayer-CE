@@ -23,6 +23,5 @@ public interface Singletons {
       new SingletonSupplier<>(
           () -> Main.getInjector().getInstance(FakeplayerAutofishManager.class));
   Supplier<FakeplayerAutoEatManager> autoEatManager =
-      new SingletonSupplier<>(
-          () -> Main.getInjector().getInstance(FakeplayerAutoEatManager.class));
+      new SingletonSupplier<>(() -> Main.getInjector().getInstance(FakeplayerAutoEatManager.class));
 }

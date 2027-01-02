@@ -2,13 +2,13 @@ package io.github.hello09x.fakeplayer.core.manager;
 
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import io.github.hello09x.devtools.core.utils.BlockUtils;
 import io.github.hello09x.fakeplayer.api.spi.ActionSetting;
 import io.github.hello09x.fakeplayer.api.spi.ActionType;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.constant.MetadataKeys;
 import io.github.hello09x.fakeplayer.core.manager.action.ActionManager;
-import io.github.hello09x.fakeplayer.core.util.BlockUtils;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import java.util.Locale;
 import net.kyori.adventure.util.Ticks;

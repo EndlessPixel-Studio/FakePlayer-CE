@@ -12,8 +12,8 @@ import org.jetbrains.annotations.NotNull;
 /**
  * 记录本插件为假人临时注册的 AuthMe 账号。
  *
- * <p>AuthMe 6 的 {@code forceLogin} 对没有数据库账号的玩家无效, 因此假人需要临时账号; 记录名字后
- * 退出时才能安全反注册, 同时避免把同名真人账号误当成假人账号处理。
+ * <p>AuthMe 6 的 {@code forceLogin} 对没有数据库账号的玩家无效, 因此假人需要临时账号; 记录名字后 退出时才能安全反注册,
+ * 同时避免把同名真人账号误当成假人账号处理。
  */
 public final class AuthMeBotAccountStore {
 

@@ -12,8 +12,7 @@ import org.jetbrains.annotations.NotNull;
  * AuthMe (AuthMeReloaded) 兼容实现。
  *
  * <p>AuthMe 5.x 暴露 {@code AuthMeApi}, 6.x 重写后改名为 {@code AuthmeApi} 且 {@code forceLogin} 对无数据库账号的玩家
- * 不再生效。这里通过目标插件自身的类加载器动态绑定两套 API, 为假人注册临时账号并自动登录, 退出时反注册;
- * 同名账号若不是本插件创建的则跳过, 避免劫持真人账号。
+ * 不再生效。这里通过目标插件自身的类加载器动态绑定两套 API, 为假人注册临时账号并自动登录, 退出时反注册; 同名账号若不是本插件创建的则跳过, 避免劫持真人账号。
  */
 public class AuthMeCompat implements LoginCompat {
 
@@ -53,7 +52,12 @@ public class AuthMeCompat implements LoginCompat {
     store.clear();
     Main.getInstance()
         .getLogger()
-        .info("AuthMe API bound: " + apiClass.getName() + ", cleaned " + leftovers.size() + " stale bot accounts");
+        .info(
+            "AuthMe API bound: "
+                + apiClass.getName()
+                + ", cleaned "
+                + leftovers.size()
+                + " stale bot accounts");
   }
 
   @Override
@@ -71,9 +75,7 @@ public class AuthMeCompat implements LoginCompat {
       var registered = (boolean) isRegisteredMethod.invoke(api, name);
       if (registered) {
         if (!store().contains(name)) {
-          Main.getInstance()
-              .getLogger()
-              .warning("跳过 AuthMe 账号 " + name + " 的假人登录: 该账号并非由本插件创建");
+          Main.getInstance().getLogger().warning("跳过 AuthMe 账号 " + name + " 的假人登录: 该账号并非由本插件创建");
           return;
         }
         forceLoginMethod.invoke(api, fakePlayer);
@@ -146,7 +148,8 @@ public class AuthMeCompat implements LoginCompat {
         isRegisteredMethod = isRegistered;
         forceLoginMethod = forceLogin;
         isAuthenticatedMethod = findMethod(clazz, "isAuthenticated", Player.class);
-        forceRegisterAutoMethod = findMethod(clazz, "forceRegister", Player.class, String.class, boolean.class);
+        forceRegisterAutoMethod =
+            findMethod(clazz, "forceRegister", Player.class, String.class, boolean.class);
         forceRegisterMethod = findMethod(clazz, "forceRegister", Player.class, String.class);
         forceUnregisterNameMethod = findMethod(clazz, "forceUnregister", String.class);
         forceUnregisterPlayerMethod = findMethod(clazz, "forceUnregister", Player.class);
@@ -215,9 +218,7 @@ public class AuthMeCompat implements LoginCompat {
     try {
       forceUnregisterNameMethod.invoke(apiInstance(), name);
     } catch (Throwable t) {
-      Main.getInstance()
-          .getLogger()
-          .warning("无法清理 AuthMe 临时账号 " + name + ": " + t.getMessage());
+      Main.getInstance().getLogger().warning("无法清理 AuthMe 临时账号 " + name + ": " + t.getMessage());
     }
   }
 

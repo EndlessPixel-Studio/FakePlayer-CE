@@ -131,9 +131,7 @@ public final class FakeplayerAutoEatManager implements Listener {
           if (player.isOnline()) {
             inventory.setHeldItemSlot(previousSlot);
             actionManager.setAction(
-                player,
-                ActionType.USE,
-                previousUse == null ? ActionSetting.stop() : previousUse);
+                player, ActionType.USE, previousUse == null ? ActionSetting.stop() : previousUse);
           }
           eating.remove(uuid);
         });
