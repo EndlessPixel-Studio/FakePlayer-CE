@@ -13,8 +13,10 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 ## fp.build29 - (Not published | 未发布)
 
 ### English
+- **Fixed `/fp update changelog` collapsing release notes into one line ([#313](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/313)).** The command now renders Markdown with line breaks preserved so headings, bullet points and paragraphs stay readable, while AI chat replies keep their single-line format.
 
 ### 中文
+- **修复 `/fp update changelog` 把更新日志挤成一行的问题（[#313](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/313)）。** 命令现使用保留换行的 Markdown 渲染，标题、列表项与段落保持多行可读；AI 聊天的单行格式保持不变。
 
 ## fp.build28 - 2027-01-02
 
