@@ -1464,6 +1464,32 @@
   },
   {
     "group": "管理与维护",
+    "slug": "audit",
+    "name": "audit 命令",
+    "desc": "查看近期操作审计记录",
+    "perm": "fakeplayer.command.audit",
+    "usage": "/fp audit recent [limit]",
+    "args": [
+      [
+        "limit",
+        "否",
+        "显示最近多少条记录，默认 20，范围 1-200"
+      ]
+    ],
+    "subs": [
+      [
+        "recent [limit]",
+        "按时间从新到旧显示最近的审计日志 JSON 行"
+      ]
+    ],
+    "tips": [
+      "需要在 config.yml 开启 audit.enabled: true；日志异步写入 plugins/FakePlayer-CE/audit/，默认保留 30 天。",
+      "audit.log-commands 默认关闭；开启后会记录命令原文并自动脱敏 password、token、secret、authorization 等字段。"
+    ],
+    "example": "/fp audit recent 20"
+  },
+  {
+    "group": "管理与维护",
     "slug": "debug",
     "name": "debug 命令",
     "desc": "debug 命令",

@@ -10,6 +10,7 @@ public class KickallCommand extends AbstractCommand {
 
   /** 移除服务器所有假人 */
   public void kickall(@NotNull CommandSender sender, @NotNull CommandArguments args) {
-    manager.removeAll("Command kickall");
+    var removed = manager.removeAll("Command kickall");
+    audit(sender, "kickall", null, removed > 0);
   }
 }

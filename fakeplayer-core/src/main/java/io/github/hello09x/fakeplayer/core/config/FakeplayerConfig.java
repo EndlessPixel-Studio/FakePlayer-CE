@@ -519,6 +519,21 @@ public class FakeplayerConfig extends PluginConfig {
   /** 两次 TPS 告警的最小间隔 (秒) */
   private int httpAdminEventsTpsCooldownSeconds;
 
+  /** 是否开放 GET /metrics (默认关闭) */
+  private boolean httpAdminMetrics;
+
+  /** 审计日志是否启用 */
+  private boolean auditEnabled;
+
+  /** 审计日志保留天数 */
+  private int auditRetentionDays;
+
+  /** 是否在审计日志中记录命令原文 */
+  private boolean auditLogCommands;
+
+  /** 单个审计日志文件最大大小 (MB) */
+  private int auditMaxFileSizeMb;
+
   /** AuthMe 6 同名重复登录修复 */
   private boolean authmeGhostFix;
 
@@ -809,6 +824,7 @@ public class FakeplayerConfig extends PluginConfig {
     this.httpAdminSprint = interfaceEnabled(file, "sprint");
     this.httpAdminReload = interfaceEnabled(file, "reload");
     this.httpAdminScript = interfaceEnabled(file, "script");
+    this.httpAdminMetrics = file.getBoolean("http-admin.interface.metrics", false);
     this.httpAdminAllowGet = file.getBoolean("http-admin.allow-get", true);
     this.httpAdminAllowedHosts = nonBlankList(file, "http-admin.allowed-hosts");
     this.httpAdminBlockedPlayers =
@@ -842,6 +858,10 @@ public class FakeplayerConfig extends PluginConfig {
         Double.isFinite(eventsTpsThreshold) && eventsTpsThreshold >= 0 ? eventsTpsThreshold : 16.0;
     this.httpAdminEventsTpsCooldownSeconds =
         Math.max(0, file.getInt("http-admin.events.tps-cooldown-seconds", 30));
+    this.auditEnabled = file.getBoolean("audit.enabled", false);
+    this.auditRetentionDays = Math.max(0, file.getInt("audit.retention-days", 30));
+    this.auditLogCommands = file.getBoolean("audit.log-commands", false);
+    this.auditMaxFileSizeMb = Math.max(1, file.getInt("audit.max-file-size-mb", 16));
     this.customPing = parseCustomPing(file.getString("custom-ping"));
     this.customPingDynamic = file.getBoolean("custom-ping-dynamic", false);
     this.customPingDynamicInterval = Math.max(20, file.getInt("custom-ping-dynamic-interval", 200));

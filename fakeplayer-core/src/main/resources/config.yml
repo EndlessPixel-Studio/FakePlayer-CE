@@ -10,7 +10,7 @@
 
 # DO NOT EDIT
 # 不要修改
-version: 59
+version: 60
 
 
 # ============================================================
@@ -798,6 +798,7 @@ http-admin:
     cmd: true           # GET /cmd          以假人身份执行命令    run a command as the fake player
     reload: true        # GET /reload       重载配置与语言        reload config and translations
     script: true        # GET /script/list /script/run            列出并执行脚本      list and run scripts
+    metrics: false      # GET /metrics       Prometheus 指标(默认关闭)  Prometheus metrics (disabled by default)
     batch: true         # GET /kickall /killall /sayall            批量操作 batch operations
 
 
@@ -827,6 +828,24 @@ http-admin:
     # 两次 TPS 告警的最小间隔 (秒)
     # Minimum interval between TPS alerts in seconds
     tps-cooldown-seconds: 30
+
+
+# ============================================================
+# 操作审计日志 / Audit log
+# ============================================================
+# 记录管理员命令与 HTTP API 的关键操作，JSON Lines 格式按天写入 plugins/FakePlayer-CE/audit/
+# Records key admin commands and HTTP API operations as daily JSON Lines files under plugins/FakePlayer-CE/audit/
+audit:
+  # 是否启用审计日志 / enable audit logging
+  enabled: false
+  # 保留天数; 0 表示不自动清理 / retention in days; 0 disables cleanup
+  retention-days: 30
+  # 是否记录 /fp cmd、/script run 等命令原文 (password/token/secret 等字段会自动脱敏)
+  # Whether to include command content (password/token/secret are redacted)
+  log-commands: false
+  # 单个审计日志文件最大大小 (MB), 超出后滚动到 .1.log、.2.log
+  # Maximum size per audit file in MB; older data rolls to .1.log, .2.log
+  max-file-size-mb: 16
 
 
 # ============================================================

@@ -4,6 +4,7 @@ import com.google.inject.Inject;
 import com.google.inject.Singleton;
 import io.github.endlesspixel.fakeplayer.core.aichat.AiChatConfig;
 import io.github.endlesspixel.fakeplayer.core.aichat.AiChatManager;
+import io.github.endlesspixel.fakeplayer.core.manager.AutoScheduleManager;
 import io.github.hello09x.devtools.core.translation.PluginTranslator;
 import io.github.hello09x.fakeplayer.api.spi.NMSBridge;
 import io.github.hello09x.fakeplayer.core.command.impl.SysInfoCommand;
@@ -43,6 +44,7 @@ public class HttpAdminService extends HttpSupport {
   private static final String R_INFO = "/info";
   private static final String R_SYSINFO = "/sysinfo";
   private static final String R_EVENTS = "/events";
+  private static final String R_METRICS = "/metrics";
   private static final String R_SPAWN = "/spawn";
   private static final String R_KICK = "/kick";
   private static final String R_KILL = "/kill";
@@ -90,6 +92,8 @@ public class HttpAdminService extends HttpSupport {
   private final HttpActionHandler actionHandlers;
   private final SysInfoCommand sysInfoCommand;
   private final HttpEventManager events;
+  private final HttpMetrics metrics;
+  private final HttpMetricsHandler metricsHandler;
 
   public HttpAdminService(
       FakeplayerManager manager,
@@ -115,7 +119,70 @@ public class HttpAdminService extends HttpSupport {
         aiChatConfig,
         scriptManager,
         sysInfoCommand,
-        new HttpEventManager(config));
+        new HttpEventManager(config),
+        new HttpMetrics(),
+        null);
+  }
+
+  public HttpAdminService(
+      FakeplayerManager manager,
+      FakeplayerConfig config,
+      ActionManager actionManager,
+      NMSBridge bridge,
+      FakeplayerList playerList,
+      FakeplayerPingSetter pingSetter,
+      PluginTranslator translator,
+      AiChatManager aiChatManager,
+      AiChatConfig aiChatConfig,
+      ScriptManager scriptManager,
+      SysInfoCommand sysInfoCommand,
+      HttpEventManager events) {
+    this(
+        manager,
+        config,
+        actionManager,
+        bridge,
+        playerList,
+        pingSetter,
+        translator,
+        aiChatManager,
+        aiChatConfig,
+        scriptManager,
+        sysInfoCommand,
+        events,
+        new HttpMetrics(),
+        null);
+  }
+
+  public HttpAdminService(
+      FakeplayerManager manager,
+      FakeplayerConfig config,
+      ActionManager actionManager,
+      NMSBridge bridge,
+      FakeplayerList playerList,
+      FakeplayerPingSetter pingSetter,
+      PluginTranslator translator,
+      AiChatManager aiChatManager,
+      AiChatConfig aiChatConfig,
+      ScriptManager scriptManager,
+      SysInfoCommand sysInfoCommand,
+      HttpEventManager events,
+      HttpMetrics metrics) {
+    this(
+        manager,
+        config,
+        actionManager,
+        bridge,
+        playerList,
+        pingSetter,
+        translator,
+        aiChatManager,
+        aiChatConfig,
+        scriptManager,
+        sysInfoCommand,
+        events,
+        metrics,
+        null);
   }
 
   @Inject
@@ -131,7 +198,9 @@ public class HttpAdminService extends HttpSupport {
       AiChatConfig aiChatConfig,
       ScriptManager scriptManager,
       SysInfoCommand sysInfoCommand,
-      HttpEventManager events) {
+      HttpEventManager events,
+      HttpMetrics metrics,
+      @Nullable AutoScheduleManager autoScheduleManager) {
     super(
         manager,
         config,
@@ -143,6 +212,9 @@ public class HttpAdminService extends HttpSupport {
         aiChatManager,
         aiChatConfig);
     this.events = events;
+    this.metrics = metrics;
+    this.metricsHandler =
+        new HttpMetricsHandler(manager, actionManager, events, metrics, autoScheduleManager);
     this.playerHandlers =
         new HttpPlayerHandler(
             manager,
@@ -234,6 +306,7 @@ public class HttpAdminService extends HttpSupport {
     routes.put(R_INFO, new Route(playerHandlers::handleInfo, "info"));
     routes.put(R_SYSINFO, new Route(this::handleSysinfo, "sysinfo"));
     routes.put(R_EVENTS, new Route(this::handleEvents, "events"));
+    routes.put(R_METRICS, new Route(this::handleMetrics, "metrics"));
     routes.put(R_SPAWN, new Route(playerHandlers::handleSpawn, "spawn"));
     routes.put(R_KICK, new Route(playerHandlers::handleKick, "kick"));
     routes.put(R_KILL, new Route(playerHandlers::handleKill, "kill"));
@@ -272,6 +345,20 @@ public class HttpAdminService extends HttpSupport {
     } catch (Exception e) {
       sendJson(ex, 500, "failure", rootMsg(e));
     }
+  }
+
+  /** GET /metrics: Prometheus 文本格式运行指标，默认关闭，仅接受 Authorization 鉴权。 */
+  private void handleMetrics(Exchange ex) throws IOException {
+    if (!preflight(ex, config.isHttpAdminMetrics())) {
+      return;
+    }
+    if (!"GET".equalsIgnoreCase(ex.getRequestMethod())) {
+      sendJson(ex, 405, "failure", "Method not allowed");
+      return;
+    }
+    logCall(ex, 200, "success", null);
+    var body = metricsHandler.render();
+    send(ex, 200, "text/plain; version=0.0.4", body);
   }
 
   /** GET /events: Server-Sent Events 实时事件流。 */

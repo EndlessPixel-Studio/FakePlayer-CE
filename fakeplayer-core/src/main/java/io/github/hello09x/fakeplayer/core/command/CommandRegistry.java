@@ -93,6 +93,8 @@ public class CommandRegistry {
 
   @Inject private ScheduleCommand scheduleCommand;
 
+  @Inject private AuditCommand auditCommand;
+
   @Inject private FakeplayerConfig config;
   @Inject private AllTargetExpansion allTargetExpansion;
 
@@ -736,6 +738,14 @@ public class CommandRegistry {
                         command("triggers")
                             .withShortDescription("fakeplayer.command.script.triggers.description")
                             .executes(scriptCommand::triggers)),
+                command("audit")
+                    .withShortDescription("fakeplayer.command.audit.description")
+                    .withPermission(Permission.audit)
+                    .withSubcommands(
+                        command("recent")
+                            .withShortDescription("fakeplayer.command.audit.recent.description")
+                            .withOptionalArguments(int32("limit", 1, 200))
+                            .executes(auditCommand::recent)),
                 command("schedule")
                     .withShortDescription("fakeplayer.command.schedule.description")
                     .withPermission(Permission.schedule)

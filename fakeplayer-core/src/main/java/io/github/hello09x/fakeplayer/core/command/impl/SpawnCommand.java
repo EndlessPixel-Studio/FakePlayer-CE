@@ -151,6 +151,7 @@ public class SpawnCommand extends AbstractCommand {
               if (player == null) {
                 return;
               }
+              audit(sender, "spawn", player.getName(), true);
               Component message;
               if (removedAt == null) {
                 message =
@@ -181,6 +182,7 @@ public class SpawnCommand extends AbstractCommand {
             })
         .exceptionally(
             e -> {
+              audit(sender, "spawn", name, false, Throwables.getRootCause(e).getMessage(), null);
               if (Throwables.getRootCause(e) instanceof CommandException ce) {
                 Schedulers.runFor(
                     Main.getInstance(), sender, () -> LangUtils.send(sender, ce.component()));

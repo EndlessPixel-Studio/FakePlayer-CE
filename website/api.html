@@ -91,6 +91,7 @@
         <div class="index-group">
           <h3>事件 <span class="count">1</span></h3>
           <a class="endpoint-link" href="api/events.html"><span class="method-badge">GET</span><code>/events</code><span class="ep-label">实时事件流</span></a>
+          <a class="endpoint-link" href="api/metrics.html"><span class="method-badge">GET</span><code>/metrics</code><span class="ep-label">Prometheus 指标</span></a>
         </div>
 
         <div class="index-group">
@@ -137,6 +138,8 @@
           需要 <code>allow-get: true</code> 与 API Key 的 <code>events</code> 权限。浏览器 <code>EventSource</code> 无法设置
           <code>Authorization</code> 头时，只有该接口的 GET 允许使用 <code>?token=&lt;token&gt;</code>，日志会自动脱敏。
           详见 <a href="api/events.html">实时事件流</a>。</p>
+        <p><code>GET /metrics</code> 以 Prometheus 文本格式暴露在线假人、累计生成数、自动调度、动作、SSE 连接与 HTTP 请求计数等指标，默认关闭（<code>http-admin.interface.metrics: false</code>），需要 <code>allow-get: true</code> 与 API Key 的 <code>metrics</code> 权限，且只接受 <code>Authorization</code> 请求头，详见 <a href="api/metrics.html">Prometheus 指标</a>。</p>
+        <p>开启 <code>audit.enabled</code> 后，管理员命令与 HTTP API 调用会异步写入 <code>plugins/FakePlayer-CE/audit/</code> 下的 JSON Lines 日志，可用 <code>/fp audit recent [limit]</code> 查看；<code>log-commands</code> 控制是否记录命令原文（默认关闭，开启后自动脱敏 password/token 等字段）。</p>
       </section>
 
       <section class="overview-card" id="errors" data-toc="请求约定与错误码">
