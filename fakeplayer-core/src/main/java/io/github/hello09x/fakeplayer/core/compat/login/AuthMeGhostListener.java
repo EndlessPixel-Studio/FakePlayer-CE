@@ -1,10 +1,11 @@
 package io.github.hello09x.fakeplayer.core.compat.login;
 
+import io.github.hello09x.devtools.core.translation.PluginTranslator;
 import io.github.hello09x.fakeplayer.core.Main;
+import io.github.hello09x.fakeplayer.core.i18n.LangUtils;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import java.util.Locale;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -39,7 +40,13 @@ public final class AuthMeGhostListener implements Listener {
       Schedulers.entity(
           Main.getInstance(),
           online,
-          () -> online.kickPlayer(Component.translatable("fakeplayer.compat.authme.ghost-kick")));
+          () -> {
+            var format =
+                Main.getInjector()
+                    .getInstance(PluginTranslator.class)
+                    .translate("fakeplayer.compat.authme.ghost-kick", LangUtils.getLocale(online));
+            online.kickPlayer(format == null ? "" : format.format(new Object[0]));
+          });
     }
   }
 }

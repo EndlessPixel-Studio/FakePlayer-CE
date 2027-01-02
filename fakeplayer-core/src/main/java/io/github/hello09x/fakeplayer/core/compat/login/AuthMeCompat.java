@@ -161,8 +161,12 @@ public class AuthMeCompat implements LoginCompat {
     return false;
   }
 
-  private Object apiInstance() throws ReflectiveOperationException {
-    return getInstanceMethod.invoke(null);
+  private Object apiInstance() {
+    try {
+      return getInstanceMethod.invoke(null);
+    } catch (Throwable t) {
+      return null;
+    }
   }
 
   public boolean isAuthenticated(@NotNull Player player) {
