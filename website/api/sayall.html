@@ -109,61 +109,7 @@
         </details>
       </section>
 
-      <section class="overview-card lang-switch" id="examples" data-toc="请求示例">
-        <h2><svg class="h2-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 9l3 3-3 3"/><path d="M13 15h3"/><path d="M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>请求示例</h2>
-        <div class="lang-tabs">
-          <button type="button" class="lang-tab active" data-lang="0">cURL</button>
-          <button type="button" class="lang-tab" data-lang="1">Python</button>
-          <button type="button" class="lang-tab" data-lang="2">JavaScript</button>
-          <button type="button" class="lang-tab" data-lang="3">Java</button>
-        </div>
-        <div class="lang-panel active" data-lang="0">
-          <div class="code-wrap"><pre>curl -H "Authorization: Bearer &lt;token&gt;" \
-  "http://127.0.0.1:3253/sayall?message=hello"</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
-        </div>
-        <div class="lang-panel" data-lang="1">
-          <div class="code-wrap"><pre>import requests
-
-resp = requests.get(
-    "http://127.0.0.1:3253/sayall",
-    params={"message": "hello"},
-    headers={"Authorization": "Bearer &lt;token&gt;"},
-    timeout=10,
-)
-print(resp.json())</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
-        </div>
-        <div class="lang-panel" data-lang="2">
-          <div class="code-wrap"><pre>const resp = await fetch(
-  "http://127.0.0.1:3253/sayall?message=" + encodeURIComponent("hello"),
-  { headers: { Authorization: "Bearer &lt;token&gt;" } },
-);
-console.log(await resp.json());</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
-        </div>
-        <div class="lang-panel" data-lang="3">
-          <div class="code-wrap"><pre>import java.net.URI;
-import java.net.URLEncoder;
-import java.net.http.*;
-import java.nio.charset.StandardCharsets;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import java.util.stream.Collectors;
-
-Map&lt;String, String&gt; params = new LinkedHashMap&lt;&gt;();
-params.put("message", "hello");
-String query = params.entrySet().stream()
-    .map(e -&gt; e.getKey() + "=" + URLEncoder.encode(e.getValue(), StandardCharsets.UTF_8))
-    .collect(Collectors.joining("&amp;"));
-
-HttpRequest request = HttpRequest.newBuilder()
-    .uri(URI.create("http://127.0.0.1:3253/sayall?" + query))
-    .header("Authorization", "Bearer &lt;token&gt;")
-    .build();
-
-HttpResponse&lt;String&gt; response = HttpClient.newHttpClient()
-    .send(request, HttpResponse.BodyHandlers.ofString());
-System.out.println(response.body());</pre><button type="button" class="copy-btn" aria-label="复制">复制</button></div>
-        </div>
-      </section>
+      <section class="overview-card lang-switch" id="examples" data-toc="请求示例"></section>
 
       <nav class="ep-pager" id="epPager" aria-label="上一页 / 下一页"></nav>
     </main>

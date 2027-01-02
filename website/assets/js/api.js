@@ -48,16 +48,79 @@
 
   const GROUP_ORDER = ['查询', '生命周期', '聊天', '动作', '移动', '管理', '事件'];
 
-  // 供 api-nav.js 复用端点数据；单页版（#endpointList）不存在时只当数据源
-  window.FP_API_ENDPOINTS = endpoints;
-  window.FP_API_GROUPS = GROUP_ORDER;
-  if (!document.getElementById('endpointList')) return;
   const SAMPLE = {
     name: 'builder', message: 'hello', action: 'MINE', count: '10', interval: '20', wait: '0',
     ping: '150', slot: '1', state: 'true', command: 'list',
     x: '100', y: '64', z: '-200', world: 'world', direction: 'NORTH', at: '100,64,-200',
     yaw: '0', pitch: '0', mode: 'public', target: 'Steve', continuous: 'false'
   };
+  const EXAMPLE_OVERRIDES = {
+    '/status': { pairs: [['name', 'Alice']] },
+    '/script/run': { pairs: [['name', 'demo']], urlSearchParams: true },
+  };
+
+  function examplePairs(item) {
+    const override = EXAMPLE_OVERRIDES[item.path];
+    if (override) return override.pairs;
+    return item.params.filter((p) => p[1]).map((p) => [p[0], SAMPLE[p[0]] || p[0]]);
+  }
+
+  // 详情页与列表共用同一套请求示例模板, 由 api-nav.js 注入到 #examples
+  function snippets(item) {
+    const url = HOST + item.path;
+    const pairs = examplePairs(item);
+    const override = EXAMPLE_OVERRIDES[item.path] || {};
+    const qs = pairs.map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
+    const curl = 'curl -H "Authorization: Bearer <token>" \\\n  "' + url + (qs ? '?' + qs : '') + '"';
+    const pyParams = pairs.length
+      ? '    params={' + pairs.map(([k, v]) => '"' + k + '": "' + v + '"').join(', ') + '},\n'
+      : '';
+    const py =
+      'import requests\n\nresp = requests.get(\n    "' + url + '",\n' + pyParams +
+      '    headers={"Authorization": "Bearer <token>"},\n    timeout=10,\n)\nprint(resp.json())';
+    let js;
+    if (!pairs.length) {
+      js = 'const resp = await fetch("' + url + '", {\n  headers: { Authorization: "Bearer <token>" },\n});\nconsole.log(await resp.json());';
+    } else if (pairs.length === 1 && !override.urlSearchParams) {
+      const [k, v] = pairs[0];
+      js = 'const resp = await fetch(\n  "' + url + '?' + k + '=" + encodeURIComponent("' + v + '"),\n  { headers: { Authorization: "Bearer <token>" } },\n);\nconsole.log(await resp.json());';
+    } else {
+      js = 'const resp = await fetch(\n  "' + url + '?" +\n  new URLSearchParams({ ' +
+        pairs.map(([k, v]) => k + ': "' + v + '"').join(', ') + ' }),\n' +
+        '  { headers: { Authorization: "Bearer <token>" } },\n);\nconsole.log(await resp.json());';
+    }
+    let java;
+    if (!pairs.length) {
+      java = 'import java.net.URI;\nimport java.net.http.*;\n\nHttpRequest request = HttpRequest.newBuilder()\n    .uri(URI.create("' + url + '"))\n    .header("Authorization", "Bearer <token>")\n    .build();\n\nHttpResponse<String> response = HttpClient.newHttpClient()\n    .send(request, HttpResponse.BodyHandlers.ofString());\nSystem.out.println(response.body());';
+    } else {
+      java = 'import java.net.URI;\nimport java.net.URLEncoder;\nimport java.net.http.*;\n' +
+        'import java.nio.charset.StandardCharsets;\nimport java.util.LinkedHashMap;\n' +
+        'import java.util.Map;\nimport java.util.stream.Collectors;\n\n' +
+        'Map<String, String> params = new LinkedHashMap<>();\n' +
+        pairs.map(([k, v]) => 'params.put("' + k + '", "' + v + '");').join('\n') + '\n' +
+        'String query = params.entrySet().stream()\n' +
+        '    .map(e -> e.getKey() + "=" + URLEncoder.encode(e.getValue(), StandardCharsets.UTF_8))\n' +
+        '    .collect(Collectors.joining("&"));\n\n' +
+        'HttpRequest request = HttpRequest.newBuilder()\n' +
+        '    .uri(URI.create("' + url + '?" + query))\n' +
+        '    .header("Authorization", "Bearer <token>")\n' +
+        '    .build();\n\n' +
+        'HttpResponse<String> response = HttpClient.newHttpClient()\n' +
+        '    .send(request, HttpResponse.BodyHandlers.ofString());\nSystem.out.println(response.body());';
+    }
+    return [
+      { lang: 'cURL', code: curl },
+      { lang: 'Python', code: py },
+      { lang: 'JavaScript', code: js },
+      { lang: 'Java', code: java },
+    ];
+  }
+
+  // 供 api-nav.js 复用端点数据与请求示例；单页版（#endpointList）不存在时只当数据源
+  window.FP_API_ENDPOINTS = endpoints;
+  window.FP_API_GROUPS = GROUP_ORDER;
+  window.FP_API_SNIPPETS = snippets;
+  if (!document.getElementById('endpointList')) return;
   const ERR_400_JSON = (item) => '{\n  "status": "failure",\n  "msg": "' + item.err400.split('。')[0] + '.\n}';
   // 与“通用错误响应”一致的共享错误体
   const SHARED_ERRORS = [
@@ -72,36 +135,6 @@
   const list = document.getElementById('endpointList');
   const tocNav = document.getElementById('tocNav');
   const filter = document.getElementById('endpointFilter');
-
-  function buildQuery(item) {
-    const qs = item.params.filter((p) => p[1]).map((p) => p[0] + '=' + encodeURIComponent(SAMPLE[p[0]] || p[0]));
-    return qs.length ? '?' + qs.join('&') : '';
-  }
-
-  function snippets(item) {
-    const url = HOST + item.path;
-    const qs = buildQuery(item);
-    const required = item.params.filter((p) => p[1]);
-    const pyDict = required.length
-      ? 'params = {\n' + required.map((p) => '    "' + p[0] + '": "' + (SAMPLE[p[0]] || p[0]) + '"').join(',\n') + '\n}'
-      : 'params = {}';
-    const jsParams = required.length
-      ? ' + "?" + new URLSearchParams({\n  ' + required.map((p) => p[0] + ': "' + (SAMPLE[p[0]] || p[0]) + '"').join(',\n  ') + '\n})'
-      : '';
-    const javaParams = required.length
-      ? 'Map<String, String> params = new LinkedHashMap<>();\n' +
-        required.map((p) => 'params.put("' + p[0] + '", "' + (SAMPLE[p[0]] || p[0]) + '");').join('\n') + '\n' +
-        'String query = params.entrySet().stream()\n' +
-        '    .map(e -> e.getKey() + "=" + URLEncoder.encode(e.getValue(), StandardCharsets.UTF_8))\n' +
-        '    .collect(Collectors.joining("&"));\n'
-      : 'String query = "";\n';
-    return [
-      { lang: 'cURL', code: 'curl -H "Authorization: Bearer <token>" \\\n  "' + url + qs + '"' },
-      { lang: 'Python', code: 'import requests\n\n' + pyDict + '\n\nresp = requests.get(\n    "' + url + '",\n    params=params,\n    headers={"Authorization": "Bearer <token>"},\n    timeout=10,\n)\nprint(resp.json())' },
-      { lang: 'JavaScript', code: 'const url = "' + url + '"' + jsParams + ';\n\nconst resp = await fetch(url, {\n  headers: { Authorization: "Bearer <token>" },\n});\nconsole.log(await resp.json());' },
-      { lang: 'Java', code: 'import java.net.URI;\nimport java.net.http.*;\n\n' + javaParams + 'HttpRequest request = HttpRequest.newBuilder()\n    .uri(URI.create("' + url + '" + (query.isEmpty() ? "" : "?" + query)))\n    .header("Authorization", "Bearer <token>")\n    .build();\n\nHttpResponse<String> response = HttpClient.newHttpClient()\n    .send(request, HttpResponse.BodyHandlers.ofString());\nSystem.out.println(response.body());' },
-    ];
-  }
 
   function codeBlock(code) {
     return '<div class="code-wrap"><pre>' + escapeHtml(code) + '</pre>' +

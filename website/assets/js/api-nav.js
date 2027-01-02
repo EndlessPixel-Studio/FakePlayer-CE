@@ -131,6 +131,61 @@
     highlight();
   }
 
+  // 请求示例: 由 api.js 的 FP_API_SNIPPETS 统一生成四语言代码块
+  const examples = document.getElementById('examples');
+  if (examples && examples.classList.contains('lang-switch') && current && endpoints.length && window.FP_API_SNIPPETS) {
+    const item = endpoints.find((e) => slugOf(e) === current);
+    if (item) {
+      const ns = 'http://www.w3.org/2000/svg';
+      const h2 = document.createElement('h2');
+      const svg = document.createElementNS(ns, 'svg');
+      [['class', 'h2-ic'], ['width', '15'], ['height', '15'], ['viewBox', '0 0 24 24'],
+        ['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', '2'],
+        ['stroke-linecap', 'round'], ['stroke-linejoin', 'round'], ['aria-hidden', 'true']]
+        .forEach(([k, v]) => svg.setAttribute(k, v));
+      ['M8 9l3 3-3 3', 'M13 15h3',
+        'M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z']
+        .forEach((d) => {
+          const path = document.createElementNS(ns, 'path');
+          path.setAttribute('d', d);
+          svg.appendChild(path);
+        });
+      h2.appendChild(svg);
+      h2.appendChild(document.createTextNode('请求示例'));
+      examples.appendChild(h2);
+
+      const tabs = document.createElement('div');
+      tabs.className = 'lang-tabs';
+      examples.appendChild(tabs);
+      window.FP_API_SNIPPETS(item).forEach((snippet, i) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'lang-tab' + (i === 0 ? ' active' : '');
+        btn.dataset.lang = String(i);
+        btn.textContent = snippet.lang;
+        tabs.appendChild(btn);
+
+        const panel = document.createElement('div');
+        panel.className = 'lang-panel' + (i === 0 ? ' active' : '');
+        panel.dataset.lang = String(i);
+        const wrap = document.createElement('div');
+        wrap.className = 'code-wrap';
+        const pre = document.createElement('pre');
+        pre.textContent = snippet.code;
+        const copy = document.createElement('button');
+        copy.type = 'button';
+        copy.className = 'copy-btn';
+        copy.setAttribute('aria-label', '复制');
+        copy.textContent = '复制';
+        wrap.appendChild(pre);
+        wrap.appendChild(copy);
+        panel.appendChild(wrap);
+        examples.appendChild(panel);
+      });
+      if (window.FP_highlightCode) window.FP_highlightCode(examples);
+    }
+  }
+
   // 3) 上一页 / 下一页
   const pager = document.getElementById('epPager');
   if (pager && endpoints.length) {
