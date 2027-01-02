@@ -16,10 +16,12 @@ import org.jetbrains.annotations.NotNull;
 @Singleton
 public class LoginCompatManager {
 
+  private final AuthMeCompat authMeCompat = new AuthMeCompat();
+
   private final List<LoginCompat> compats =
       List.of(
           new CatSeedLoginCompat(),
-          new AuthMeCompat(),
+          authMeCompat,
           new LibreLoginCompat(
               "LibreLogin",
               "xyz.kyngs.librelogin",
@@ -94,5 +96,9 @@ public class LoginCompatManager {
         compat.onEnable();
       }
     }
+  }
+
+  public @NotNull AuthMeCompat authMeCompat() {
+    return authMeCompat;
   }
 }

@@ -62,6 +62,7 @@ public class Fakeplayer {
   private final FakeplayerSkinManager skinManager;
   private final FakeplayerReplenishManager replenishManager;
   private final FakeplayerAutofishManager autofishManager;
+  private final FakeplayerAutoEatManager autoEatManager;
   private final LoginCompatManager loginCompatManager;
   private final ActionManager actionManager;
 
@@ -126,6 +127,7 @@ public class Fakeplayer {
     this.skinManager = injector.getInstance(FakeplayerSkinManager.class);
     this.replenishManager = injector.getInstance(FakeplayerReplenishManager.class);
     this.autofishManager = injector.getInstance(FakeplayerAutofishManager.class);
+    this.autoEatManager = injector.getInstance(FakeplayerAutoEatManager.class);
     this.loginCompatManager = injector.getInstance(LoginCompatManager.class);
     this.actionManager = injector.getInstance(ActionManager.class);
     this.nameManager = injector.getInstance(NameManager.class);
@@ -400,6 +402,9 @@ public class Fakeplayer {
     }
     if (option.autofish()) {
       autofishManager.setAutofish(player, true);
+    }
+    if (option.autoEat()) {
+      autoEatManager.setAutoEat(player, true);
     }
   }
 

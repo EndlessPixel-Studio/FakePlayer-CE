@@ -23,6 +23,9 @@ import io.github.hello09x.devtools.core.utils.Exceptions;
 import io.github.hello09x.fakeplayer.api.FakeplayerAPI;
 import io.github.hello09x.fakeplayer.core.api.FakeplayerApiImpl;
 import io.github.hello09x.fakeplayer.core.command.CommandRegistry;
+import io.github.hello09x.fakeplayer.core.compat.login.AuthMeFloodgateListener;
+import io.github.hello09x.fakeplayer.core.compat.login.AuthMeGhostListener;
+import io.github.hello09x.fakeplayer.core.compat.login.AuthMePlaceholderExpansion;
 import io.github.hello09x.fakeplayer.core.compat.login.LoginCompatManager;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.economy.EconomyListener;
@@ -33,6 +36,7 @@ import io.github.hello09x.fakeplayer.core.listener.FakeplayerLifecycleListener;
 import io.github.hello09x.fakeplayer.core.listener.FakeplayerListener;
 import io.github.hello09x.fakeplayer.core.listener.PlayerListener;
 import io.github.hello09x.fakeplayer.core.listener.SpawnTeleportGuard;
+import io.github.hello09x.fakeplayer.core.manager.FakeplayerAutoEatManager;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerAutofishManager;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerAutosleepManager;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
@@ -139,6 +143,7 @@ public final class Main extends JavaPlugin {
       manager.registerEvents(injector.getInstance(PlayerListener.class), this);
       manager.registerEvents(injector.getInstance(FakeplayerLifecycleListener.class), this);
       manager.registerEvents(injector.getInstance(FakeplayerAutofishManager.class), this);
+      manager.registerEvents(injector.getInstance(FakeplayerAutoEatManager.class), this);
       manager.registerEvents(injector.getInstance(FakeplayerReplenishManager.class), this);
       manager.registerEvents(injector.getInstance(InvseeManager.class), this);
       manager.registerEvents(injector.getInstance(FakeplayerGui.class), this);
@@ -151,7 +156,27 @@ public final class Main extends JavaPlugin {
     // 平台专属事件监听器 (聊天 / 投掷物): 按 Paper / Spigot 分别注册
     PlatformListeners.register(this, injector);
 
-    injector.getInstance(LoginCompatManager.class).onEnable();
+    var loginCompatManager = injector.getInstance(LoginCompatManager.class);
+    loginCompatManager.onEnable();
+    var authMe = getServer().getPluginManager().getPlugin("AuthMe");
+    var config = injector.getInstance(FakeplayerConfig.class);
+    if (authMe != null && authMe.isEnabled()) {
+      if (config.isAuthmeGhostFix()) {
+        getServer()
+            .getPluginManager()
+            .registerEvents(
+                new AuthMeGhostListener(injector.getInstance(FakeplayerManager.class)), this);
+      }
+      if (config.isAuthmeFloodgateAutoLogin()) {
+        getServer()
+            .getPluginManager()
+            .registerEvents(new AuthMeFloodgateListener(loginCompatManager.authMeCompat()), this);
+      }
+      if (config.isAuthmePlaceholderApi()
+          && getServer().getPluginManager().getPlugin("PlaceholderAPI") != null) {
+        new AuthMePlaceholderExpansion(loginCompatManager.authMeCompat()).register();
+      }
+    }
     injector.getInstance(FakeplayerPingSetter.class).restart();
     tabTeamManager.rebuild();
 
@@ -175,8 +200,8 @@ public final class Main extends JavaPlugin {
     }
 
     injector.getInstance(FakeplayerAutosleepManager.class).start();
+    injector.getInstance(FakeplayerAutoEatManager.class).start();
 
-    var config = injector.getInstance(FakeplayerConfig.class);
     if (config.isCheckForUpdates()) {
       checkForUpdatesAsync();
 
@@ -311,6 +336,7 @@ public final class Main extends JavaPlugin {
       fakeplayerManager = null;
     }
     if (injector != null) {
+      Exceptions.suppress(this, () -> injector.getInstance(FakeplayerAutoEatManager.class).stop());
       Exceptions.suppress(this, () -> injector.getInstance(LoginCompatManager.class).cleanupAll());
     }
     if (usedIdRepository != null) {

@@ -130,6 +130,15 @@ public enum Feature implements Translatable, Singletons {
       faker -> String.valueOf(autofishManager.get().isAutofish(faker)),
       (faker, value) -> autofishManager.get().setAutofish(faker, Boolean.parseBoolean(value))),
 
+  /** 是否自动进食 */
+  auto_eat(
+      "fakeplayer.config.auto_eat",
+      List.of(Permission.config, Permission.autoEat),
+      List.of("true", "false"),
+      "false",
+      faker -> String.valueOf(autoEatManager.get().isAutoEat(faker)),
+      (faker, value) -> autoEatManager.get().setAutoEat(faker, Boolean.parseBoolean(value))),
+
   /** AI 聊天是否允许读取假人的背包物品 (需同时开启 ai-chat.yml 的总开关) */
   aichat_fake_inventory(
       "fakeplayer.config.aichat_fake_inventory",

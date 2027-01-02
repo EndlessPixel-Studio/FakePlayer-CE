@@ -516,6 +516,36 @@ public class FakeplayerConfig extends PluginConfig {
   /** 两次 TPS 告警的最小间隔 (秒) */
   private int httpAdminEventsTpsCooldownSeconds;
 
+  /** AuthMe 6 同名重复登录修复 */
+  private boolean authmeGhostFix;
+
+  /** AuthMe 6 Floodgate 基岩自动登录 */
+  private boolean authmeFloodgateAutoLogin;
+
+  /** AuthMe 6 PAPI 占位符补充 */
+  private boolean authmePlaceholderApi;
+
+  /** 自动进食的饱食度阈值; <= 0 关闭 */
+  private int autoEatHungerThreshold;
+
+  /** 自动进食的生命值阈值; <= 0 关闭 */
+  private int autoEatHealthThreshold;
+
+  /** 自动进食检查间隔 (tick) */
+  private int autoEatIntervalTicks;
+
+  /** 自动进食是否过滤有负面效果的食物 */
+  private boolean autoEatAvoidHarmfulFood;
+
+  /** 自动钓鱼是否补竿 */
+  private boolean autofishRestockRod;
+
+  /** 自动钓鱼是否把鱼获存进附近容器 */
+  private boolean autofishStoreCatch;
+
+  /** 自动钓鱼触发存鱼获的背包空格阈值 */
+  private int autofishFullInventoryThreshold;
+
   @Inject
   public FakeplayerConfig() {
     super(Main.getInstance());
@@ -819,6 +849,18 @@ public class FakeplayerConfig extends PluginConfig {
     var nameStyles = nameStyles(file);
     this.nameStyleColor = this.getNameStyleColor(nameStyles);
     this.nameStyleDecorations = this.getNameStyleDecorations(nameStyles);
+
+    this.authmeGhostFix = file.getBoolean("authme-compat.ghost-player-fix", true);
+    this.authmeFloodgateAutoLogin = file.getBoolean("authme-compat.floodgate-auto-login", false);
+    this.authmePlaceholderApi = file.getBoolean("authme-compat.placeholder-api", false);
+    this.autoEatHungerThreshold = file.getInt("auto-eat.hunger-threshold", 14);
+    this.autoEatHealthThreshold = file.getInt("auto-eat.health-threshold", 0);
+    this.autoEatIntervalTicks = Math.max(1, file.getInt("auto-eat.interval-ticks", 20));
+    this.autoEatAvoidHarmfulFood = file.getBoolean("auto-eat.avoid-harmful-food", true);
+    this.autofishRestockRod = file.getBoolean("autofish.restock-rod", true);
+    this.autofishStoreCatch = file.getBoolean("autofish.store-catch", true);
+    this.autofishFullInventoryThreshold =
+        Math.max(0, file.getInt("autofish.full-inventory-threshold", 2));
 
     if (this.isConfigFileOutOfDate()) {
       Schedulers.globalLater(

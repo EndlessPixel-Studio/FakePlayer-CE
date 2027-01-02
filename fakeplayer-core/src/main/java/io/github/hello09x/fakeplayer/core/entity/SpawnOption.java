@@ -23,5 +23,6 @@ public record SpawnOption(
     boolean replenish,
     boolean replaceTools,
     boolean autofish,
+    boolean autoEat,
     boolean wolverine,
     int simulationDistance) {}

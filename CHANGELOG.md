@@ -24,6 +24,9 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **Fixed `spawnjson` accepting rotation values that overflow a float.** `yaw` and `pitch` values such as `1e39` are now rejected instead of turning into Infinity and sending an invalid rotation to the fake player.
 - **Added an HTTP Server-Sent Events stream at `GET /events` ([#301](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/301)).** Disabled by default, it pushes fake-player spawn/death/remove/chat, action start/finish/stop, low-TPS alerts and auto-schedule scene changes with `?types=` filtering, heartbeats, global/per-API-key connection limits, slow-client overflow handling, `/reload` connection cleanup, and the new `events` API-key scope; `?token=` is accepted only for `GET /events` and redacted from logs. `config.yml` reaches 57.
 - **Added SpigotMC as a download channel.** FakePlayer CE is now also available on [SpigotMC](https://www.spigotmc.org/resources/fakeplayer-ce.142257/) alongside GitHub Releases and Hangar.
+- **Added AuthMeReloaded 6.x compatibility ([#307](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/307)).** Binds both 5.x/6.x APIs, registers temporary bot accounts with quit/startup cleanup without touching real-player accounts, and restores duplicate-login protection; optional Floodgate auto-login and `%authme_*%` placeholders are included.
+- **Added automatic eating for fake players.** When hunger or health drops below configured thresholds, fake players consume safe food from their inventory and restore the previous held slot; `config.yml` reaches 58.
+- **Improved auto-fishing with rod restocking and catch storage.** Broken or missing rods are restocked from the inventory or nearby containers, and catches are stored in a nearby chest when inventory space runs low.
 
 ### 中文
 - **修复假人名单包含多字节字符时被代理拒收的问题。** `encodeRoster` 现在按 UTF-8 字节数而不是字符数截断，保证消息不超过 4096 字节协议上限，后端可以正常收到名单。
@@ -37,6 +40,9 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **修复 `spawnjson` 接受超出 float 范围的朝向值。** `yaw` / `pitch` 传入 `1e39` 这类数值时不再溢出为 Infinity 并发送非法朝向，现会直接返回参数错误。
 - **新增 HTTP `GET /events` Server-Sent Events 实时事件流（[#301](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/301)）。** 默认关闭，推送假人生成/死亡/移除/发言、动作开始/结束/停止、TPS 低阈值告警与自动调度场景切换；支持 `?types=` 过滤、心跳、全局与每 API Key 连接上限、慢客户端溢出处理、`/reload` 断开旧连接以及新的 `events` API Key scope；仅 `GET /events` 支持 `?token=` 且日志自动脱敏。`config.yml` 升至 57。
 - **新增 SpigotMC 下载渠道。** 除 GitHub Releases 与 Hangar 外，现在也可从 [SpigotMC](https://www.spigotmc.org/resources/fakeplayer-ce.142257/) 获取 FakePlayer CE。
+- **新增 AuthMeReloaded 6.x 兼容（[#307](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/307)）。** 动态绑定 5.x/6.x 两套 API，为假人注册临时账号并在退出与启动时清理，不登录同名真人账号；同时补回同名重复登录保护，并提供可选的 Floodgate 自动登录与 `%authme_*%` 占位符。
+- **新增假人自动进食。** 饱食度或生命值低于阈值时自动食用背包里的安全食物并恢复原手持槽位；`config.yml` 升至 58。
+- **增强自动钓鱼：补竿与存鱼获。** 鱼竿损坏或消失时从背包或附近容器补竿，背包空格不足时把鱼获存进附近箱子。
 
 ## fp.build27 - 2026-12-26
 

@@ -10,7 +10,7 @@
 
 # DO NOT EDIT
 # 不要修改
-version: 57
+version: 58
 
 
 # ============================================================
@@ -818,3 +818,41 @@ http-admin:
     # 两次 TPS 告警的最小间隔 (秒)
     # Minimum interval between TPS alerts in seconds
     tps-cooldown-seconds: 30
+
+
+# ============================================================
+# AuthMe 6.x 兼容增强 / AuthMe 6.x compatibility extras
+# ============================================================
+# 仅安装 AuthMe 时生效; 临时账号随假人退出清理, 不会登录同名真人账号
+# Active only when AuthMe is installed; temporary accounts are removed on quit
+authme-compat:
+  # 修复 AuthMe 6 丢失的同名重复登录保护: 踢掉旧的真人会话, 不踢假人
+  ghost-player-fix: true
+  # Floodgate 基岩玩家加入时自动登录 (需安装 Floodgate)
+  floodgate-auto-login: false
+  # 注册 %authme_isloggedin% / %authme_isregistered% 占位符 (需安装 PlaceholderAPI)
+  placeholder-api: false
+
+# ============================================================
+# 自动进食 / Auto eat
+# ============================================================
+auto-eat:
+  # 饱食度低于该值时进食; <= 0 表示不按饱食度触发
+  hunger-threshold: 14
+  # 生命值低于该值时进食; <= 0 表示不按生命值触发
+  health-threshold: 0
+  # 检查间隔 (tick)
+  interval-ticks: 20
+  # 过滤腐肉、毒马铃薯、河豚等有负面效果的食物
+  avoid-harmful-food: true
+
+# ============================================================
+# 自动钓鱼增强 / Auto fishing extras
+# ============================================================
+autofish:
+  # 鱼竿损坏或消失时从背包/附近容器补竿
+  restock-rod: true
+  # 背包剩余空格不足时把鱼获存进附近容器
+  store-catch: true
+  # 触发存鱼获的背包空格阈值
+  full-inventory-threshold: 2

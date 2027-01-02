@@ -68,6 +68,8 @@ public interface Permission {
   String replenishFromChest = "fakeplayer.config.replenish.chest";
   String replaceTools = "fakeplayer.config.replace-tools";
   String autofish = "fakeplayer.config.autofish";
+
+  String autoEat = "fakeplayer.config.auto_eat";
   String sleep = "fakeplayer.command.sleep";
   String wakeup = "fakeplayer.command.wakeup";
   String autosleep = "fakeplayer.command.autosleep";

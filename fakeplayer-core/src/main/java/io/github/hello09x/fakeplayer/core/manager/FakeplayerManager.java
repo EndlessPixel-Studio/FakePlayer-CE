@@ -344,6 +344,7 @@ public class FakeplayerManager {
                               configs.get(Feature.replenish).asBoolean(),
                               configs.get(Feature.replace_tools).asBoolean(),
                               configs.get(Feature.autofish).asBoolean(),
+                              configs.get(Feature.auto_eat).asBoolean(),
                               configs.get(Feature.wolverine).asBoolean(),
                               simulationDistance);
                         }))

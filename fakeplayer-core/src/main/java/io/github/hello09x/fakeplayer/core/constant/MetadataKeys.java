@@ -21,6 +21,8 @@ public interface MetadataKeys {
 
   String AUTOSLEEP = "fakeplayer:autosleep";
 
+  String AUTO_EAT = "fakeplayer:auto_eat";
+
   static @Nullable Integer getSpawnedAt(@NotNull Player player) {
     var value = Iterables.getFirst(player.getMetadata(SPAWNED_AT), null);
     if (value == null) {

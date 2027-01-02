@@ -13,7 +13,7 @@
         scriptItems.push({ group, path, v, t, d, n: n || '' });
       }
 
-      add('基础', 'version', 57, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
+      add('基础', 'version', 58, 'int', '配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；改错会导致配置升级逻辑误判。');
       add('语言 / Language', 'i18n.locale', 'zh', 'string', '插件消息与命令帮助使用的语言。', '可选：en、zh、zh_cn、zh_tw、zh_hk、ja、pt_br、ru、pl、es、tr、fr、de。大小写不敏感，连字符也会被接受。');
       add('数量限制 / Limits', 'server-limit', 1000, 'int', '整台服务器同时存在的假人总数上限。');
       add('数量限制 / Limits', 'player-limit', 1, 'int', '每个玩家默认可召唤的假人数量上限。');
@@ -102,6 +102,7 @@
       add('默认特性 / Default features', 'default-features.replenish', false, 'bool', '是否开启自动补货。');
       add('默认特性 / Default features', 'default-features.replace_tools', false, 'bool', '是否开启工具自动替换。', '按假人开启：/fp config set replace_tools true。');
       add('默认特性 / Default features', 'default-features.autofish', false, 'bool', '是否开启自动钓鱼。');
+      add('默认特性 / Default features', 'default-features.auto_eat', false, 'bool', '是否开启自动进食。', '按假人开启：/fp config set auto_eat true；具体阈值见 auto-eat 段。');
       add('默认特性 / Default features', 'default-features.wolverine', false, 'bool', '是否开启 Wolverine 行为。');
       add('默认特性 / Default features', 'default-features.aichat_fake_inventory', false, 'bool', 'AI 聊天是否把假人背包作为上下文。', '还需要 ai-chat.yml 的 inventory-context.fakeplayer 同时开启。');
       add('默认特性 / Default features', 'default-features.aichat_questioner_inventory', false, 'bool', 'AI 聊天是否把提问者背包作为上下文。', '还需要 ai-chat.yml 的 inventory-context.questioner 同时开启。');
@@ -153,6 +154,19 @@
       add('HTTP 管理 / HTTP admin', 'http-admin.events.queue-size', 256, 'int', '每个 SSE 连接的待发送事件队列上限。', '慢客户端队列满时丢弃低优先级事件并发送 event: overflow；高优先级事件会挤掉低优先级旧事件。');
       add('HTTP 管理 / HTTP admin', 'http-admin.events.tps-threshold', 16.0, 'float', 'TPS 低阈值告警；低于该值时推送 tps 事件。', '0 表示关闭；每 5 秒采样一次。');
       add('HTTP 管理 / HTTP admin', 'http-admin.events.tps-cooldown-seconds', 30, 'int', '两次 TPS 低阈值告警的最小间隔秒数。');
+
+      add('AuthMe 6.x 兼容 / AuthMe compat', 'authme-compat.ghost-player-fix', true, 'bool', '修复 AuthMe 6 丢失的同名重复登录保护：踢掉旧的真人会话，假人永不踢。', '仅安装 AuthMe 时生效。');
+      add('AuthMe 6.x 兼容 / AuthMe compat', 'authme-compat.floodgate-auto-login', false, 'bool', 'Floodgate 基岩玩家加入时自动登录。', '需同时安装 AuthMe 与 Floodgate；默认关闭。');
+      add('AuthMe 6.x 兼容 / AuthMe compat', 'authme-compat.placeholder-api', false, 'bool', '注册 %authme_isloggedin% / %authme_isregistered% 占位符。', '需同时安装 AuthMe 与 PlaceholderAPI；默认关闭以免与其他扩展冲突。');
+
+      add('自动进食 / Auto eat', 'auto-eat.hunger-threshold', 14, 'int', '饱食度低于该值时自动进食；<= 0 表示不按饱食度触发。', '需对假人开启 default-features.auto_eat 或 /fp config set auto_eat true。');
+      add('自动进食 / Auto eat', 'auto-eat.health-threshold', 0, 'int', '生命值低于该值时自动进食；<= 0 表示关闭。');
+      add('自动进食 / Auto eat', 'auto-eat.interval-ticks', 20, 'int', '自动进食检查间隔（tick）。');
+      add('自动进食 / Auto eat', 'auto-eat.avoid-harmful-food', true, 'bool', '过滤腐肉、毒马铃薯、河豚等有负面效果的食物。');
+
+      add('自动钓鱼 / Auto fishing', 'autofish.restock-rod', true, 'bool', '鱼竿损坏或消失时从背包或附近容器补竿。');
+      add('自动钓鱼 / Auto fishing', 'autofish.store-catch', true, 'bool', '背包剩余空格不足时把鱼获存进附近容器。');
+      add('自动钓鱼 / Auto fishing', 'autofish.full-inventory-threshold', 2, 'int', '触发存鱼获的背包空格阈值。');
       [
         ['list', '列出在线假人'], ['status', '查询假人详细状态（位置、生命、背包、动作）'],
         ['info', '查询插件与服务端信息'], ['spawn', '生成假人'], ['kick', '移除假人'],
@@ -323,7 +337,10 @@
         'learning': '语料学习总开关与各阈值。默认关闭；开启前请确认允许把玩家聊天内容发送给模型 API。',
         'script-commands': '规则键可以是完整命令或子命令前缀（空格分隔，例如 scoreboard 或 scoreboard players），最长匹配优先；未列出的命令在 .fpfunction 中默认拒绝。可以继续添加任意命令键并设为 true / false。',
         'fp-cmd-commands': '规则格式与 script-commands 相同，控制 /fp cmd（含脚本内调用）允许假人执行的命令；未列出的命令默认允许（保持旧行为），设为 false 可禁用。',
-        'fp-cmd-blacklist': '黑名单在白名单规则之后额外拦截：fakeplayers 整体禁止指定假人被 /fp cmd 调用，rules 按假人通配符禁止命令前缀。默认对 OP、控制台和脚本内调用一律生效；也可用全局或单条的 only-groups / except-groups 按调用者权限组限定生效或豁免（检查调用者 sender 的权限节点）。'
+        'fp-cmd-blacklist': '黑名单在白名单规则之后额外拦截：fakeplayers 整体禁止指定假人被 /fp cmd 调用，rules 按假人通配符禁止命令前缀。默认对 OP、控制台和脚本内调用一律生效；也可用全局或单条的 only-groups / except-groups 按调用者权限组限定生效或豁免（检查调用者 sender 的权限节点）。',
+        'authme-compat': 'AuthMe 6.x 兼容增强，仅安装 AuthMe 时生效；为假人注册的临时账号随退出清理，不会登录同名真人账号。',
+        'auto-eat': '自动进食参数：饱食度/生命值阈值、检查间隔与负面食物过滤。需要先对假人开启 default-features.auto_eat。',
+        'autofish': '自动钓鱼增强：补竿与背包满时存鱼获。需要先对假人开启 default-features.autofish。'
       };
 
       const extraDetails = {
@@ -468,7 +485,13 @@
         'fp-cmd-blacklist.only-groups': { tip: '只限制被限制的调用者组，未列出的组照常使用 /fp cmd；只想豁免个别组时请留空 [] 并改用 except-groups。', related: '/fp reload' },
         'fp-cmd-blacklist.except-groups': { tip: '适合配置管理员豁免：例如 except-groups: ["admin"] 让所有 admin 组调用者不受黑名单约束。也可写 "perm:你的权限节点"。', related: '/fp reload' },
         'fp-cmd-blacklist.fakeplayers': { tip: '名单中的假人即使权限足够、命令在白名单中也不能被 /fp cmd 调用；支持 * 与 ? 通配符。单条限制某组时写 - pattern: "Bot_*" 加 only-groups / except-groups。', related: '/fp reload' },
-        'fp-cmd-blacklist.rules': { tip: 'YAML 键 "*" 必须写成带引号的 "*"；子命令可写多个词，如 gamemode creative。值为 map 时可加 only-groups / except-groups；放行 execute 或 function 仍可能间接执行被禁命令。', related: '/fp reload' }
+        'fp-cmd-blacklist.rules': { tip: 'YAML 键 "*" 必须写成带引号的 "*"；子命令可写多个词，如 gamemode creative。值为 map 时可加 only-groups / except-groups；放行 execute 或 function 仍可能间接执行被禁命令。', related: '/fp reload' },
+        'default-features.auto_eat': { tip: '按假人开启：/fp config set auto_eat true；阈值在 auto-eat 段配置。', related: '/fp config set auto_eat true' },
+        'authme-compat.ghost-player-fix': { tip: 'AuthMe 6 重写后丢失的同名重复登录保护；同名真人加入时踢掉旧的真人会话，假人永不踢。' },
+        'authme-compat.placeholder-api': { tip: '提供 %authme_isloggedin% 与 %authme_isregistered%；默认关闭以免与其他扩展冲突。' },
+        'auto-eat.hunger-threshold': { tip: '默认 14（满值 20）；设为 0 表示不按饱食度触发。' },
+        'auto-eat.health-threshold': { tip: '默认 0（关闭）；设为如 10 可在残血时自动进食回血。' },
+        'autofish.full-inventory-threshold': { tip: '背包剩余空格小于或等于该值时触发存鱼获；只在附近 4 格内有箱子时生效。' }
       };
 
       Object.keys(extraDetails).forEach(function (path) {

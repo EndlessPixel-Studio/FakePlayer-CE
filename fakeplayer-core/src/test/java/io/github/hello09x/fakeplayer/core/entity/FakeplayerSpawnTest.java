@@ -210,7 +210,7 @@ class FakeplayerSpawnTest {
     var fakeplayer = new Fakeplayer(mock(CommandSender.class), "127.0.0.1", identity, -1);
     var option =
         new SpawnOption(
-            requestedSpawn, false, false, false, false, false, false, false, false, false, -1);
+            requestedSpawn, false, false, false, false, false, false, false, false, false, false, -1);
     var teleport = new CompletableFuture<Boolean>();
     var startedTeleport = new CountDownLatch(1);
     when(player.teleportAsync(requestedSpawn))
