@@ -306,18 +306,18 @@ class FpCmdBlacklistTest {
       assertNotNull(in);
       template = new String(in.readAllBytes(), UTF_8);
     }
-    assertTrue(template.contains("version: 3"));
+    assertTrue(template.contains("version: 4"));
     assertTrue(template.contains("fp-cmd-blacklist:"));
     assertTrue(template.contains("group-permission-prefix:"));
 
     var marker = template.indexOf("\n# /fp cmd 黑名单");
     assertTrue(marker > 0);
-    var v1Text = template.substring(0, marker + 1).replace("version: 3", "version: 1");
+    var v1Text = template.substring(0, marker + 1).replace("version: 4", "version: 1");
     var file = tempDir.resolve("script.yml");
     Files.writeString(file, v1Text, UTF_8);
 
     var upgraded = new ScriptConfig();
-    assertEquals(3, upgraded.getVersion());
+    assertEquals(4, upgraded.getVersion());
     assertTrue(upgraded.getFpCmdBlacklist().isEmpty());
     var upgradedText = Files.readString(file, UTF_8);
     assertEquals(1, upgradedText.split("fp-cmd-blacklist:", -1).length - 1);
@@ -338,7 +338,7 @@ class FpCmdBlacklistTest {
         """;
     Files.writeString(file, v2Text, UTF_8);
     var upgradedFromV2 = new ScriptConfig();
-    assertEquals(3, upgradedFromV2.getVersion());
+    assertEquals(4, upgradedFromV2.getVersion());
     var v2UpgradedText = Files.readString(file, UTF_8);
     assertEquals(1, v2UpgradedText.split("(?m)^fp-cmd-blacklist:", -1).length - 1);
     assertEquals(1, v2UpgradedText.split("group-permission-prefix:", -1).length - 1);
@@ -379,7 +379,7 @@ class FpCmdBlacklistTest {
     Files.writeString(file, custom, UTF_8);
 
     var config = new ScriptConfig();
-    assertEquals(3, config.getVersion());
+    assertEquals(4, config.getVersion());
     assertFalse(config.getFpCmdBlacklist().isEmpty());
     var policy = config.getPolicy();
 
@@ -426,7 +426,7 @@ class FpCmdBlacklistTest {
         .when(main)
         .saveResource("script.yml", false);
     var fallback = new ScriptConfig();
-    assertEquals(3, fallback.getVersion());
+    assertEquals(4, fallback.getVersion());
     assertTrue(fallback.getFpCmdBlacklist().isEmpty());
     assertDoesNotThrow(() -> fallback.getPolicy().isScriptLineAllowed("fp cmd Bot say hi"));
     assertNotNull(config.getFpCmdBlacklist());

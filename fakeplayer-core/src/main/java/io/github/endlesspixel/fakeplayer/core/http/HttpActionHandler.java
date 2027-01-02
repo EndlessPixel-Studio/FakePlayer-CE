@@ -744,6 +744,7 @@ final class HttpActionHandler extends HttpSupport {
                 "Failed to read script: "
                     + (result.message() == null ? "unknown error" : result.message()));
         case PARSE_ERROR -> sendJson(ex, 400, "failure", parseErrorMessage(result.parseError()));
+        case BUSY -> sendJson(ex, 409, "failure", "Script is already running");
         case STARTED -> {
           var payload = new LinkedHashMap<String, Object>();
           payload.put("status", "success");

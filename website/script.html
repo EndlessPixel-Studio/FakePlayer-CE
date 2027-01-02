@@ -32,6 +32,7 @@
         <code>/fp script run &lt;名称&gt;</code> 按顺序执行假人命令，并用 <code>sleep</code> 控制每一步的间隔。
         默认只允许 <code>sleep</code> 与 <code>fp</code> / <code>fakeplayer</code>；需要 <code>scoreboard</code>、
         <code>function</code>、<code>execute</code> 等额外命令时，可在 <code>script.yml</code> 中按命令/子命令前缀细粒度放行。
+        还可以在 <code>script.yml</code> 的 <code>triggers.entries</code> 中配置 cron、固定间隔或事件触发器，让脚本自动运行。
       </p>
     </header>
 
@@ -115,7 +116,7 @@ fp say once Bot_1 大家好</pre>
       <div class="script-grid">
         <article class="script-card">
           <h3>示例配置</h3>
-          <pre class="script-code">version: 3
+          <pre class="script-code">version: 4
 fp-cmd-enabled: true
 script-allow-fp-cmd: false
 
@@ -158,6 +159,7 @@ fp-cmd-blacklist:
             <li><code>fp-cmd-blacklist.rules</code>：按假人名或通配符禁止执行的命令前缀列表（键 <code>"*"</code> 表示所有假人，YAML 中需加引号）；例如 <code>"Bot_*": ["gamemode creative"]</code> 只禁止这批假人切换创造模式。值也可写成含 <code>commands</code>、<code>only-groups</code>、<code>except-groups</code> 的 map。</li>
             <li><code>fp-cmd-blacklist.group-permission-prefix</code>、<code>only-groups</code>、<code>except-groups</code>：按<strong>调用者（执行 <code>/fp cmd</code> 的人）</strong>的权限组限定黑名单生效范围。组名会拼成 <code>&lt;前缀&gt;&lt;组名&gt;</code> 权限节点（默认 <code>group.&lt;组名&gt;</code>，兼容 LuckPerms）用 <code>hasPermission</code> 判断，也可写 <code>"perm:完整权限节点"</code> 跳过前缀。规则同时受全局与自身组条件约束（「且」关系）：<code>only-groups</code> 非空时只对这些组生效，<code>except-groups</code> 命中即豁免（豁免优先）。组列表既可写 YAML 列表也可写单个字符串。</li>
             <li><code>version</code>：模板版本，由插件自动维护，不要手动修改。</li>
+            <li><code>triggers</code>：定时 / 事件触发器父节点；<code>timezone</code> 设置默认时区（留空为服务器时区），<code>entries</code> 下每个键是一个具名触发器，需配置 <code>script</code> 并从 <code>cron</code>、<code>interval</code>、<code>event</code> 中选择一种触发方式。</li>
           </ul>
         </article>
       </div>
@@ -165,6 +167,61 @@ fp-cmd-blacklist:
         <p>
           <strong>注意：</strong>放行 <code>execute</code> 或 <code>function</code> 等于允许它们内部再执行其他命令，会绕过其他单独命令开关；<code>function</code> 的数据包内容无法被插件审计。请只放行可信脚本与数据包。<code>fp-cmd-blacklist</code> 默认对包括 OP 与控制台在内的所有调用方生效；配置组条件后按调用者权限节点判断（控制台默认拥有所有权限节点，因此会同时命中 <code>only-groups</code> 与 <code>except-groups</code>）。不带组条件的黑名单规则会在脚本执行前整体预检，带组条件的规则在脚本运行到该行时按实际执行者校验（同时 <code>/fp cmd</code> 入口始终兜底拦截）。修改后执行 <code>/fp reload</code> 应用。
         </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h2>定时与事件触发：<code>triggers.entries</code></h2>
+        <p>让 <code>.fpfunction</code> 按计划或事件自动运行；修改后执行 <code>/fp reload</code> 热重载，插件关闭时自动取消定时任务，<code>/fp script triggers</code> 查看触发器与上次/下次运行状态。</p>
+      </div>
+      <div class="script-grid">
+        <article class="script-card">
+          <h3>示例配置</h3>
+          <pre class="script-code">triggers:
+  timezone: "Asia/Shanghai"  # 留空使用服务器时区
+  entries:
+    daily-broadcast:
+      script: broadcast
+      cron: "0 20 * * *"     # 分 时 日 月 周（5 段）
+      cooldown: 10s
+    patrol:
+      script: patrol
+      interval: 30m          # ms / t(刻) / s / m / h / d
+      allow-overlap: false   # 默认 false：上次没跑完就跳过
+      max-concurrent: 1
+    on-bot-death:
+      script: death-hook
+      event: death           # spawn / death / remove / chat / tps / schedule
+      fakeplayer: "Bot_*"    # 假人名通配符
+      creator: "Admin*"      # 创建者通配符
+      world: world
+      message: "died"        # 事件文本关键字（不区分大小写）
+      cooldown: 5s
+    low-tps:
+      script: low-tps
+      event: tps
+      tps-below: 15.0        # 默认 15.0
+      cooldown: 60s
+    scene-change:
+      script: scene-hook
+      event: schedule
+      scene: "night_*"       # 自动调度场景通配符
+      cooldown: 30s</pre>
+          <p>单个触发器可用 <code>timezone</code> 覆盖默认时区。</p>
+        </article>
+        <article class="script-card">
+          <h3>字段说明</h3>
+          <ul>
+            <li><code>script</code>：要运行的脚本名（可省略 <code>.fpfunction</code>），必须且只能配置 <code>cron</code>、<code>interval</code>、<code>event</code> 之一。</li>
+            <li><code>cron</code>：标准 5 段 cron（分 时 日 月 周），支持 <code>*</code>、<code>*/n</code>、<code>a-b</code>、列表与步长；周字段 <code>0</code> 与 <code>7</code> 都表示周日。</li>
+            <li><code>interval</code>：固定间隔，支持 <code>ms</code> / <code>t</code> / <code>s</code> / <code>m</code> / <code>h</code> / <code>d</code>；重载后重新计时，不补跑积压任务。</li>
+            <li><code>event</code>：与 HTTP <code>/events</code> 一致的事件类型 <code>spawn</code>、<code>death</code>、<code>remove</code>、<code>chat</code>、<code>tps</code>、<code>schedule</code>；可用 <code>world</code>、<code>fakeplayer</code>、<code>creator</code>、<code>message</code>、<code>scene</code>、<code>tps-below</code> 过滤。</li>
+            <li><code>cooldown</code>：同一触发器的冷却时间，冷却期内跳过本次触发；<code>chat</code>、<code>tps</code> 等高频事件建议配置。</li>
+            <li><code>allow-overlap</code> / <code>max-concurrent</code>：默认不重叠，上一次自动运行未结束时跳过；开启重叠后限制同一脚本的并发上限（1–64，默认 1）。</li>
+            <li>自动运行仍完整遵守 <code>script-commands</code>、<code>script-allow-fp-cmd</code>、<code>fp-cmd-blacklist</code>、文件大小/动作数上限与递归保护；失败时记录限频告警。</li>
+          </ul>
+        </article>
       </div>
     </section>
 

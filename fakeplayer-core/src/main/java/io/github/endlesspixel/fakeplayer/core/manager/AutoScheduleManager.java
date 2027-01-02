@@ -12,6 +12,7 @@ import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.entity.FakeplayerTicker;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerManager;
+import io.github.hello09x.fakeplayer.core.script.ScriptTriggerManager;
 import io.github.hello09x.fakeplayer.core.util.OfflineCreator;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import java.time.Clock;
@@ -47,6 +48,7 @@ public class AutoScheduleManager {
   private final TpsAdaptiveLimitManager tpsLimiter;
   private final Clock clock;
   private final @Nullable HttpEventManager events;
+  private final @Nullable ScriptTriggerManager triggers;
   private final AtomicInteger pendingSpawns = new AtomicInteger();
   private final Object taskLock = new Object();
   private final Object scheduleEventLock = new Object();
@@ -62,7 +64,7 @@ public class AutoScheduleManager {
       FakeplayerConfig config,
       Provider<FakeplayerManager> managerProvider,
       TpsAdaptiveLimitManager tpsLimiter) {
-    this(config, managerProvider, tpsLimiter, Clock.systemDefaultZone(), null);
+    this(config, managerProvider, tpsLimiter, Clock.systemDefaultZone(), null, null);
   }
 
   AutoScheduleManager(
@@ -70,16 +72,7 @@ public class AutoScheduleManager {
       Provider<FakeplayerManager> managerProvider,
       TpsAdaptiveLimitManager tpsLimiter,
       Clock clock) {
-    this(config, managerProvider, tpsLimiter, clock, null);
-  }
-
-  @Inject
-  public AutoScheduleManager(
-      FakeplayerConfig config,
-      Provider<FakeplayerManager> managerProvider,
-      TpsAdaptiveLimitManager tpsLimiter,
-      HttpEventManager events) {
-    this(config, managerProvider, tpsLimiter, Clock.systemDefaultZone(), events);
+    this(config, managerProvider, tpsLimiter, clock, null, null);
   }
 
   AutoScheduleManager(
@@ -88,11 +81,32 @@ public class AutoScheduleManager {
       TpsAdaptiveLimitManager tpsLimiter,
       Clock clock,
       @Nullable HttpEventManager events) {
+    this(config, managerProvider, tpsLimiter, clock, events, null);
+  }
+
+  @Inject
+  public AutoScheduleManager(
+      FakeplayerConfig config,
+      Provider<FakeplayerManager> managerProvider,
+      TpsAdaptiveLimitManager tpsLimiter,
+      HttpEventManager events,
+      @Nullable ScriptTriggerManager triggers) {
+    this(config, managerProvider, tpsLimiter, Clock.systemDefaultZone(), events, triggers);
+  }
+
+  AutoScheduleManager(
+      FakeplayerConfig config,
+      Provider<FakeplayerManager> managerProvider,
+      TpsAdaptiveLimitManager tpsLimiter,
+      Clock clock,
+      @Nullable HttpEventManager events,
+      @Nullable ScriptTriggerManager triggers) {
     this.config = config;
     this.managerProvider = managerProvider;
     this.tpsLimiter = tpsLimiter;
     this.clock = clock;
     this.events = events;
+    this.triggers = triggers;
   }
 
   public void start() {
@@ -268,7 +282,7 @@ public class AutoScheduleManager {
 
   private void publishScheduleChangeIfNeeded(
       @NotNull String setting, @NotNull AutoSchedulePlan plan, int onlinePlayers, double tps) {
-    if (this.events == null) {
+    if (this.events == null && this.triggers == null) {
       return;
     }
     synchronized (scheduleEventLock) {
@@ -280,8 +294,14 @@ public class AutoScheduleManager {
       this.lastPublishedScene = plan.scene();
     }
     var profile = plan.profile();
-    this.events.publishSchedule(
-        setting, plan.scene(), profile == null ? null : profile.name(), onlinePlayers, tps);
+    if (this.events != null) {
+      this.events.publishSchedule(
+          setting, plan.scene(), profile == null ? null : profile.name(), onlinePlayers, tps);
+    }
+    if (this.triggers != null) {
+      this.triggers.onScheduleChange(
+          setting, plan.scene(), profile == null ? null : profile.name(), onlinePlayers, tps);
+    }
   }
 
   private int computeTarget(@NotNull AutoSchedulePlan plan, int onlinePlayers, int availableSlots) {

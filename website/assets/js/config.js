@@ -221,7 +221,7 @@
       addAi('提示词 / Prompts', 'turn-prompt', '说一句话。', 'string', '每轮请求追加的用户提示，{name} 可用。');
       addAi('提示词 / Prompts', 'private-format', '<gray>[{name} -> 你] {message}</gray>', 'string', '私聊消息格式，支持 MiniMessage。', '可使用 {name} 和 {message} 占位符。');
 
-      addScript('基础', 'version', 3, 'int', '脚本命令策略配置模板版本，由插件升级配置时自动维护。', '不要手动修改；缺少配置项时会自动补齐并生成 .bak 备份。');
+      addScript('基础', 'version', 4, 'int', '脚本命令策略配置模板版本，由插件升级配置时自动维护。', '不要手动修改；缺少配置项时会自动补齐并生成 .bak 备份。');
       addScript('脚本策略 / Script policy', 'fp-cmd-enabled', true, 'bool', '是否允许使用 /fp cmd（手动执行与脚本内调用都受控）。', '设为 false 后所有 /fp cmd 调用都会被拒绝；修改后执行 /fp reload。');
       addScript('脚本策略 / Script policy', 'script-allow-fp-cmd', false, 'bool', '.fpfunction 中是否允许调用 /fp cmd。', '默认关闭，避免脚本通过 fp cmd 绕过 script-commands 白名单；sleep、fp、fakeplayer 的其他子命令不受影响。');
       addScript('脚本策略 / Script policy', 'script-commands.scoreboard', false, 'bool', '.fpfunction 是否可直接调用 scoreboard 命令。', '只写命令前缀时控制整条命令；可通过更长的前缀单独放行子命令。');
@@ -244,6 +244,14 @@
       addScript('脚本策略 / Script policy', 'fp-cmd-commands.stop', false, 'bool', '/fp cmd 是否允许假人执行 stop 命令。');
       addScript('脚本策略 / Script policy', 'fp-cmd-commands.ban', false, 'bool', '/fp cmd 是否允许假人执行 ban 命令。');
       addScript('脚本策略 / Script policy', 'fp-cmd-commands.kick', false, 'bool', '/fp cmd 是否允许假人执行 kick 命令。');
+      addScript('定时触发 / Triggers', 'triggers.timezone', '', 'string', '定时触发器默认时区；留空使用服务器时区。', '使用 IANA 时区名，例如 Asia/Shanghai；单个触发器可用 timezone 覆盖。');
+      addScript('定时触发 / Triggers', 'triggers.entries.<name>.script', '', 'string', '触发器自动运行的脚本名称（可省略 .fpfunction）。', '自动运行仍受 script-commands、script-allow-fp-cmd、文件大小/动作数上限与递归保护约束。');
+      addScript('定时触发 / Triggers', 'triggers.entries.<name>.cron', '', 'string', '5 段 cron 表达式（分 时 日 月 周），与 interval、event 三选一。', '例如 "0 20 * * *" 表示每天 20:00；周字段 0 和 7 都表示周日。');
+      addScript('定时触发 / Triggers', 'triggers.entries.<name>.interval', '', 'string', '固定间隔（支持 ms / t / s / m / h / d），与 cron、event 三选一。', '例如 30m 表示每 30 分钟；第一次在间隔之后运行，重启/重载后重新计时。');
+      addScript('定时触发 / Triggers', 'triggers.entries.<name>.event', '', 'string', '事件类型（spawn / death / remove / chat / tps / schedule），与 cron、interval 三选一。', '与 HTTP /events 事件模型保持一致；支持 fakeplayer / creator / world / message / scene / tps-below 过滤。');
+      addScript('定时触发 / Triggers', 'triggers.entries.<name>.cooldown', '', 'string', '同一触发器的冷却时间，冷却期内再次触发会被跳过。', '高频事件（chat、tps）建议设置；留空不启用冷却。');
+      addScript('定时触发 / Triggers', 'triggers.entries.<name>.allow-overlap', false, 'bool', '上一次自动运行尚未结束时是否允许再次触发同一脚本。', '默认 false，配合 max-concurrent 限制同一脚本的并发执行次数。');
+      addScript('定时触发 / Triggers', 'triggers.entries.<name>.max-concurrent', 1, 'int', 'allow-overlap 为 true 时同一脚本允许的最大并发数（1-64）。', '默认 1；allow-overlap 为 false 时始终为 1。');
       addScript('黑名单 / Blacklist', 'fp-cmd-blacklist.group-permission-prefix', 'group.', 'string', '权限组名对应的权限节点前缀（LuckPerms 默认就是 group.）。', '判断的是执行 /fp cmd 的调用者 sender 是否拥有 <前缀><组名> 权限节点；在组列表中写 "perm:完整节点" 可跳过前缀直接使用指定权限节点。');
       addScript('黑名单 / Blacklist', 'fp-cmd-blacklist.only-groups', [], 'list', '全局组作用域：非空时，黑名单规则只对属于这些组之一的调用者生效。', '检查的是调用者 sender 而不是假人；与单条规则的组条件为「且」关系。控制台默认拥有所有权限节点，因此也会命中 only-groups。');
       addScript('黑名单 / Blacklist', 'fp-cmd-blacklist.except-groups', [], 'list', '全局豁免组：列在其中的调用者不受 fp-cmd-blacklist 任何规则限制。', '豁免优先级最高：同时命中 only-groups 与 except-groups 时按豁免处理；单条规则里也可单独配置 only-groups / except-groups。');
@@ -282,7 +290,8 @@
         '语料学习 / Learning': '把公共聊天去重、过滤后交给模型总结成可检索片段，回复时按关键词引用。默认关闭，会持续消耗 token 并把聊天内容发给模型。',
         '行为 / Behaviour': '控制发言模式、超时和定时发言间隔。continuous 会持续消耗 token。',
         '提示词 / Prompts': '系统提示词和消息格式。{name} 代表假人名称，{message} 代表生成内容；私聊格式支持 MiniMessage。',
-        '脚本策略 / Script policy': '控制 .fpfunction 与 /fp cmd 可以执行哪些命令。默认脚本只允许 sleep、fp、fakeplayer；额外命令需要在 script-commands 中显式放行。规则按命令/子命令前缀匹配，最长前缀优先；修改后执行 /fp reload。'
+        '脚本策略 / Script policy': '控制 .fpfunction 与 /fp cmd 可以执行哪些命令。默认脚本只允许 sleep、fp、fakeplayer；额外命令需要在 script-commands 中显式放行。规则按命令/子命令前缀匹配，最长前缀优先；修改后执行 /fp reload。',
+        '定时触发 / Triggers': '让 .fpfunction 按 cron、固定间隔或事件自动运行。修改 script.yml 后执行 /fp reload 重建触发器；自动运行仍遵守脚本命令策略、大小/动作上限、递归与并发限制。'
       };
 
       const branchDocs = {
@@ -292,6 +301,8 @@
         'name-pool.chinese': '追加到内置中文拼音词库的自定义名字。',
         'name-pool.english': '追加到内置英文词库的自定义名字。',
         'database': '数据库父节点。type 决定使用 SQLite 还是 MySQL；MySQL 子项只在 type 为 mysql 时生效。',
+        'triggers': '脚本触发器父节点：timezone 设置默认时区，entries 下每个键是一个具名触发器。',
+        'triggers.entries': '触发器映射。每个触发器需配置 script，并从 cron / interval / event 中选择一种触发方式。',
         'database.mysql': 'MySQL 连接参数。修改后需要重启插件；从 SQLite 切换过来还要执行 /fp migrate-db。',
         'tps-adaptive': '动态假人上限的一组参数，低 TPS 时自动降低每位玩家的额度。',
         'proxy-sync': '跨代理假人数量同步。把同一个 jar 放进 Velocity / BungeeCord 代理的 plugins/ 目录即可启用代理端, 无需额外 jar。',
