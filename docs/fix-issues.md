@@ -17,6 +17,7 @@
 ## 排查结论 / Investigation notes
 
 - [tanyaofei/minecraft-fakeplayer Issue #173](https://github.com/tanyaofei/minecraft-fakeplayer/issues/173) — "假人不受摔落伤害"并非代码缺陷: `default-features.invulnerable` 默认 `true`, `Player#setInvulnerable(true)` 会让原版 `Entity#isInvulnerableTo()` 拦截包括摔落在内的一切伤害。执行 `/fp config set invulnerable false` 后假人即会正常受到摔落伤害。已在 `config.yml` 该选项补充中英文注释说明。
+- 官网静态站点 XSS 加固（[commit c3a3a75d](https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/c3a3a75dbde70d90bb2b10b248d9ed8b7664571e)、[commit e3636227](https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/e363622749aedf9d6c5aa4f78f4325df6f1f9820)）：`nav.js` 的导航与页脚由字符串拼接 `innerHTML` 改为 DOM API + `safeHref` 协议白名单；`api-nav.js` 的侧栏、TOC、元信息与分页全部改为 DOM API；`api.js`、`commands.js`、`placeholder.js`、`config.js`、`highlight.js` 的 `escapeHtml` 补齐单引号转义，`api.js` 分组 id/href 补转义，消除动态插值经 HTML 解析的路径。
 
 ## EndlessPixel/FakePlayer-CE (前任fork, 现在已合并到本仓库)
 - [EndlessPixel/FakePlayer-CE Issue #3](https://github.com/EndlessPixel/FakePlayer-CE/issues/3)
