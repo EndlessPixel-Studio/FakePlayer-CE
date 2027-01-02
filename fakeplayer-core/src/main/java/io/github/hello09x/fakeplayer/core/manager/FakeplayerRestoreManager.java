@@ -9,6 +9,7 @@ import io.github.hello09x.fakeplayer.core.config.FakeplayerConfig;
 import io.github.hello09x.fakeplayer.core.entity.FakeplayerTicker;
 import io.github.hello09x.fakeplayer.core.manager.action.ActionManager;
 import io.github.hello09x.fakeplayer.core.repository.model.Feature;
+import io.github.hello09x.fakeplayer.core.util.Attributes;
 import io.github.hello09x.fakeplayer.core.util.OfflineCreator;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import java.io.IOException;
@@ -370,14 +371,16 @@ public class FakeplayerRestoreManager implements Listener {
       @NotNull Player player,
       @NotNull List<FeatureEntry> features,
       @NotNull List<ActionEntry> actions) {
-    if (features.isEmpty() && actions.isEmpty()) {
-      return;
-    }
     Schedulers.entity(
         Main.getInstance(),
         player,
         () -> {
           if (!player.isValid()) {
+            return;
+          }
+          // 即使快照里没有特性/动作，也要校验坏档里的移动速度
+          Attributes.sanitizeMovementSpeed(player, log);
+          if (features.isEmpty() && actions.isEmpty()) {
             return;
           }
           for (var entry : features) {

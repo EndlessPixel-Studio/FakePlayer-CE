@@ -297,6 +297,7 @@ public class Fakeplayer {
                       if (option.simulationDistance() >= 0) {
                         this.player.setSimulationDistance(option.simulationDistance());
                       }
+                      Attributes.sanitizeMovementSpeed(player, Main.getInstance().getLogger());
                       var arrivedAt = player.getLocation();
                       arrivedAt
                           .getWorld()
