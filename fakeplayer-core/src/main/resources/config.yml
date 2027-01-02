@@ -10,7 +10,7 @@
 
 # DO NOT EDIT
 # 不要修改
-version: 58
+version: 59
 
 
 # ============================================================
@@ -255,13 +255,22 @@ advancements: true
 # ============================================================
 
 # 防止假人被其他插件或 /kick 踢出
-# 可选项:
-#   NEVER: 不处理
-#   ON_SPAWNING: 仅在创建时防止被踢出
-#   ALWAYS: 始终防止 (某些登录插件会在下 1 tick 踢人, 这种情况请用 ALWAYS)
 # Prevent fake players from being kicked by other plugins or /kick
-# Options: NEVER / ON_SPAWNING / ALWAYS
-prevent-kicking: ON_SPAWNING
+prevent-kicking:
+  # 可选项:
+  #   NEVER: 不处理
+  #   ON_SPAWNING: 仅在创建时防止被踢出
+  #   ALWAYS: 始终防止 (某些登录插件会在下 1 tick 踢人, 这种情况请用 ALWAYS)
+  # Options: NEVER / ON_SPAWNING / ALWAYS
+  mode: ON_SPAWNING
+  # 按踢出原因关键字忽略 (不区分大小写的子串匹配); 命中时取消本次踢出
+  # 适合屏蔽 PacketEvents 注入失败、登录超时等第三方误踢; 留空表示不启用
+  # Ignore kicks whose reason contains any of these keywords (case-insensitive substring);
+  # useful for third-party false kicks such as channel injection failure or login timeout
+  ignore-reasons: []
+    # - "failed to inject into a channel"
+    # - "login timeout"
+    # - "登录超时"
 
 # 在不支持的版本强制运行 (忽略 NMSBridge 版本检查, 可能因 NMS 不兼容而崩溃)
 # Force running on unsupported Minecraft versions by ignoring the NMSBridge version check
