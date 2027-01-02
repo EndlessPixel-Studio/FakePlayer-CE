@@ -108,11 +108,68 @@
         'HttpResponse<String> response = HttpClient.newHttpClient()\n' +
         '    .send(request, HttpResponse.BodyHandlers.ofString());\nSystem.out.println(response.body());';
     }
+    const goImport = pairs.length
+      ? 'import (\n    "fmt"\n    "io"\n    "net/http"\n    "net/url"\n)'
+      : 'import (\n    "fmt"\n    "io"\n    "net/http"\n)';
+    const goParams = pairs.length
+      ? '    params := url.Values{}\n' +
+        pairs.map(([k, v]) => '    params.Set("' + k + '", "' + v + '")').join('\n') + '\n'
+      : '';
+    const goTarget = pairs.length ? '"' + url + '?" + params.Encode()' : '"' + url + '"';
+    const go = 'package main\n\n' + goImport + '\n\nfunc main() {\n' + goParams +
+      '    req, err := http.NewRequest("GET", ' + goTarget + ', nil)\n' +
+      '    if err != nil { panic(err) }\n' +
+      '    req.Header.Set("Authorization", "Bearer <token>")\n\n' +
+      '    resp, err := http.DefaultClient.Do(req)\n' +
+      '    if err != nil { panic(err) }\n' +
+      '    defer resp.Body.Close()\n' +
+      '    body, _ := io.ReadAll(resp.Body)\n' +
+      '    fmt.Println(string(body))\n}';
+
+    const csUsings = pairs.length
+      ? 'using System;\nusing System.Collections.Generic;\nusing System.Net.Http;'
+      : 'using System;\nusing System.Net.Http;';
+    const csQuery = pairs.length
+      ? 'var query = await new FormUrlEncodedContent(new Dictionary<string, string> {\n' +
+        pairs.map(([k, v]) => '    ["' + k + '"] = "' + v + '",').join('\n') + '\n}).ReadAsStringAsync();\n'
+      : '';
+    const csTarget = pairs.length ? '"' + url + '?" + query' : '"' + url + '"';
+    const cs = csUsings + '\n\nusing var client = new HttpClient();\n' +
+      'client.DefaultRequestHeaders.Add("Authorization", "Bearer <token>");\n' +
+      csQuery +
+      'var resp = await client.GetAsync(' + csTarget + ');\n' +
+      'Console.WriteLine(await resp.Content.ReadAsStringAsync());';
+
+    const phpParams = pairs.length
+      ? '$params = http_build_query([' +
+        pairs.map(([k, v]) => "'" + k + "' => '" + v + "'").join(', ') + ']);\n'
+      : '';
+    const phpTarget = pairs.length ? '"' + url + '?" . $params' : '"' + url + '"';
+    const php = '<?php\n' + phpParams +
+      '$ch = curl_init(' + phpTarget + ');\n' +
+      'curl_setopt_array($ch, [\n' +
+      '    CURLOPT_HTTPHEADER => ["Authorization: Bearer <token>"],\n' +
+      '    CURLOPT_RETURNTRANSFER => true,\n' +
+      ']);\n' +
+      'echo curl_exec($ch);';
+
+    const psParams = pairs.length
+      ? '$params = @{ ' + pairs.map(([k, v]) => k + ' = "' + v + '"').join('; ') + ' }\n' +
+        '$query = ($params.GetEnumerator() | ForEach-Object { "$($_.Key)=$([uri]::EscapeDataString($_.Value))" }) -join "&"\n'
+      : '';
+    const psTarget = pairs.length ? '"' + url + '?$query"' : '"' + url + '"';
+    const ps = '$headers = @{ Authorization = "Bearer <token>" }\n' + psParams +
+      'Invoke-RestMethod -Uri ' + psTarget + ' -Headers $headers';
+
     return [
       { lang: 'cURL', code: curl },
       { lang: 'Python', code: py },
       { lang: 'JavaScript', code: js },
       { lang: 'Java', code: java },
+      { lang: 'Go', code: go },
+      { lang: 'C#', code: cs },
+      { lang: 'PHP', code: php },
+      { lang: 'PowerShell', code: ps },
     ];
   }
 
