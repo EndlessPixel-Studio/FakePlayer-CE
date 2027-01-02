@@ -50,11 +50,15 @@ public class ScriptCommand extends AbstractCommand {
   public void triggers(@NotNull CommandSender sender, @NotNull CommandArguments args) {
     var triggers = triggerManager.describe();
     if (triggers.isEmpty()) {
-      LangUtils.send(
-          sender, text("No script triggers configured (script.yml -> triggers.entries)", GRAY));
+      LangUtils.send(sender, translatable("fakeplayer.command.script.triggers.empty", GRAY));
       return;
     }
-    LangUtils.send(sender, text("Script triggers (" + triggers.size() + "):", GRAY));
+    LangUtils.send(
+        sender,
+        translatable(
+            "fakeplayer.command.script.triggers.header",
+            GRAY,
+            text(String.valueOf(triggers.size()))));
     for (var line : triggers) {
       LangUtils.send(sender, text(line, GOLD));
     }

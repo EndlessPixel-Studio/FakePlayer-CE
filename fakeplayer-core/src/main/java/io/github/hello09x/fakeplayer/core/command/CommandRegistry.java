@@ -734,7 +734,7 @@ public class CommandRegistry {
                             .withShortDescription("fakeplayer.command.script.list.description")
                             .executes(scriptCommand::list),
                         command("triggers")
-                            .withShortDescription("fakeplayer.command.script.list.description")
+                            .withShortDescription("fakeplayer.command.script.triggers.description")
                             .executes(scriptCommand::triggers)),
                 command("schedule")
                     .withShortDescription("fakeplayer.command.schedule.description")
