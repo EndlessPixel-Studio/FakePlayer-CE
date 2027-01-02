@@ -52,6 +52,7 @@ import io.github.hello09x.fakeplayer.core.placeholder.FakeplayerPlaceholderExpan
 import io.github.hello09x.fakeplayer.core.platform.PlatformListeners;
 import io.github.hello09x.fakeplayer.core.repository.UsedIdRepository;
 import io.github.hello09x.fakeplayer.core.script.ScriptManager;
+import io.github.hello09x.fakeplayer.core.script.ScriptTriggerManager;
 import io.github.hello09x.fakeplayer.core.util.LeafFlags;
 import io.github.hello09x.fakeplayer.core.util.Schedulers;
 import io.github.hello09x.fakeplayer.core.util.update.UpdateChecker;
@@ -194,6 +195,12 @@ public final class Main extends JavaPlugin {
     injector.getInstance(ProxySyncManager.class).start();
 
     {
+      var triggerManager = injector.getInstance(ScriptTriggerManager.class);
+      getServer().getPluginManager().registerEvents(triggerManager, this);
+      triggerManager.start();
+    }
+
+    {
       var restoreManager = injector.getInstance(FakeplayerRestoreManager.class);
       getServer().getPluginManager().registerEvents(restoreManager, this);
       restoreManager.start();
@@ -308,7 +315,8 @@ public final class Main extends JavaPlugin {
       Exceptions.suppress(this, () -> CommandAPI.unregister("fpce", true));
     }
     if (injector != null) {
-      // 先停脚本延迟任务, 防止在关闭资源与清理假人期间脚本继续召唤/操作
+      // 先停脚本触发器与延迟任务, 防止在关闭资源与清理假人期间脚本继续召唤/操作
+      Exceptions.suppress(this, () -> injector.getInstance(ScriptTriggerManager.class).shutdown());
       Exceptions.suppress(this, () -> injector.getInstance(ScriptManager.class).shutdown());
     }
     Exceptions.suppress(this, () -> injector.getInstance(HttpAdminService.class).stop());

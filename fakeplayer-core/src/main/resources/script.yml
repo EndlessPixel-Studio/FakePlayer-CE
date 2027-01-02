@@ -6,7 +6,7 @@
 
 # DO NOT EDIT
 # 不要修改
-version: 3
+version: 4
 
 # 是否允许使用 /fp cmd（包括手动执行与脚本内调用，默认开启）
 # Whether /fp cmd can be used at all, both manually and inside scripts (enabled by default)
@@ -97,3 +97,45 @@ fp-cmd-blacklist:
   #   "*":
   #     commands: ["stop"]
   #     except-groups: ["admin"]           # 禁止所有人通过假人执行 stop，但 admin 组调用者不受此条限制
+
+# ============================================================
+# 定时 / 事件触发脚本 / Script triggers
+# ============================================================
+# 让 .fpfunction 按 cron、固定间隔或事件自动运行；修改后执行 /fp reload 热重载。
+# 自动运行仍受上方 script-commands / script-allow-fp-cmd / 文件大小 / 动作数上限 / 递归保护约束。
+# Run .fpfunction files on a cron schedule, fixed interval or plugin events; /fp reload rebuilds them.
+# Automatic runs still obey the command policy, size/action limits and recursion protection above.
+triggers:
+  # 默认时区；留空使用服务器时区。单个触发器可用 timezone: "Asia/Shanghai" 覆盖。
+  # Default timezone; empty uses the server timezone. A trigger may override it with timezone.
+  timezone: ""
+  entries: {}
+  # 示例 / Examples（取消注释后生效）：
+  # entries:
+  #   daily-broadcast:
+  #     script: broadcast
+  #     cron: "0 20 * * *"       # 每天 20:00（5 段 cron：分 时 日 月 周）
+  #     cooldown: 10s
+  #   patrol:
+  #     script: patrol
+  #     interval: 30m            # 支持 ms / t(刻) / s / m / h / d
+  #     allow-overlap: false     # 默认 false：上一次没跑完就跳过本次
+  #     max-concurrent: 1        # allow-overlap: true 时的同一脚本并发上限
+  #   on-bot-death:
+  #     script: death-hook
+  #     event: death             # spawn / death / remove / chat / tps / schedule
+  #     fakeplayer: "Bot_*"      # 可选过滤：通配符匹配假人名
+  #     creator: "Admin*"        # 可选过滤：通配符匹配创建者
+  #     world: world             # 可选过滤：世界名
+  #     message: "died"          # 可选过滤：事件文本关键字（不区分大小写）
+  #     cooldown: 5s
+  #   low-tps:
+  #     script: low-tps
+  #     event: tps
+  #     tps-below: 15.0          # TPS 事件阈值，默认 15.0
+  #     cooldown: 60s
+  #   scene-change:
+  #     script: scene-hook
+  #     event: schedule
+  #     scene: "night_*"         # 可选过滤：自动调度场景通配符
+  #     cooldown: 30s

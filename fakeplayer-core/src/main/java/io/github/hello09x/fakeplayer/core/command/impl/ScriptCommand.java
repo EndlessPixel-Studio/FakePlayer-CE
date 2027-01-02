@@ -10,6 +10,7 @@ import com.google.inject.Singleton;
 import dev.jorel.commandapi.executors.CommandArguments;
 import io.github.hello09x.fakeplayer.core.i18n.LangUtils;
 import io.github.hello09x.fakeplayer.core.script.ScriptManager;
+import io.github.hello09x.fakeplayer.core.script.ScriptTriggerManager;
 import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.NotNull;
 
@@ -17,10 +18,12 @@ import org.jetbrains.annotations.NotNull;
 public class ScriptCommand extends AbstractCommand {
 
   private final ScriptManager scriptManager;
+  private final ScriptTriggerManager triggerManager;
 
   @Inject
-  public ScriptCommand(ScriptManager scriptManager) {
+  public ScriptCommand(ScriptManager scriptManager, ScriptTriggerManager triggerManager) {
     this.scriptManager = scriptManager;
+    this.triggerManager = triggerManager;
   }
 
   public void run(@NotNull CommandSender sender, @NotNull CommandArguments args) {
@@ -42,5 +45,18 @@ public class ScriptCommand extends AbstractCommand {
         translatable(
             "fakeplayer.command.script.list.header", GRAY, text(String.valueOf(scripts.size()))));
     LangUtils.send(sender, text(String.join(", ", scripts), GOLD));
+  }
+
+  public void triggers(@NotNull CommandSender sender, @NotNull CommandArguments args) {
+    var triggers = triggerManager.describe();
+    if (triggers.isEmpty()) {
+      LangUtils.send(
+          sender, text("No script triggers configured (script.yml -> triggers.entries)", GRAY));
+      return;
+    }
+    LangUtils.send(sender, text("Script triggers (" + triggers.size() + "):", GRAY));
+    for (var line : triggers) {
+      LangUtils.send(sender, text(line, GOLD));
+    }
   }
 }

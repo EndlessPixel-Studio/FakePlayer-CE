@@ -1400,7 +1400,7 @@
     "name": "运行假人脚本",
     "desc": "运行 script 目录中的 .fpfunction 脚本",
     "perm": "fakeplayer.command.script",
-    "usage": "/fp script <run|list> [名称]",
+    "usage": "/fp script <run|list|triggers> [名称]",
     "args": [],
     "subs": [
       [
@@ -1410,6 +1410,10 @@
       [
         "list",
         "列出 script 目录中的 .fpfunction 脚本"
+      ],
+      [
+        "triggers",
+        "查看已配置的定时 / 事件触发器及下次、上次运行状态"
       ]
     ],
     "tips": [
@@ -1417,7 +1421,8 @@
       "脚本每行一条指令：默认仅允许 sleep <tick>（20 tick = 1 秒，支持 1s / 20t）和 fp / fakeplayer 命令；空行与 # 注释会被忽略。",
       "需要 scoreboard、function、execute 等额外命令时，在 plugins/FakePlayer-CE/script.yml 的 script-commands 中按命令/子命令前缀设为 true；最长匹配优先，未列出的命令默认拒绝。",
       "script-allow-fp-cmd 控制脚本是否可调用 /fp cmd（默认 false）；fp-cmd-enabled 与 fp-cmd-commands 细粒度限制 /fp cmd（含脚本内）可执行的命令，fp-cmd-blacklist 还可按假人名/通配符黑名单拦截（支持按调用者权限组生效或豁免），修改后执行 /fp reload。",
-      "文件会先整体校验：出现未允许的命令时不会执行任何行，并报错指出行号与命令（带权限组条件的黑名单规则在运行到该行时按执行者校验）；命令以执行者身份运行，权限按执行者检查，完整说明见导航栏「脚本」页。"
+      "文件会先整体校验：出现未允许的命令时不会执行任何行，并报错指出行号与命令（带权限组条件的黑名单规则在运行到该行时按执行者校验）；命令以执行者身份运行，权限按执行者检查，完整说明见导航栏「脚本」页。",
+      "可在 script.yml 的 triggers.entries 中为脚本配置 cron、interval 或事件（spawn / death / remove / chat / tps / schedule）触发器，支持时区、世界/假人/创建者/文本过滤、冷却与同脚本并发上限；修改后 /fp reload 热重载，/fp script triggers 查看状态。"
     ],
     "example": "/fp script run demo"
   },

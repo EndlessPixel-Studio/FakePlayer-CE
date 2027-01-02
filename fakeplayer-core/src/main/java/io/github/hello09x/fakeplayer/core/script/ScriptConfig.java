@@ -6,11 +6,16 @@ import io.github.endlesspixel.fakeplayer.core.config.ConfigUpdater;
 import io.github.hello09x.fakeplayer.core.Main;
 import java.io.File;
 import java.io.IOException;
+import java.time.Duration;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.TimeZone;
 import java.util.logging.Logger;
 import lombok.Getter;
 import org.bukkit.configuration.ConfigurationSection;
@@ -40,7 +45,12 @@ public class ScriptConfig {
 
   private FpCmdBlacklist fpCmdBlacklist;
 
+  private List<ScriptTrigger> triggers = List.of();
+
   private volatile ScriptCommandPolicy policy;
+
+  private static final Set<String> SUPPORTED_EVENTS =
+      Set.of("spawn", "death", "remove", "chat", "tps", "schedule");
 
   @Inject
   public ScriptConfig() {
@@ -87,6 +97,7 @@ public class ScriptConfig {
     this.scriptCommands = readRules(yaml, "script-commands", defaultScriptCommands());
     this.fpCmdCommands = readRules(yaml, "fp-cmd-commands", defaultFpCmdCommands());
     this.fpCmdBlacklist = readFpCmdBlacklist(yaml);
+    this.triggers = readTriggers(yaml);
     this.policy =
         new ScriptCommandPolicy(
             this.fpCmdEnabled,
@@ -97,12 +108,13 @@ public class ScriptConfig {
   }
 
   private void applyDefaults() {
-    this.version = 3;
+    this.version = 4;
     this.fpCmdEnabled = true;
     this.scriptAllowFpCmd = false;
     this.scriptCommands = defaultScriptCommands();
     this.fpCmdCommands = defaultFpCmdCommands();
     this.fpCmdBlacklist = FpCmdBlacklist.EMPTY;
+    this.triggers = List.of();
     this.policy =
         new ScriptCommandPolicy(
             this.fpCmdEnabled,
@@ -110,6 +122,207 @@ public class ScriptConfig {
             this.scriptCommands,
             this.fpCmdCommands,
             this.fpCmdBlacklist);
+  }
+
+  private @NotNull List<ScriptTrigger> readTriggers(@NotNull YamlConfiguration yaml) {
+    var section = yaml.getConfigurationSection("triggers");
+    if (section == null) {
+      return List.of();
+    }
+    ZoneId defaultZone;
+    try {
+      var configured = section.getString("timezone", "");
+      defaultZone =
+          configured == null || configured.isBlank() ? serverZone() : ZoneId.of(configured.trim());
+    } catch (Exception e) {
+      log.warning(FILE_NAME + ": triggers.timezone 无效，已回退到服务器时区: " + e.getMessage());
+      defaultZone = serverZone();
+    }
+
+    var entries = section.getConfigurationSection("entries");
+    if (entries == null) {
+      return List.of();
+    }
+    var result = new ArrayList<ScriptTrigger>();
+    for (var name : entries.getKeys(false)) {
+      var raw = entries.getConfigurationSection(name);
+      if (raw == null) {
+        log.warning(FILE_NAME + ": triggers.entries." + name + " 必须是配置节，已忽略");
+        continue;
+      }
+      var trigger = parseTrigger(name, raw, defaultZone);
+      if (trigger != null) {
+        result.add(trigger);
+      }
+    }
+    return List.copyOf(result);
+  }
+
+  private static @NotNull ZoneId serverZone() {
+    var timezone = TimeZone.getDefault();
+    if (timezone instanceof java.util.SimpleTimeZone simple && simple.getID() != null) {
+      try {
+        return ZoneId.of(simple.getID());
+      } catch (Exception ignored) {
+        // fall through to system default
+      }
+    }
+    try {
+      return TimeZone.getDefault().toZoneId();
+    } catch (Exception e) {
+      return ZoneId.systemDefault();
+    }
+  }
+
+  private @Nullable ScriptTrigger parseTrigger(
+      @NotNull String name, @NotNull ConfigurationSection raw, @NotNull ZoneId defaultZone) {
+    var script = raw.getString("script", "").trim();
+    if (script.isEmpty()) {
+      log.warning(FILE_NAME + ": triggers.entries." + name + " 缺少 script，已忽略");
+      return null;
+    }
+
+    var cron = raw.getString("cron");
+    if (cron != null && cron.isBlank()) {
+      cron = null;
+    }
+    var intervalText = raw.getString("interval");
+    if (intervalText != null && intervalText.isBlank()) {
+      intervalText = null;
+    }
+    if (cron != null && intervalText != null) {
+      log.warning(FILE_NAME + ": triggers.entries." + name + " 不能同时配置 cron 与 interval，已忽略");
+      return null;
+    }
+    var event = raw.getString("event");
+    if (event != null && !event.isBlank()) {
+      event = event.trim().toLowerCase(Locale.ROOT);
+    } else {
+      event = null;
+    }
+    int kinds = (cron != null ? 1 : 0) + (intervalText != null ? 1 : 0) + (event != null ? 1 : 0);
+    if (kinds != 1) {
+      log.warning(FILE_NAME + ": triggers.entries." + name + " 必须且只能配置 cron、interval、event 之一，已忽略");
+      return null;
+    }
+    if (event != null && !SUPPORTED_EVENTS.contains(event)) {
+      log.warning(FILE_NAME + ": triggers.entries." + name + " 的 event 不支持: " + event + "，已忽略");
+      return null;
+    }
+    if (cron != null) {
+      try {
+        CronExpression.parse(cron);
+      } catch (IllegalArgumentException e) {
+        log.warning(
+            FILE_NAME + ": triggers.entries." + name + " 的 cron 无效: " + e.getMessage() + "，已忽略");
+        return null;
+      }
+    }
+    Duration interval = null;
+    if (intervalText != null) {
+      interval = parseDuration(intervalText);
+      if (interval == null || interval.isZero() || interval.isNegative()) {
+        log.warning(
+            FILE_NAME + ": triggers.entries." + name + " 的 interval 无效: " + intervalText + "，已忽略");
+        return null;
+      }
+    }
+    Duration cooldown = Duration.ZERO;
+    var cooldownText = raw.getString("cooldown");
+    if (cooldownText != null && !cooldownText.isBlank()) {
+      cooldown = parseDuration(cooldownText);
+      if (cooldown == null || cooldown.isNegative()) {
+        log.warning(
+            FILE_NAME + ": triggers.entries." + name + " 的 cooldown 无效: " + cooldownText + "，已忽略");
+        return null;
+      }
+    }
+
+    ZoneId zone = defaultZone;
+    var timezoneText = raw.getString("timezone");
+    if (timezoneText != null && !timezoneText.isBlank()) {
+      try {
+        zone = ZoneId.of(timezoneText.trim());
+      } catch (Exception e) {
+        log.warning(
+            FILE_NAME + ": triggers.entries." + name + " 的 timezone 无效: " + timezoneText + "，已忽略");
+        return null;
+      }
+    }
+
+    Double tpsBelow = null;
+    if ("tps".equals(event)) {
+      double configured = raw.getDouble("tps-below", 15.0D);
+      if (!Double.isFinite(configured) || configured <= 0.0D) {
+        log.warning(FILE_NAME + ": triggers.entries." + name + " 的 tps-below 必须大于 0，已忽略");
+        return null;
+      }
+      tpsBelow = configured;
+    }
+
+    boolean allowOverlap = raw.getBoolean("allow-overlap", false);
+    int maxConcurrent =
+        allowOverlap ? Math.max(1, Math.min(64, raw.getInt("max-concurrent", 4))) : 1;
+    return new ScriptTrigger(
+        name,
+        script,
+        cron,
+        interval,
+        event,
+        blankToNull(raw.getString("world")),
+        blankToNull(raw.getString("fakeplayer")),
+        blankToNull(raw.getString("creator")),
+        blankToNull(raw.getString("message")),
+        tpsBelow,
+        blankToNull(raw.getString("scene")),
+        zone,
+        cooldown,
+        allowOverlap,
+        maxConcurrent);
+  }
+
+  private static @Nullable String blankToNull(@Nullable String value) {
+    if (value == null) {
+      return null;
+    }
+    var trimmed = value.trim();
+    return trimmed.isEmpty() ? null : trimmed;
+  }
+
+  static @Nullable Duration parseDuration(@NotNull String raw) {
+    var text = raw.trim().toLowerCase(Locale.ROOT);
+    if (text.isEmpty()) {
+      return null;
+    }
+    try {
+      long amount;
+      String unit;
+      if (text.endsWith("ms")) {
+        unit = "ms";
+        amount = Long.parseLong(text.substring(0, text.length() - 2).trim());
+      } else {
+        char suffix = text.charAt(text.length() - 1);
+        if (!Character.isLetter(suffix)) {
+          return null;
+        }
+        unit = String.valueOf(suffix);
+        amount = Long.parseLong(text.substring(0, text.length() - 1).trim());
+      }
+      if (amount < 0) {
+        return null;
+      }
+      return switch (unit) {
+        case "ms" -> Duration.ofMillis(amount);
+        case "t" -> Duration.ofMillis(amount * 50L);
+        case "s" -> Duration.ofSeconds(amount);
+        case "m" -> Duration.ofMinutes(amount);
+        case "h" -> Duration.ofHours(amount);
+        case "d" -> Duration.ofDays(amount);
+        default -> null;
+      };
+    } catch (NumberFormatException | ArithmeticException e) {
+      return null;
+    }
   }
 
   private static @NotNull FpCmdBlacklist readFpCmdBlacklist(@NotNull YamlConfiguration yaml) {

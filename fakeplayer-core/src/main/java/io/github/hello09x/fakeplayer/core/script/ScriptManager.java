@@ -50,6 +50,9 @@ public class ScriptManager {
   /** Active script chains per sender; prevents scripts from recursively launching scripts. */
   private final Map<String, Integer> activeScripts = new ConcurrentHashMap<>();
 
+  /** Active runs per script name (all callers); used to enforce trigger concurrency limits. */
+  private final Map<String, Integer> activeByScript = new ConcurrentHashMap<>();
+
   @Inject
   public ScriptManager(ScriptConfig scriptConfig) {
     this.log = Main.getInstance().getLogger();
@@ -70,7 +73,8 @@ public class ScriptManager {
     STARTED,
     NOT_FOUND,
     IO_ERROR,
-    PARSE_ERROR
+    PARSE_ERROR,
+    BUSY
   }
 
   public record RunResult(
@@ -92,6 +96,7 @@ public class ScriptManager {
       this.pendingTasks.clear();
       // 已取消的延迟任务不会再执行 continuation，必须同时释放脚本活跃计数
       this.activeScripts.clear();
+      this.activeByScript.clear();
     }
     for (var handle : toCancel) {
       try {
@@ -113,6 +118,27 @@ public class ScriptManager {
    */
   public @NotNull RunResult run(
       @NotNull CommandSender sender, @NotNull String name, boolean notifySender) {
+    return this.runInternal(sender, name, notifySender, null);
+  }
+
+  /**
+   * 由触发器自动运行脚本。与手动运行使用相同的文件大小、动作数、命令策略与递归保护，并额外限制同一脚本的并发数。
+   *
+   * @return {@link RunStatus#BUSY} 表示已达到并发上限，本次未启动
+   */
+  public @NotNull RunResult runAutomated(
+      @NotNull CommandSender sender,
+      @NotNull String name,
+      int maxConcurrent,
+      boolean notifySender) {
+    return this.runInternal(sender, name, notifySender, Math.max(1, maxConcurrent));
+  }
+
+  private @NotNull RunResult runInternal(
+      @NotNull CommandSender sender,
+      @NotNull String name,
+      boolean notifySender,
+      @Nullable Integer maxConcurrent) {
     var file = ScriptFiles.resolve(scriptsFolder, name);
     if (file == null) {
       if (notifySender) {
@@ -160,8 +186,26 @@ public class ScriptManager {
     }
 
     var activeKey = senderKey(sender);
+    var scriptKey = scriptName(file).toLowerCase(java.util.Locale.ROOT);
+    synchronized (activeByScript) {
+      var running = activeByScript.getOrDefault(scriptKey, 0);
+      if (maxConcurrent != null && running >= maxConcurrent) {
+        return new RunResult(
+            RunStatus.BUSY,
+            scriptName(file),
+            null,
+            "Concurrency limit reached (" + maxConcurrent + ")");
+      }
+      activeByScript.put(scriptKey, running + 1);
+    }
     activeScripts.merge(activeKey, 1, Integer::sum);
-    executeFrom(sender, actions, 0, notifySender, this.generation, true, activeKey);
+    try {
+      executeFrom(sender, actions, 0, notifySender, this.generation, true, activeKey, scriptKey);
+    } catch (RuntimeException e) {
+      // executeFrom normally releases in finally; guard against unexpected startup errors
+      releaseActive(activeKey, scriptKey);
+      throw e;
+    }
     return new RunResult(RunStatus.STARTED, scriptName(file), null, null);
   }
 
@@ -222,8 +266,11 @@ public class ScriptManager {
     return false;
   }
 
-  private void releaseActive(@NotNull String key) {
+  private void releaseActive(@NotNull String key, @NotNull String scriptKey) {
     activeScripts.computeIfPresent(key, (k, count) -> count <= 1 ? null : count - 1);
+    synchronized (activeByScript) {
+      activeByScript.computeIfPresent(scriptKey, (k, count) -> count <= 1 ? null : count - 1);
+    }
   }
 
   private static @NotNull String scriptName(@NotNull Path file) {
@@ -272,7 +319,8 @@ public class ScriptManager {
       boolean notifySender,
       long expectedGeneration,
       boolean allowThreadHop,
-      @NotNull String activeKey) {
+      @NotNull String activeKey,
+      @NotNull String scriptKey) {
     var plugin = Main.getInstance();
     var keepActive = false;
     try {
@@ -297,7 +345,8 @@ public class ScriptManager {
                           notifySender,
                           expectedGeneration,
                           false,
-                          activeKey))) {
+                          activeKey,
+                          scriptKey))) {
             keepActive = true;
           }
           return;
@@ -327,7 +376,8 @@ public class ScriptManager {
                         notifySender,
                         expectedGeneration,
                         true,
-                        activeKey))) {
+                        activeKey,
+                        scriptKey))) {
               keepActive = true;
             }
             return;
@@ -366,7 +416,7 @@ public class ScriptManager {
       }
     } finally {
       if (!keepActive) {
-        releaseActive(activeKey);
+        releaseActive(activeKey, scriptKey);
       }
     }
   }

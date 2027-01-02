@@ -19,6 +19,7 @@ import io.github.hello09x.fakeplayer.core.manager.FakeplayerPingSetter;
 import io.github.hello09x.fakeplayer.core.manager.FakeplayerTabTeamManager;
 import io.github.hello09x.fakeplayer.core.packet.PacketFakeplayerManager;
 import io.github.hello09x.fakeplayer.core.script.ScriptConfig;
+import io.github.hello09x.fakeplayer.core.script.ScriptTriggerManager;
 import org.bukkit.command.CommandSender;
 import org.jetbrains.annotations.NotNull;
 
@@ -46,6 +47,8 @@ public class ReloadCommand extends AbstractCommand {
 
   private final ScriptConfig scriptConfig;
 
+  private final ScriptTriggerManager scriptTriggerManager;
+
   private final HttpEventManager events;
 
   @Inject
@@ -61,6 +64,7 @@ public class ReloadCommand extends AbstractCommand {
       PacketFakeplayerManager packetFakeplayerManager,
       FakeplayerTabTeamManager tabTeamManager,
       ScriptConfig scriptConfig,
+      ScriptTriggerManager scriptTriggerManager,
       HttpEventManager events) {
     this.config = config;
     this.translator = translator;
@@ -73,6 +77,7 @@ public class ReloadCommand extends AbstractCommand {
     this.packetFakeplayerManager = packetFakeplayerManager;
     this.tabTeamManager = tabTeamManager;
     this.scriptConfig = scriptConfig;
+    this.scriptTriggerManager = scriptTriggerManager;
     this.events = events;
   }
 
@@ -82,6 +87,7 @@ public class ReloadCommand extends AbstractCommand {
     events.reload();
     aiChatConfig.reload();
     scriptConfig.reload();
+    scriptTriggerManager.reload();
     economyService.reload();
     packetFakeplayerManager.reload();
     pingSetter.restart();
