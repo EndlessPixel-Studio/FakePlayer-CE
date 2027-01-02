@@ -37,13 +37,16 @@ public class CmdCommand extends AbstractCommand {
     var command = Objects.requireNonNull((CommandResult) args.get("command"));
 
     var name = command.command().getName();
+    var commandLine = stringifyCommand(command);
     if (!sender.hasPermission(Permission.cmd)) {
+      audit(sender, "cmd", fake.getName(), false, "No permission", commandLine);
       LangUtils.send(sender, translatable("fakeplayer.command.cmd.error.no-permission", RED));
       return;
     }
 
     var policy = scriptConfig.getPolicy();
     if (!policy.isFpCmdEnabled()) {
+      audit(sender, "cmd", fake.getName(), false, "Command execution is disabled", commandLine);
       LangUtils.send(sender, translatable("fakeplayer.command.cmd.error.disabled", RED));
       return;
     }
@@ -53,8 +56,8 @@ public class CmdCommand extends AbstractCommand {
       return;
     }
 
-    var commandLine = stringifyCommand(command);
     if (!policy.isFpCmdAllowed(commandLine)) {
+      audit(sender, "cmd", fake.getName(), false, "Command is disabled by policy", commandLine);
       LangUtils.send(
           sender, translatable("fakeplayer.command.cmd.error.command-disabled", RED, text(name)));
       return;
@@ -80,6 +83,7 @@ public class CmdCommand extends AbstractCommand {
     }
 
     if (!command.command().testPermission(fake)) {
+      audit(sender, "cmd", fake.getName(), false, "Fake player has no permission", commandLine);
       LangUtils.send(
           sender,
           translatable(
@@ -89,10 +93,12 @@ public class CmdCommand extends AbstractCommand {
     }
 
     if (!command.execute(fake)) {
+      audit(sender, "cmd", fake.getName(), false, "Command execution failed", commandLine);
       LangUtils.send(sender, translatable("fakeplayer.command.cmd.error.execute-failed", RED));
       return;
     }
 
+    audit(sender, "cmd", fake.getName(), true, null, commandLine);
     LangUtils.send(sender, translatable("fakeplayer.command.generic.success", GRAY));
 
     log.info("%s issued server command: %s".formatted(fake.getName(), commandLine));

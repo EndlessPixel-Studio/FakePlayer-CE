@@ -82,4 +82,5 @@ public interface Permission {
   String changepassword = "fakeplayer.command.changepassword";
   String script = "fakeplayer.command.script";
   String schedule = "fakeplayer.command.schedule";
+  String audit = "fakeplayer.command.audit";
 }

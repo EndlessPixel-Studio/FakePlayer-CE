@@ -10,6 +10,7 @@ import com.zaxxer.hikari.HikariDataSource;
 import dev.jorel.commandapi.CommandAPI;
 import io.github.endlesspixel.fakeplayer.core.aichat.AiChatCorpusStore;
 import io.github.endlesspixel.fakeplayer.core.aichat.AiChatHistoryStore;
+import io.github.endlesspixel.fakeplayer.core.audit.AuditLogService;
 import io.github.endlesspixel.fakeplayer.core.database.DatabaseModule;
 import io.github.endlesspixel.fakeplayer.core.http.HttpAdminService;
 import io.github.endlesspixel.fakeplayer.core.http.HttpEventBridgeListener;
@@ -191,6 +192,7 @@ public final class Main extends JavaPlugin {
       }
     }
 
+    injector.getInstance(AuditLogService.class);
     injector.getInstance(HttpAdminService.class).start();
     injector.getInstance(ProxySyncManager.class).start();
 
@@ -320,6 +322,7 @@ public final class Main extends JavaPlugin {
       Exceptions.suppress(this, () -> injector.getInstance(ScriptManager.class).shutdown());
     }
     Exceptions.suppress(this, () -> injector.getInstance(HttpAdminService.class).stop());
+    Exceptions.suppress(this, () -> injector.getInstance(AuditLogService.class).shutdown());
     Exceptions.suppress(this, () -> injector.getInstance(ProxySyncManager.class).stop());
     Exceptions.suppress(
         this, () -> injector.getInstance(FakeplayerRestoreManager.class).saveSnapshotNow());

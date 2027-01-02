@@ -23,6 +23,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.bukkit.Bukkit;
@@ -59,6 +61,11 @@ public class HttpEventManager {
   private final Object registryLock = new Object();
   private final Object tpsLock = new Object();
   private final Object lifecycleLock = new Object();
+
+  private final AtomicInteger peakSubscribers = new AtomicInteger();
+  private final AtomicLong publishedTotal = new AtomicLong();
+  private final AtomicLong droppedEventsTotal = new AtomicLong();
+  private final AtomicLong spawnedTotal = new AtomicLong();
 
   private long lastTpsAlertAt;
   private boolean started;
@@ -155,6 +162,7 @@ public class HttpEventManager {
         }
         if (queue.size() >= queueSize) {
           droppedTotal++;
+          HttpEventManager.this.droppedEventsTotal.incrementAndGet();
           pendingDropped++;
           overflowPending = true;
           // 队列满时优先丢弃队列里优先级更低的事件, 给高优先级事件腾位置; 否则丢弃新事件
@@ -319,6 +327,8 @@ public class HttpEventManager {
       }
       var subscriber = new Subscriber(apiKey, normalizedTypes, queueSize);
       subscribers.add(subscriber);
+      int count = subscribers.size();
+      peakSubscribers.accumulateAndGet(count, Math::max);
       return new SubscriptionResult(subscriber, 200, null);
     }
   }
@@ -352,11 +362,32 @@ public class HttpEventManager {
     if (!isEnabled() || subscribers.isEmpty()) {
       return;
     }
+    publishedTotal.incrementAndGet();
     for (var subscriber : subscribers) {
       if (!subscriber.isClosed() && subscriber.accepts(event.type())) {
         subscriber.offer(event);
       }
     }
+  }
+
+  public int peakSubscribers() {
+    return peakSubscribers.get();
+  }
+
+  public long publishedTotal() {
+    return publishedTotal.get();
+  }
+
+  public long droppedEventsTotal() {
+    return droppedEventsTotal.get();
+  }
+
+  public long spawnedTotal() {
+    return spawnedTotal.get();
+  }
+
+  public int maxConnectionsPublic() {
+    return maxConnections();
   }
 
   public boolean hasSubscribersFor(@NotNull String type) {
@@ -434,6 +465,7 @@ public class HttpEventManager {
   }
 
   public void publishSpawn(@NotNull Player player, @Nullable String owner) {
+    spawnedTotal.incrementAndGet();
     if (!hasSubscribersFor("spawn")) {
       return;
     }

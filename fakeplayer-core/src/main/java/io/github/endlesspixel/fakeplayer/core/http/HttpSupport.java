@@ -2,6 +2,7 @@ package io.github.endlesspixel.fakeplayer.core.http;
 
 import io.github.endlesspixel.fakeplayer.core.aichat.AiChatConfig;
 import io.github.endlesspixel.fakeplayer.core.aichat.AiChatManager;
+import io.github.endlesspixel.fakeplayer.core.audit.AuditLogService;
 import io.github.hello09x.devtools.core.translation.PluginTranslator;
 import io.github.hello09x.fakeplayer.api.spi.ActionType;
 import io.github.hello09x.fakeplayer.api.spi.NMSBridge;
@@ -546,6 +547,25 @@ abstract class HttpSupport {
               Arrays.stream(q.split("&"))
                   .map(HttpAdminService::redactParam)
                   .collect(Collectors.joining("&")));
+    }
+    var metrics = HttpMetrics.current();
+    if (metrics != null) {
+      metrics.recordRequest(ex.getRequestMethod(), uri.getPath(), code);
+    }
+    var audit = AuditLogService.current();
+    if (audit != null && audit.isEnabled()) {
+      var target = query(ex, "name");
+      if (target == null || target.isBlank()) {
+        target = query(ex, "script");
+      }
+      audit.recordHttp(
+          ex.getRequestMethod(),
+          uri.getPath(),
+          code,
+          status == null ? "unknown" : status,
+          detail,
+          ex.getApiKey(),
+          target);
     }
     log.info(
         "[HTTP] %s %s from %s -> %d %s%s"

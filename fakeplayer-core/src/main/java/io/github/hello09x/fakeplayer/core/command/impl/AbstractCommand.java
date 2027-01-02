@@ -6,6 +6,7 @@ import com.google.inject.Inject;
 import dev.jorel.commandapi.CommandAPI;
 import dev.jorel.commandapi.exceptions.WrapperCommandSyntaxException;
 import dev.jorel.commandapi.executors.CommandArguments;
+import io.github.endlesspixel.fakeplayer.core.audit.AuditLogService;
 import io.github.hello09x.devtools.core.utils.ComponentUtils;
 import io.github.hello09x.fakeplayer.api.spi.NMSBridge;
 import io.github.hello09x.fakeplayer.core.Main;
@@ -30,6 +31,37 @@ public abstract class AbstractCommand {
   @Inject protected FakeplayerManager manager;
 
   @Inject protected FakeplayerConfig config;
+
+  /** 记录一条命令审计事件；未启用审计时为空操作。 */
+  protected void audit(
+      @Nullable CommandSender sender,
+      @NotNull String action,
+      @Nullable String target,
+      boolean success,
+      @Nullable String error,
+      @Nullable String commandContent) {
+    var service = AuditLogService.current();
+    if (service != null) {
+      service.recordCommand(sender, action, target, success, error, commandContent);
+    }
+  }
+
+  protected void audit(
+      @Nullable CommandSender sender,
+      @NotNull String action,
+      @Nullable String target,
+      boolean success) {
+    this.audit(sender, action, target, success, null, null);
+  }
+
+  protected void audit(
+      @Nullable CommandSender sender,
+      @NotNull String action,
+      @Nullable String target,
+      boolean success,
+      @Nullable String error) {
+    this.audit(sender, action, target, success, error, null);
+  }
 
   protected @NotNull Player getFakeplayer(
       @NotNull CommandSender sender, @NotNull CommandArguments args)

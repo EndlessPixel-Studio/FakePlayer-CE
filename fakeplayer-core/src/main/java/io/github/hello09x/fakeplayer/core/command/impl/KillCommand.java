@@ -30,9 +30,11 @@ public class KillCommand extends AbstractCommand {
     }
 
     if (names.length() == 0) {
+      audit(sender, "kill", null, false, "No matching fake player");
       LangUtils.send(sender, translatable("fakeplayer.command.kill.error.non-killed", GRAY));
       return;
     }
+    audit(sender, "kill", names.toString(), true);
 
     LangUtils.send(
         sender,

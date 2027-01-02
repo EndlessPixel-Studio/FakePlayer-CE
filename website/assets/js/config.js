@@ -148,6 +148,7 @@
       add('HTTP 管理 / HTTP admin', 'http-admin.rate-limit.requests-per-minute', 120, 'int', '每个来源 IP 每分钟允许的请求数。');
       add('HTTP 管理 / HTTP admin', 'http-admin.rate-limit.auth-failures', 10, 'int', '连续鉴权失败多少次后锁定来源 IP。', '0 表示不锁定。');
       add('HTTP 管理 / HTTP admin', 'http-admin.rate-limit.lockout-seconds', 60, 'int', '锁定时长，单位秒。');
+      add('HTTP 管理 / HTTP admin', 'http-admin.interface.metrics', false, 'bool', '是否开放 GET /metrics Prometheus 指标接口。', '默认关闭；需要 allow-get=true，API Key 的 endpoints 需包含 metrics；仅支持 Authorization 请求头，不支持 ?token=。');
       add('HTTP 管理 / HTTP admin', 'http-admin.events.enabled', false, 'bool', '是否启用 GET /events Server-Sent Events 实时事件流。', '默认关闭；需要 http-admin.allow-get=true；接口 scope 为 events，可在 http-admin.keys 的 endpoints 中单独授权；仅 /events 的 GET 支持 ?token= 查询参数鉴权。');
       add('HTTP 管理 / HTTP admin', 'http-admin.events.heartbeat-seconds', 15, 'int', 'SSE 心跳间隔秒数（1-25）。', '超过 25 秒会超过底层 30 秒空闲超时；心跳以注释帧 : heartbeat 发送。');
       add('HTTP 管理 / HTTP admin', 'http-admin.events.max-connections', 16, 'int', 'SSE 同时允许的最大连接数（1-64）。', '超过上限返回 429；所有连接共享此上限。');
@@ -155,6 +156,10 @@
       add('HTTP 管理 / HTTP admin', 'http-admin.events.queue-size', 256, 'int', '每个 SSE 连接的待发送事件队列上限。', '慢客户端队列满时丢弃低优先级事件并发送 event: overflow；高优先级事件会挤掉低优先级旧事件。');
       add('HTTP 管理 / HTTP admin', 'http-admin.events.tps-threshold', 16.0, 'float', 'TPS 低阈值告警；低于该值时推送 tps 事件。', '0 表示关闭；每 5 秒采样一次。');
       add('HTTP 管理 / HTTP admin', 'http-admin.events.tps-cooldown-seconds', 30, 'int', '两次 TPS 低阈值告警的最小间隔秒数。');
+      add('审计日志 / Audit', 'audit.enabled', false, 'bool', '是否启用操作审计日志。', '记录管理员命令与 HTTP API 调用，JSON Lines 按天写入 plugins/FakePlayer-CE/audit/；默认关闭。');
+      add('审计日志 / Audit', 'audit.retention-days', 30, 'int', '审计日志保留天数。', '0 表示不自动清理；过期文件在写入新一天日志时清理。');
+      add('审计日志 / Audit', 'audit.log-commands', false, 'bool', '是否记录 /fp cmd、/script run 等命令原文。', '默认关闭；开启后 password/token/secret/authorization 等字段会自动脱敏。');
+      add('审计日志 / Audit', 'audit.max-file-size-mb', 16, 'int', '单个审计日志文件最大 MB 数。', '超出后滚动为 audit-YYYY-MM-DD.1.log、.2.log；写入在独立异步线程完成，队列满时丢弃并计数，不阻塞主线程。');
 
       add('AuthMe 6.x 兼容 / AuthMe compat', 'authme-compat.ghost-player-fix', true, 'bool', '修复 AuthMe 6 丢失的同名重复登录保护：踢掉旧的真人会话，假人永不踢。', '仅安装 AuthMe 时生效。');
       add('AuthMe 6.x 兼容 / AuthMe compat', 'authme-compat.floodgate-auto-login', false, 'bool', 'Floodgate 基岩玩家加入时自动登录。', '需同时安装 AuthMe 与 Floodgate；默认关闭。');
@@ -461,6 +466,9 @@
         'http-admin.interface.cmd': { tip: '以假人身份执行任意命令，风险很高。不需要远程执行时建议关闭。' },
         'http-admin.interface.script': { tip: '以控制台身份执行 .fpfunction 脚本（仍受 script.yml 策略限制），不需要远程触发脚本时建议关闭。' },
         'http-admin.interface.batch': { tip: '批量端点包括 /kickall、/killall、/sayall，误操作影响面很大。' },
+        'http-admin.interface.metrics': { tip: 'GET /metrics 默认关闭；开启后给 API Key 的 endpoints 添加 metrics，仅 Bearer 请求头鉴权。' },
+        'audit.enabled': { d: '启用操作审计日志，记录管理员命令与 HTTP API 调用，默认关闭。', tip: '日志写入 audit/audit-YYYY-MM-DD.log，可用 /fp audit recent [limit] 查询。' },
+        'audit.log-commands': { tip: '默认关闭，避免泄露敏感命令参数；开启后 password/token/secret/authorization 仍会脱敏为 ***。' },
         'enabled': { tip: '在 ai-chat.yml 填好 api 和密钥后设为 true，再执行 /fp reload。', related: '/fp reload · /fp aichat' },
         'api': { tip: 'OpenAI 兼容接口地址，不要带 /chat/completions。Ollama 本地地址示例：http://127.0.0.1:11434/v1。' },
         'api-key': { tip: '如果 api-key-env 指定的环境变量存在，这里的值会被忽略。不要把密钥提交到仓库。' },

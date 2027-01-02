@@ -18,6 +18,7 @@ public class RespawnCommand extends AbstractCommand {
       throws WrapperCommandSyntaxException {
     var fake = super.getFakeplayer(sender, args, Entity::isDead);
     manager.respawn(fake);
+    audit(sender, "respawn", fake.getName(), true);
     LangUtils.send(sender, translatable("fakeplayer.command.generic.success"));
   }
 }

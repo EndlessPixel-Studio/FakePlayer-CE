@@ -20,6 +20,7 @@ public class KickCommand extends AbstractCommand {
     var fakes = super.getFakeplayers(sender, args);
 
     if (fakes.isEmpty()) {
+      audit(sender, "kick", null, false, "No matching fake player");
       LangUtils.send(sender, translatable("fakeplayer.command.kick.error.non-removed", GRAY));
       return;
     }
@@ -30,6 +31,13 @@ public class KickCommand extends AbstractCommand {
         names.add(fake.getName());
       }
     }
+    var removed = names.toString();
+    audit(
+        sender,
+        "kick",
+        removed.isBlank() ? null : removed,
+        !removed.isBlank(),
+        removed.isBlank() ? "No matching fake player" : null);
     LangUtils.send(
         sender,
         textOfChildren(

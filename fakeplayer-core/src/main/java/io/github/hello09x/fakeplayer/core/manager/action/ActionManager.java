@@ -74,6 +74,40 @@ public class ActionManager {
     return setting.remains > 0 || setting.remains == -1;
   }
 
+  /** 当前所有假人活跃动作条目数（内置 + 自定义），供 /metrics 抓取。 */
+  public int activeActionCount() {
+    int count = 0;
+    for (var tickers : this.managers.values()) {
+      for (var ticker : tickers.values()) {
+        var setting = ticker.getSetting();
+        if (setting != null && isActive(setting)) {
+          count++;
+        }
+      }
+    }
+    for (var tickers : this.customManagers.values()) {
+      for (var ticker : tickers.values()) {
+        var setting = ticker.getSetting();
+        if (setting != null && isActive(setting)) {
+          count++;
+        }
+      }
+    }
+    return count;
+  }
+
+  public int tickBudgetUsed() {
+    return this.budget.used();
+  }
+
+  public int tickBudgetLimit() {
+    return this.budget.limit();
+  }
+
+  public long tickBudgetDeferredTotal() {
+    return this.budget.deferredTotal();
+  }
+
   public boolean hasActiveAction(@NotNull Player player, @NotNull ActionType action) {
     var manager = this.managers.get(player.getUniqueId());
     if (manager == null) {

@@ -6,6 +6,7 @@ import static net.kyori.adventure.text.format.NamedTextColor.RED;
 
 import com.google.inject.Inject;
 import com.google.inject.Singleton;
+import io.github.endlesspixel.fakeplayer.core.audit.AuditLogService;
 import io.github.hello09x.fakeplayer.api.platform.TaskHandle;
 import io.github.hello09x.fakeplayer.core.Main;
 import io.github.hello09x.fakeplayer.core.i18n.LangUtils;
@@ -118,7 +119,23 @@ public class ScriptManager {
    */
   public @NotNull RunResult run(
       @NotNull CommandSender sender, @NotNull String name, boolean notifySender) {
-    return this.runInternal(sender, name, notifySender, null);
+    var result = this.runInternal(sender, name, notifySender, null);
+    auditScriptRun(sender, name, result);
+    return result;
+  }
+
+  private static void auditScriptRun(
+      @NotNull CommandSender sender, @NotNull String name, @NotNull RunResult result) {
+    var audit = AuditLogService.current();
+    if (audit == null) {
+      return;
+    }
+    boolean success = result.status() == RunStatus.STARTED;
+    var error =
+        success
+            ? null
+            : String.valueOf(result.parseError() != null ? result.parseError() : result.status());
+    audit.recordCommand(sender, "script.run", name, success, error, "/fp script run " + name);
   }
 
   /**
@@ -131,7 +148,9 @@ public class ScriptManager {
       @NotNull String name,
       int maxConcurrent,
       boolean notifySender) {
-    return this.runInternal(sender, name, notifySender, Math.max(1, maxConcurrent));
+    var result = this.runInternal(sender, name, notifySender, Math.max(1, maxConcurrent));
+    auditScriptRun(sender, name, result);
+    return result;
   }
 
   private @NotNull RunResult runInternal(
