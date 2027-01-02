@@ -13,7 +13,10 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 import org.bukkit.Bukkit;
 import org.bukkit.Server;
 import org.jetbrains.annotations.NotNull;
@@ -51,7 +54,10 @@ public class NMSServerImpl implements NMSServer {
       // Direct placement bypasses PrepareSpawnTask, which normally resolves the saved world
       // and applies the saved position after loading the rest of the player data.
       var position =
-          input.read(ServerPlayer.SavedPosition.MAP_CODEC).orElse(ServerPlayer.SavedPosition.EMPTY);
+          new ServerPlayer.SavedPosition(
+              input.read("Dimension", Level.RESOURCE_KEY_CODEC),
+              input.read("Pos", Vec3.CODEC),
+              input.read("Rotation", Vec2.CODEC));
       var most = input.getLong("WorldUUIDMost");
       var least = input.getLong("WorldUUIDLeast");
       var worldName = input.getString("world");

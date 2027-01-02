@@ -41,7 +41,7 @@ public class FakeServerGamePacketListenerImpl extends ServerGamePacketListenerIm
   public void send(Packet<?> packet) {
     try {
       this.dispatchPacket(packet);
-    } catch (VirtualMachineError | ThreadDeath fatal) {
+    } catch (VirtualMachineError fatal) {
       throw fatal;
     } catch (Throwable e) {
       // 假人发不出包不能抛给调用方: 别的插件在自己的任务里往假人发消息, 异常会让它们的操作回滚
