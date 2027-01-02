@@ -18,7 +18,7 @@ import org.jetbrains.annotations.NotNull;
  * 有对应能力就用</b> (加粗 / 斜体 / 删除线 / 可点击链接), <b>没有的就转成普通文本或丢掉</b> (标题转加粗、列表转 {@code
  * •}、代码块去掉围栏只留内容、分隔线直接丢)。链接在组件里是可点击的, 纯文本模式下退化成 「文字 (地址)」。
  *
- * <p>聊天栏只有一行, 所以所有换行都会被压成空格。
+ * <p>聊天栏只有一行, 所以默认所有换行都会被压成空格; 需要保留段落的调用方可使用 {@link #toMultilineComponent(String)}。
  */
 public final class MarkdownRenderer {
 
@@ -46,7 +46,19 @@ public final class MarkdownRenderer {
    * @return 单行组件
    */
   public static @NotNull Component toComponent(@NotNull String markdown) {
-    return render(markdown, false);
+    return render(markdown, false, false);
+  }
+
+  /**
+   * 转成保留换行的带样式组件（更新日志等需要多行展示的场合使用）。
+   *
+   * <p>空行与仅分隔线的行不会产生额外空行，每行之间使用 {@link Component#newline()} 分隔。
+   *
+   * @param markdown 原始文本
+   * @return 多行组件
+   */
+  public static @NotNull Component toMultilineComponent(@NotNull String markdown) {
+    return render(markdown, false, true);
   }
 
   /**
@@ -56,10 +68,11 @@ public final class MarkdownRenderer {
    * @return 单行纯文本
    */
   public static @NotNull String toPlainText(@NotNull String markdown) {
-    return PlainTextComponentSerializer.plainText().serialize(render(markdown, true));
+    return PlainTextComponentSerializer.plainText().serialize(render(markdown, true, false));
   }
 
-  private static @NotNull Component render(@NotNull String markdown, boolean plain) {
+  private static @NotNull Component render(
+      @NotNull String markdown, boolean plain, boolean preserveLines) {
     var builder = Component.text();
     var appended = false;
 
@@ -103,7 +116,7 @@ public final class MarkdownRenderer {
       }
 
       if (appended) {
-        builder.append(Component.space());
+        builder.append(preserveLines ? Component.newline() : Component.space());
       }
       appendInline(builder, line, plain, heading);
       appended = true;
