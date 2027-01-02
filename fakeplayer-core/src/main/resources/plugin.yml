@@ -172,6 +172,9 @@ permissions:
   fakeplayer.command.schedule:
     description: 'Allow player to view or temporarily switch the automatic fake-player schedule'
     default: op
+  fakeplayer.command.audit:
+    description: 'Allow player to view recent audit log entries'
+    default: op
   fakeplayer.config.replenish:
     description: 'Allow player to configure fake players can replenish'
   fakeplayer.config.replenish.chest:
@@ -258,3 +261,4 @@ permissions:
       - fakeplayer.command.changepassword
       - fakeplayer.command.script
       - fakeplayer.command.schedule
+      - fakeplayer.command.audit
