@@ -1,0 +1,30 @@
+# <type>: <description>
+# <type>(<scope>): <description>
+#
+# 类型 / Types
+#   feat      新功能 / new feature
+#   fix       缺陷修复 / bug fix
+#   docs      文档 / documentation
+#   refactor  重构（不改变行为） / refactor
+#   perf      性能优化 / performance
+#   test      测试 / tests
+#   build     构建与依赖 / build and dependencies
+#   ci        CI 与工作流 / CI workflows
+#   chore     杂项、发版与维护 / chores and release
+#   style     格式调整 / formatting
+#   i18n      本地化 / localization
+#   a11y      无障碍 / accessibility
+#   revert    回滚 / revert
+#
+# 约定 / Rules
+# - 前缀为小写英文，后跟 ": "；描述可用英文或中文，英文优先。
+# - scope 可选且小写，例如 fix(http): ...。
+# - 主题不要以句号结尾；详细原因与影响放在空行后的正文。
+# - 引用 issue / 上游 commit 时写完整 URL，不要裸写 #123；修复说明放正文。
+# - 用户可感知的改动同步 CHANGELOG.md，中英文条目数量与顺序一致。
+# - 一次提交只做一件事；拆分功能时同步拆分 CHANGELOG。
+#
+# 示例 / Examples
+#   fix: 修复 26.3 生成假人时的 TagValueInput 签名不兼容
+#   feat(http): add GET /events SSE stream
+#
