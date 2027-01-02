@@ -27,7 +27,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **Added movement-speed bad-save self-healing ([#309](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/309)).** On spawn and restore, fake players whose `MOVEMENT_SPEED` attribute is `<= 0`, `NaN` or infinite are reset to the vanilla default base value (and invalid modifiers are cleared if still broken), logging a warning so corrupted data cannot leave fake players unable to move or perform sweep attacks.
 - **Added prevent-kicking reason-keyword ignore list ([#308](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/308)).** `prevent-kicking.ignore-reasons` cancels a fake player kick when its reason contains any configured keyword (case-insensitive substring), covering third-party false kicks such as channel injection failures or login timeouts; the legacy scalar `prevent-kicking: ON_SPAWNING` form remains supported and `config.yml` reaches 59.
 - **Added SpigotMC as a download channel.** FakePlayer CE is now also available on [SpigotMC](https://www.spigotmc.org/resources/fakeplayer-ce.142257/) alongside GitHub Releases and Hangar.
-- **Added AuthMeReloaded 6.x compatibility ([#307](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/307)).** Binds both 5.x/6.x APIs, registers temporary bot accounts with quit/startup cleanup without touching real-player accounts, and restores duplicate-login protection; optional Floodgate auto-login and `%authme_*%` placeholders are included.
+- **Added AuthMeReloaded 6.x compatibility.** Binds both 5.x/6.x APIs, registers temporary bot accounts with quit/startup cleanup without touching real-player accounts, and restores duplicate-login protection; optional Floodgate auto-login and `%authme_*%` placeholders are included.
 - **Added automatic eating for fake players.** When hunger or health drops below configured thresholds, fake players consume safe food from their inventory and restore the previous held slot; `config.yml` reaches 58.
 - **Improved auto-fishing with rod restocking and catch storage.** Broken or missing rods are restocked from the inventory or nearby containers, and catches are stored in a nearby chest when inventory space runs low.
 
@@ -46,7 +46,7 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 - **新增移动速度坏档自愈（[#309](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/309)）。** 假人生成与恢复时若 `MOVEMENT_SPEED` 属性 `<= 0`、`NaN` 或为无穷大，会恢复原版默认基础值（仍异常时清理修饰符后重试）并输出告警，避免坏档导致假人无法移动或横扫判定失灵。
 - **新增防止踢出原因关键字忽略列表（[#308](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/308)）。** `prevent-kicking.ignore-reasons` 在踢出原因包含任一关键字（不区分大小写子串匹配）时取消本次踢出，可屏蔽注入失败、登录超时等第三方误踢；旧版 `prevent-kicking: ON_SPAWNING` 标量写法继续兼容，`config.yml` 升至 59。
 - **新增 SpigotMC 下载渠道。** 除 GitHub Releases 与 Hangar 外，现在也可从 [SpigotMC](https://www.spigotmc.org/resources/fakeplayer-ce.142257/) 获取 FakePlayer CE。
-- **新增 AuthMeReloaded 6.x 兼容（[#307](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/307)）。** 动态绑定 5.x/6.x 两套 API，为假人注册临时账号并在退出与启动时清理，不登录同名真人账号；同时补回同名重复登录保护，并提供可选的 Floodgate 自动登录与 `%authme_*%` 占位符。
+- **新增 AuthMeReloaded 6.x 兼容。** 动态绑定 5.x/6.x 两套 API，为假人注册临时账号并在退出与启动时清理，不登录同名真人账号；同时补回同名重复登录保护，并提供可选的 Floodgate 自动登录与 `%authme_*%` 占位符。
 - **新增假人自动进食。** 饱食度或生命值低于阈值时自动食用背包里的安全食物并恢复原手持槽位；`config.yml` 升至 58。
 - **增强自动钓鱼：补竿与存鱼获。** 鱼竿损坏或消失时从背包或附近容器补竿，背包空格不足时把鱼获存进附近箱子。
 
