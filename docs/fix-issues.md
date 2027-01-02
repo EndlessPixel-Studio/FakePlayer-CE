@@ -1,23 +1,4 @@
-# FakePlayer-CE 修复的 Issues / 合并的 PRs / commits 记录（其他仓库与本仓库）
-
-## 本仓库（EndlessPixel-Studio/FakePlayer-CE）
-
-- [Issue #198](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/198) 性能热点跟踪 — OPEN，部分项已完成（见 issue 勾选状态）
-- [Issue #200](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/200) 假人生命周期事件 API — CLOSED，build25 已实现
-- [Issue #201](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/201) 可扩展 ActionRegistry — CLOSED，build25 已实现
-- [PR #202](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/202) Folia 生成/传送线程修复 — MERGED，build25
-- [PR #203](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/203) `/fp update downloads` / `changelog` — MERGED，build25
-- [PR #204](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/204) i18n 语言代码/资源名修复 — MERGED，build25
-- [PR #205](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/205) LookUtils 朝向修复 — MERGED，build25
-- [PR #206](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/206) SNBT compound 校验 — MERGED，build25
-- [PR #207](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/207) 帮助描述不再当成用法 — MERGED，build25
-- [PR #208](https://github.com/EndlessPixel-Studio/FakePlayer-CE/pull/208) 自动打标幂等 — MERGED，仅 CI
-
-
-## 排查结论 / Investigation notes
-
-- [tanyaofei/minecraft-fakeplayer Issue #173](https://github.com/tanyaofei/minecraft-fakeplayer/issues/173) — "假人不受摔落伤害"并非代码缺陷: `default-features.invulnerable` 默认 `true`, `Player#setInvulnerable(true)` 会让原版 `Entity#isInvulnerableTo()` 拦截包括摔落在内的一切伤害。执行 `/fp config set invulnerable false` 后假人即会正常受到摔落伤害。已在 `config.yml` 该选项补充中英文注释说明。
-- 官网静态站点 XSS 加固（[commit c3a3a75d](https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/c3a3a75dbde70d90bb2b10b248d9ed8b7664571e)、[commit e3636227](https://github.com/EndlessPixel-Studio/FakePlayer-CE/commit/e363622749aedf9d6c5aa4f78f4325df6f1f9820)）：`nav.js` 的导航与页脚由字符串拼接 `innerHTML` 改为 DOM API + `safeHref` 协议白名单；`api-nav.js` 的侧栏、TOC、元信息与分页全部改为 DOM API；`api.js`、`commands.js`、`placeholder.js`、`config.js`、`highlight.js` 的 `escapeHtml` 补齐单引号转义，`api.js` 分组 id/href 补转义，消除动态插值经 HTML 解析的路径。
+# FakePlayer-CE 修复的 Issues / 合并的 PRs / commits 记录（其他仓库）
 
 ## EndlessPixel/FakePlayer-CE (前任fork, 现在已合并到本仓库)
 - [EndlessPixel/FakePlayer-CE Issue #3](https://github.com/EndlessPixel/FakePlayer-CE/issues/3)
@@ -38,7 +19,7 @@
 - [tanyaofei/minecraft-fakeplayer Issue #135](https://github.com/tanyaofei/minecraft-fakeplayer/issues/135)
 - [tanyaofei/minecraft-fakeplayer Issue #137](https://github.com/tanyaofei/minecraft-fakeplayer/issues/137)
 - [tanyaofei/minecraft-fakeplayer Issue #138](https://github.com/tanyaofei/minecraft-fakeplayer/issues/138)
-- [tanyaofei/minecraft-fakeplayer Issue #139](https://github.com/tanyaofei/minecraft-fakeplayer/issues/139) — build24 已实现只读 Java API
+- [tanyaofei/minecraft-fakeplayer Issue #139](https://github.com/tanyaofei/minecraft-fakeplayer/issues/139)
 - [tanyaofei/minecraft-fakeplayer Issue #150](https://github.com/tanyaofei/minecraft-fakeplayer/issues/150)
 - [tanyaofei/minecraft-fakeplayer Issue #162](https://github.com/tanyaofei/minecraft-fakeplayer/issues/162)
 - [tanyaofei/minecraft-fakeplayer Issue #169](https://github.com/tanyaofei/minecraft-fakeplayer/issues/169)
@@ -50,7 +31,7 @@
 - [tanyaofei/minecraft-fakeplayer Issue #186](https://github.com/tanyaofei/minecraft-fakeplayer/issues/186)
 - [tanyaofei/minecraft-fakeplayer Issue #187](https://github.com/tanyaofei/minecraft-fakeplayer/issues/187)
 - [tanyaofei/minecraft-fakeplayer Issue #189](https://github.com/tanyaofei/minecraft-fakeplayer/issues/189)
-- [tanyaofei/minecraft-fakeplayer Issue #192](https://github.com/tanyaofei/minecraft-fakeplayer/issues/192) — build24 已实现 `/fp spawn` 带 SNBT
+- [tanyaofei/minecraft-fakeplayer Issue #192](https://github.com/tanyaofei/minecraft-fakeplayer/issues/192)
 - [tanyaofei/minecraft-fakeplayer PR #190](https://github.com/tanyaofei/minecraft-fakeplayer/pull/190)
 - [tanyaofei/minecraft-fakeplayer Issue #193](https://github.com/tanyaofei/minecraft-fakeplayer/issues/193)
 - [tanyaofei/minecraft-fakeplayer Issue #195](https://github.com/tanyaofei/minecraft-fakeplayer/issues/195)
@@ -96,11 +77,5 @@
 - [CatSeed/CatSeedLogin Issue #39](https://github.com/CatSeed/CatSeedLogin/issues/39)
 
 ## yigemingzii/minecraft-fakeplayer-next
-- [yigemingzii/minecraft-fakeplayer-next PR #6](https://github.com/yigemingzii/minecraft-fakeplayer-next/pull/6) — 假人背包控制 GUI，移植时按 CE 命令/权限/消息规范改造
-- [yigemingzii/minecraft-fakeplayer-next PR #8](https://github.com/yigemingzii/minecraft-fakeplayer-next/pull/8) — PacketEvents 创建期踢出兼容，反射逻辑保留，26.x Channel 暴露按 CE 版本模块实现
-
-## gaucho-matrero/altoclef
-- [gaucho-matrero/altoclef](https://github.com/gaucho-matrero/altoclef) (MIT) — 寻路优化参考其进度检测（MovementProgressChecker）、失败放弃与缓存思想，按纯服务端方式重写于 GotoAction/WalkUtils；未使用其 Baritone 客户端依赖
-
-## cabaletta/baritone
-- [cabaletta/baritone](https://github.com/cabaletta/baritone) (LGPL-3.0) — 仅学习 A* 启发式思想（octile 水平距离、非对称 Y 代价、超时返回退化路径），在 WalkUtils 中以独立实现重写；未复制任何源码，未使用其客户端/Baritone API
+- [yigemingzii/minecraft-fakeplayer-next PR #6](https://github.com/yigemingzii/minecraft-fakeplayer-next/pull/6)
+- [yigemingzii/minecraft-fakeplayer-next PR #8](https://github.com/yigemingzii/minecraft-fakeplayer-next/pull/8)
