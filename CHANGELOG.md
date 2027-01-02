@@ -13,8 +13,10 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 ## fp.build29 - (Not published | 未发布)
 
 ### English
+- **Moved config upgrade backups into a timestamped `config-backup/` folder ([#315](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/315)).** `config.yml`, `script.yml` and `ai-chat.yml` backups are now written as `config-backup/<name>.<yyyyMMdd-HHmmss>.bak` instead of overwriting `<name>.bak` beside the live file; repeated backups in the same second receive a numeric suffix, and the backup folder is created automatically.
 
 ### 中文
+- **配置升级备份改为写入带时间戳的 `config-backup/` 目录（[#315](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/315)）。** `config.yml`、`script.yml`、`ai-chat.yml` 的备份由覆盖同目录的 `<文件名>.bak` 改为写入 `config-backup/<文件名>.<yyyyMMdd-HHmmss>.bak`，同一秒内重复备份自动追加序号，备份目录自动创建。
 
 ## fp.build28 - 2027-01-02
 

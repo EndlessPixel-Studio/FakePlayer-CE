@@ -179,7 +179,7 @@
         ['reload', '重载配置与语言'], ['script', '列出并执行脚本：/script/list、/script/run'], ['batch', '批量接口：/kickall、/killall、/sayall']
       ].forEach(function (e) { add('HTTP 管理 / HTTP admin', 'http-admin.interface.' + e[0], true, 'bool', e[1], '关闭后对应接口不可访问。'); });
 
-      addAi('基础', 'version', 3, 'int', 'AI 聊天配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；旧配置缺少该字段时会自动补齐并生成 .bak 备份。');
+      addAi('基础', 'version', 3, 'int', 'AI 聊天配置模板版本，由插件在升级配置时自动维护。', '不要手动修改；旧配置缺少该字段时会自动补齐，并在 config-backup 目录生成带时间戳的 .bak 备份。');
       addAi('AI 聊天 / AI chat', 'enabled', false, 'bool', 'AI 聊天总开关。', '填写接口和密钥后设为 true，再执行 /fp reload。');
       addAi('AI 聊天 / AI chat', 'api', 'https://api.openai.com/v1', 'string', 'OpenAI 兼容接口地址，不包含 /chat/completions。', '可填本地 Ollama：http://127.0.0.1:11434/v1。');
       addAi('AI 聊天 / AI chat', 'api-key', '', 'password', 'API 密钥。', '若 api-key-env 指定的环境变量存在，则优先使用环境变量。');
@@ -221,7 +221,7 @@
       addAi('提示词 / Prompts', 'turn-prompt', '说一句话。', 'string', '每轮请求追加的用户提示，{name} 可用。');
       addAi('提示词 / Prompts', 'private-format', '<gray>[{name} -> 你] {message}</gray>', 'string', '私聊消息格式，支持 MiniMessage。', '可使用 {name} 和 {message} 占位符。');
 
-      addScript('基础', 'version', 4, 'int', '脚本命令策略配置模板版本，由插件升级配置时自动维护。', '不要手动修改；缺少配置项时会自动补齐并生成 .bak 备份。');
+      addScript('基础', 'version', 4, 'int', '脚本命令策略配置模板版本，由插件升级配置时自动维护。', '不要手动修改；缺少配置项时会自动补齐，并在 config-backup 目录生成带时间戳的 .bak 备份。');
       addScript('脚本策略 / Script policy', 'fp-cmd-enabled', true, 'bool', '是否允许使用 /fp cmd（手动执行与脚本内调用都受控）。', '设为 false 后所有 /fp cmd 调用都会被拒绝；修改后执行 /fp reload。');
       addScript('脚本策略 / Script policy', 'script-allow-fp-cmd', false, 'bool', '.fpfunction 中是否允许调用 /fp cmd。', '默认关闭，避免脚本通过 fp cmd 绕过 script-commands 白名单；sleep、fp、fakeplayer 的其他子命令不受影响。');
       addScript('脚本策略 / Script policy', 'script-commands.scoreboard', false, 'bool', '.fpfunction 是否可直接调用 scoreboard 命令。', '只写命令前缀时控制整条命令；可通过更长的前缀单独放行子命令。');
