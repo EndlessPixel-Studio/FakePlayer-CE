@@ -69,4 +69,22 @@ class MarkdownRendererTest {
     assertEquals("", plain("---"));
     assertEquals("", plain("***"));
   }
+
+  @Test
+  void multilineComponentPreservesLineBreaks() {
+    var md = "## Build 24\n- **Faster** spawning\n- Fixes `userCache` writes";
+    var out =
+        PlainTextComponentSerializer.plainText()
+            .serialize(MarkdownRenderer.toMultilineComponent(md));
+    assertEquals("Build 24\n• Faster spawning\n• Fixes userCache writes", out);
+  }
+
+  @Test
+  void multilineComponentSkipsBlankLinesAndRulesWithoutExtraGaps() {
+    var md = "line one\n\n---\nline two\r\n   \n***\nline three";
+    var out =
+        PlainTextComponentSerializer.plainText()
+            .serialize(MarkdownRenderer.toMultilineComponent(md));
+    assertEquals("line one\nline two\nline three", out);
+  }
 }

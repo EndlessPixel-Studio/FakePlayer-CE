@@ -150,7 +150,7 @@ public class UpdateCommand extends AbstractCommand {
             }
 
             var changelog = UpdateChecker.truncateChangelog(body, MAX_CHANGELOG_LINES);
-            var rendered = MarkdownRenderer.toComponent(changelog);
+            var rendered = MarkdownRenderer.toMultilineComponent(changelog);
             if (rendered.equals(empty())) {
               LangUtils.send(
                   sender, translatable("fakeplayer.command.update.changelog.empty", GRAY));

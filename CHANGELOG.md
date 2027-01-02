@@ -14,9 +14,13 @@ Changelog for FakePlayer CE. Version `fp.buildN` matches the git tag / GitHub Re
 
 ### English
 - **Moved config upgrade backups into a timestamped `config-backup/` folder ([#315](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/315)).** `config.yml`, `script.yml` and `ai-chat.yml` backups are now written as `config-backup/<name>.<yyyyMMdd-HHmmss>.bak` instead of overwriting `<name>.bak` beside the live file; repeated backups in the same second receive a numeric suffix, and the backup folder is created automatically.
+- **Fixed `/fp update changelog` collapsing release notes into one line ([#313](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/313)).** The command now renders Markdown with line breaks preserved so headings, bullet points and paragraphs stay readable, while AI chat replies keep their single-line format.
+- **Fixed fake-player spawning failing on Minecraft 26.3 with `NoSuchMethodError` ([#317](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/317)).** 26.3 is split back into its own `fakeplayer-v26_3` module built against the Paper 26.3 dev bundle, because 26.4 renamed the registry provider type used by `TagValueInput.create`; the `fakeplayer-v26_4-v26_4_1` module now serves 26.4 and 26.4.1 only.
 
 ### 中文
 - **配置升级备份改为写入带时间戳的 `config-backup/` 目录（[#315](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/315)）。** `config.yml`、`script.yml`、`ai-chat.yml` 的备份由覆盖同目录的 `<文件名>.bak` 改为写入 `config-backup/<文件名>.<yyyyMMdd-HHmmss>.bak`，同一秒内重复备份自动追加序号，备份目录自动创建。
+- **修复 `/fp update changelog` 把更新日志挤成一行的问题（[#313](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/313)）。** 命令现使用保留换行的 Markdown 渲染，标题、列表项与段落保持多行可读；AI 聊天的单行格式保持不变。
+- **修复 Minecraft 26.3 生成假人时报 `NoSuchMethodError` 的问题（[#317](https://github.com/EndlessPixel-Studio/FakePlayer-CE/issues/317)）。** 26.3 拆回独立的 `fakeplayer-v26_3` 模块并基于 Paper 26.3 dev bundle 编译，因为 26.4 修改了 `TagValueInput.create` 的注册表 Provider 参数类型；`fakeplayer-v26_4-v26_4_1` 模块仅服务 26.4 与 26.4.1。
 
 ## fp.build28 - 2027-01-02
 
