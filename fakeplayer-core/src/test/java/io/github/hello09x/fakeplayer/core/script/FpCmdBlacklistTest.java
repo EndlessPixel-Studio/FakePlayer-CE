@@ -321,7 +321,16 @@ class FpCmdBlacklistTest {
     assertTrue(upgraded.getFpCmdBlacklist().isEmpty());
     var upgradedText = Files.readString(file, UTF_8);
     assertEquals(1, upgradedText.split("fp-cmd-blacklist:", -1).length - 1);
-    assertTrue(Files.exists(tempDir.resolve("script.yml.bak")));
+    var backupDir = tempDir.resolve("config-backup");
+    assertTrue(Files.isDirectory(backupDir));
+    try (var backups = Files.list(backupDir)) {
+      assertTrue(
+          backups.anyMatch(
+              path ->
+                  path.getFileName()
+                      .toString()
+                      .matches("script\\.yml\\.\\d{8}-\\d{6}(-\\d+)?\\.bak")));
+    }
 
     // v2 已有 fp-cmd-blacklist 节：升级只向节内补新键，不重复生成顶层节，且保留原黑名单
     var v2Text =

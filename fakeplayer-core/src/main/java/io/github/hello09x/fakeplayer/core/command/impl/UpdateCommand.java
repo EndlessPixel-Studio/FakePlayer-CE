@@ -177,7 +177,7 @@ public class UpdateCommand extends AbstractCommand {
         });
   }
 
-  /** 把模板新增、用户还没有的配置项追加进 config.yml; 既有值与注释保持不变, 结构冲突只提示, 改写前备份 config.yml.bak。 */
+  /** 把模板新增、用户还没有的配置项追加进 config.yml; 既有值与注释保持不变, 结构冲突只提示, 改写前在 config-backup 目录生成带时间戳的备份。 */
   public void config(@NotNull CommandSender sender, @NotNull CommandArguments args) {
     try {
       var result = ConfigUpdater.update(Main.getInstance());

@@ -7,6 +7,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -22,8 +24,8 @@ import org.jetbrains.annotations.Nullable;
 /**
  * 把用户的 config.yml 补齐到模板 (jar 内的 config.yml) 中缺失的配置项。
  *
- * <p>只追加缺失的键, 不改动用户已经写下的任何值; 同名但结构冲突 (一边是节, 另一边是叶子) 的键只报告, 同样不改动。改写之前先生成 config.yml.bak 备份,
- * 原始文件连同注释一起保留。
+ * <p>只追加缺失的键, 不改动用户已经写下的任何值; 同名但结构冲突 (一边是节, 另一边是叶子) 的键只报告, 同样不改动。改写之前先在 {@code config-backup/}
+ * 下生成带日期时间戳的备份（例如 {@code config.yml.20270102-183045.bak}), 原始文件连同注释一起保留。
  *
  * <p>追加是**按文本插入**而不是重新序列化: 重新序列化会丢掉模板里的双语注释, 而且只能把整节写回文件末尾 —— 对于「父节已存在、模板新增了子项」的情况,
  * 那会在文件里造出两个同名顶层键, SnakeYAML 取最后一个, 等于把用户那一节的取值全部重置成默认值。
@@ -31,6 +33,11 @@ import org.jetbrains.annotations.Nullable;
 public final class ConfigUpdater {
 
   private static final String VERSION_KEY = "version";
+
+  static final String BACKUP_DIRECTORY = "config-backup";
+
+  private static final DateTimeFormatter BACKUP_TIMESTAMP =
+      DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
 
   /** {@code version: 35} / {@code version: "35"} / {@code version: 35 # 手改过} 都要能认出来 */
   private static final Pattern VERSION_LINE =
@@ -108,7 +115,10 @@ public final class ConfigUpdater {
       return new Result(true, false, templateVersion, List.of(), conflicts, null);
     }
 
-    var backup = target.resolveSibling(target.getFileName() + ".bak");
+    var dataFolder = plugin.getDataFolder().toPath();
+    var backupDir = dataFolder.resolve(BACKUP_DIRECTORY);
+    Files.createDirectories(backupDir);
+    var backup = backupPath(dataFolder, target.getFileName().toString(), LocalDateTime.now());
     Files.copy(target, backup, StandardCopyOption.REPLACE_EXISTING);
 
     var updated = replaceVersion(userText, templateVersion);
@@ -127,6 +137,19 @@ public final class ConfigUpdater {
 
     Files.writeString(target, updated, StandardCharsets.UTF_8);
     return new Result(true, true, templateVersion, added, conflicts, backup);
+  }
+
+  /** 生成 {@code config-backup/<文件名>.<yyyyMMdd-HHmmss>.bak}，同一秒内重复备份时追加序号避免覆盖。 */
+  static @NotNull Path backupPath(
+      @NotNull Path dataFolder, @NotNull String fileName, @NotNull LocalDateTime now) {
+    var dir = dataFolder.resolve(BACKUP_DIRECTORY);
+    var stem = fileName + "." + now.format(BACKUP_TIMESTAMP);
+    var candidate = dir.resolve(stem + ".bak");
+    int suffix = 1;
+    while (Files.exists(candidate)) {
+      candidate = dir.resolve(stem + "-" + suffix++ + ".bak");
+    }
+    return candidate;
   }
 
   private static @NotNull String readTemplate(@NotNull Plugin plugin, @NotNull String fileName)
